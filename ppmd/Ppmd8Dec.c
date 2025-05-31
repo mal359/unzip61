@@ -58,7 +58,16 @@ static void Ppmd8_RD_Decode(CPpmd8 *p, UInt32 start, UInt32 size)
 #define SUCCESSOR(p) Ppmd_GET_SUCCESSOR(p)
 void Ppmd8_UpdateModel(CPpmd8 *p);
 
-#define MASK(sym)  ((Byte *)charMask)[sym]
+/* 2012-04-10 SMS for Info-ZIP.
+ * Old compilers which don't like "signed char" must have a signed
+ * "char" type.  Originally:
+ * #define MASK(sym) ((signed char *)charMask)[sym]
+ */
+#ifdef NO_SIGNED_CHAR
+# define MASK(sym) ((char *)charMask)[sym]
+#else
+# define MASK(sym) ((Byte *)charMask)[sym]
+#endif
 
 
 int Ppmd8_DecodeSymbol(CPpmd8 *p)

@@ -82,7 +82,16 @@ static void Ppmd8_RangeEnc_Encode(CPpmd8 *p, UInt32 start, UInt32 size, UInt32 t
 
 void Ppmd8_UpdateModel(CPpmd8 *p);
 
-#define MASK(sym)  ((Byte *)charMask)[sym]
+/* 2012-04-10 SMS for Info-ZIP.
+ * Old compilers which don't like "signed char" must have a signed
+ * "char" type.  Originally:
+ * #define MASK(sym) ((signed char *)charMask)[sym]
+ */
+#ifdef NO_SIGNED_CHAR
+# define MASK(sym) ((char *)charMask)[sym]
+#else
+# define MASK(sym)  ((Byte *)charMask)[sym]
+#endif
 
 /* Z7_FORCE_INLINE */
 /* static */
