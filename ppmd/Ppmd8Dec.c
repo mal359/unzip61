@@ -31,14 +31,14 @@ BoolInt Ppmd8_Init_RangeDec(CPpmd8 *p)
       p->Code = (p->Code << 8) | READ_BYTE(p); \
       p->Range <<= 8; p->Low <<= 8; }
 
-// we must use only one type of Normalization from two: LOCAL or REMOTE
-#define RC_NORM_LOCAL(p)    // RC_NORM(p)
+/* we must use only one type of Normalization from two: LOCAL or REMOTE */
+#define RC_NORM_LOCAL(p)    /* RC_NORM(p) */
 #define RC_NORM_REMOTE(p)   RC_NORM(p)
 
 #define R p
 
 Z7_FORCE_INLINE
-// Z7_NO_INLINE
+/* Z7_NO_INLINE */
 static void Ppmd8_RD_Decode(CPpmd8 *p, UInt32 start, UInt32 size)
 {
   start *= R->Range;
@@ -54,7 +54,7 @@ static void Ppmd8_RD_Decode(CPpmd8 *p, UInt32 start, UInt32 size)
 
 
 #define CTX(ref) ((CPpmd8_Context *)Ppmd8_GetContext(p, ref))
-// typedef CPpmd8_Context * CTX_PTR;
+/* typedef CPpmd8_Context * CTX_PTR; */
 #define SUCCESSOR(p) Ppmd_GET_SUCCESSOR(p)
 void Ppmd8_UpdateModel(CPpmd8 *p);
 
@@ -113,8 +113,8 @@ int Ppmd8_DecodeSymbol(CPpmd8 *p)
     
     
     PPMD_SetAllBitsIn256Bytes(charMask)
-    // i = p->MinContext->NumStats - 1;
-    // do { MASK((--s)->Symbol) = 0; } while (--i);
+    /* i = p->MinContext->NumStats - 1; */
+    /* do { MASK((--s)->Symbol) = 0; } while (--i); */
     {
       CPpmd_State *s2 = Ppmd8_GetStats(p, p->MinContext);
       MASK(s->Symbol) = 0;
@@ -142,14 +142,14 @@ int Ppmd8_DecodeSymbol(CPpmd8 *p)
       Byte sym;
       *prob = (UInt16)(pr + (1 << PPMD_INT_BITS));
       
-      // RangeDec_DecodeBit0(size0);
+      /* RangeDec_DecodeBit0(size0); */
       R->Range = size0;
       RC_NORM(R)
       
       
         
-      // sym = (p->FoundState = Ppmd8Context_OneState(p->MinContext))->Symbol;
-      // Ppmd8_UpdateBin(p);
+      /* sym = (p->FoundState = Ppmd8Context_OneState(p->MinContext))->Symbol; */
+      /* Ppmd8_UpdateBin(p); */
       {
         unsigned freq = s->Freq;
         CPpmd8_Context *c = CTX(SUCCESSOR(s));
@@ -158,7 +158,7 @@ int Ppmd8_DecodeSymbol(CPpmd8 *p)
         p->PrevSuccess = 1;
         p->RunLength++;
         s->Freq = (Byte)(freq + (freq < 196));
-        // NextContext(p);
+        /* NextContext(p); */
         if (p->OrderFall == 0 && (const Byte *)c >= p->UnitsStart)
           p->MaxContext = p->MinContext = c;
         else
@@ -170,7 +170,7 @@ int Ppmd8_DecodeSymbol(CPpmd8 *p)
     *prob = (UInt16)pr;
     p->InitEsc = p->ExpEscape[pr >> 10];
     
-    // RangeDec_DecodeBit1(rc2, size0);
+    /* RangeDec_DecodeBit1(rc2, size0); */
     R->Low += size0;
     R->Code -= size0;
     R->Range = (R->Range & ~((UInt32)PPMD_BIN_SCALE - 1)) - size0;
@@ -235,7 +235,7 @@ int Ppmd8_DecodeSymbol(CPpmd8 *p)
     if (count < hiCnt)
     {
       Byte sym;
-      // Ppmd_See_UPDATE(see) // new (see->Summ) value can overflow over 16-bits in some rare cases
+      /* Ppmd_See_UPDATE(see) // new (see->Summ) value can overflow over 16-bits in some rare cases */
       s = Ppmd8_GetStats(p, p->MinContext);
       hiCnt = count;
 
@@ -244,13 +244,13 @@ int Ppmd8_DecodeSymbol(CPpmd8 *p)
         for (;;)
         {
           count -= s->Freq & (UInt32)(MASK((s)->Symbol)); s++; if ((Int32)count < 0) break;
-          // count -= s->Freq & (UInt32)(MASK((s)->Symbol)); s++; if ((Int32)count < 0) break;
+          /* count -= s->Freq & (UInt32)(MASK((s)->Symbol)); s++; if ((Int32)count < 0) break; */
         }
       }
       s--;
       RC_DecodeFinal((hiCnt - count) - s->Freq, s->Freq)
 
-      // new (see->Summ) value can overflow over 16-bits in some rare cases
+      /* new (see->Summ) value can overflow over 16-bits in some rare cases */
       Ppmd_See_UPDATE(see)
       p->FoundState = s;
       sym = s->Symbol;
@@ -263,8 +263,9 @@ int Ppmd8_DecodeSymbol(CPpmd8 *p)
     
     RC_Decode(hiCnt, freqSum2 - hiCnt)
     
-    // We increase (see->Summ) for sum of Freqs of all non_Masked symbols.
-    // new (see->Summ) value can overflow over 16-bits in some rare cases
+    /* We increase (see->Summ) for sum of Freqs of all non_Masked symbols.
+     * new (see->Summ) value can overflow over 16-bits in some rare cases
+	 */
     see->Summ = (UInt16)(see->Summ + freqSum);
     
     s = Ppmd8_GetStats(p, p->MinContext);

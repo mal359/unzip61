@@ -6,35 +6,35 @@
   If, for some reason, these files are missing, the Info-ZIP license
   also may be found at:  ftp://ftp.info-zip.org/pub/infozip/license.html
 */
-//******************************************************************************
-//
-// File:        WINMAIN.H
-//
-// Description: This module contains all the Windows specific declarations for
-//              Pocket UnZip.  See WINMAIN.CPP for a more detailed description
-//              and the actual implementation.
-//
-// Copyright:   All the source files for Pocket UnZip, except for components
-//              written by the Info-ZIP group, are copyrighted 1997 by Steve P.
-//              Miller.  The product "Pocket UnZip" itself is property of the
-//              author and cannot be altered in any way without written consent
-//              from Steve P. Miller.
-//
-// Disclaimer:  All project files are provided "as is" with no guarantee of
-//              their correctness.  The authors are not liable for any outcome
-//              that is the result of using this source.  The source for Pocket
-//              UnZip has been placed in the public domain to help provide an
-//              understanding of its implementation.  You are hereby granted
-//              full permission to use this source in any way you wish, except
-//              to alter Pocket UnZip itself.  For comments, suggestions, and
-//              bug reports, please write to stevemil@pobox.com.
-//
-//
-// Date      Name          History
-// --------  ------------  -----------------------------------------------------
-// 02/01/97  Steve Miller  Created (Version 1.0 using Info-ZIP UnZip 5.30)
-//
-//******************************************************************************
+/*******************************************************************************
+ *
+ * File:        WINMAIN.H
+ *
+ * Description: This module contains all the Windows specific declarations for
+ *              Pocket UnZip.  See WINMAIN.CPP for a more detailed description
+ *              and the actual implementation.
+ *
+ * Copyright:   All the source files for Pocket UnZip, except for components
+ *              written by the Info-ZIP group, are copyrighted 1997 by Steve P.
+ *              Miller.  The product "Pocket UnZip" itself is property of the
+ *              author and cannot be altered in any way without written consent
+ *              from Steve P. Miller.
+ *
+ * Disclaimer:  All project files are provided "as is" with no guarantee of
+ *              their correctness.  The authors are not liable for any outcome
+ *              that is the result of using this source.  The source for Pocket
+ *              UnZip has been placed in the public domain to help provide an
+ *              understanding of its implementation.  You are hereby granted
+ *              full permission to use this source in any way you wish, except
+ *              to alter Pocket UnZip itself.  For comments, suggestions, and
+ *              bug reports, please write to stevemil@pobox.com.
+ *
+ *
+ * Date      Name          History
+ * --------  ------------  -----------------------------------------------------
+ * 02/01/97  Steve Miller  Created (Version 1.0 using Info-ZIP UnZip 5.30)
+ *
+ ******************************************************************************/
 
 #ifndef __WINMAIN_H__
 #define __WINMAIN_H__
@@ -43,11 +43,11 @@
 extern "C" {
 #endif
 
-//******************************************************************************
-//***** Constants / Macros
-//******************************************************************************
+/*******************************************************************************
+******* Constants / Macros
+*******************************************************************************/
 
-#define MRU_MAX_FILE                       4  // Should not exceed 9
+#define MRU_MAX_FILE                       4  /* Should not exceed 9 */
 #define MRU_START_ID                     501
 
 #define WM_PRIVATE                    0x9999
@@ -86,12 +86,12 @@ extern "C" {
 #define LVS_EX_FULLROWSELECT      0x00000020
 #endif
 
-// LVM_SETEXTENDEDLISTVIEWSTYLE came after VC 4.0
+/* LVM_SETEXTENDEDLISTVIEWSTYLE came after VC 4.0 */
 #ifndef LVM_SETEXTENDEDLISTVIEWSTYLE
 #define LVM_SETEXTENDEDLISTVIEWSTYLE (LVM_FIRST + 54)
 #endif
 
-// LVM_GETEXTENDEDLISTVIEWSTYLE came after VC 4.0
+/* LVM_GETEXTENDEDLISTVIEWSTYLE came after VC 4.0 */
 #ifndef LVM_GETEXTENDEDLISTVIEWSTYLE
 #define LVM_GETEXTENDEDLISTVIEWSTYLE (LVM_FIRST + 55)
 #endif
@@ -103,9 +103,9 @@ extern "C" {
            SendDlgItemMessage(hDlg, ctrl, BM_GETCHECK, 0, 0)
 #endif
 
-//******************************************************************************
-//***** Types and Structures
-//******************************************************************************
+/*******************************************************************************
+******* Types and Structures
+*******************************************************************************/
 
 typedef struct _FILE_TYPE_NODE {
    struct _FILE_TYPE_NODE *pNext;
@@ -130,18 +130,18 @@ typedef struct _COLUMN {
 } COLUMN, *LPCOLUMN;
 
 
-//******************************************************************************
-//***** Exported Function Prototypes
-//******************************************************************************
+/*******************************************************************************
+******* Exported Function Prototypes
+*******************************************************************************/
 
 void AddFileToListView(FILE_NODE *pFile);
 LPCSTR GetFileFromPath(LPCSTR szPath);
 void ForwardSlashesToBackSlashesA(LPSTR szBuffer);
 
 
-//******************************************************************************
-//***** Global Variables
-//******************************************************************************
+/*******************************************************************************
+******* Global Variables
+*******************************************************************************/
 
 #ifdef GLOBAL_DECLARE
 #undef GLOBAL_DECLARE
@@ -163,7 +163,7 @@ GLOBAL_DECLARE HWND      g_hDlgProgress         GLOBAL_INIT(NULL);
 GLOBAL_DECLARE CHAR      g_szZipFile[_MAX_PATH] GLOBAL_INIT("");
 
 #ifdef __cplusplus
-} // extern "C"
+} /* extern "C" */
 #endif
 
-#endif // __WINMAIN_H__
+#endif /* __WINMAIN_H__ */

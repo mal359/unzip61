@@ -30,7 +30,7 @@
                 HEAP(512K,1M,ANYWHERE,FREE),                           \
                 NOTEST(NONE,INSPICD,PROMPT) )
 
-//#pragma strings( readonly )
+/*#pragma strings( readonly ) */
 #pragma csect(code,   "IZ_MAIN")
 #pragma csect(static, "IZ_WS")
 #pragma csect(test,   "IZ_TEST")

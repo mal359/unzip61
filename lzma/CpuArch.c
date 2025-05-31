@@ -3,7 +3,7 @@ Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
-// #include <stdio.h>
+/* #include <stdio.h> */
 
 #include "CpuArch.h"
 
@@ -103,8 +103,8 @@ UInt32 Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
     ASM_LN   "pushf"
     ASM_LN   "pushf"
     ASM_LN   "pop     %0"
-    // ASM_LN   "movl    %0, %1"
-    // ASM_LN   "xorl    $0x200000, %0"
+    /* ASM_LN   "movl    %0, %1" */
+    /* ASM_LN   "xorl    $0x200000, %0" */
     ASM_LN   "btc     %1, %0"
     ASM_LN   "push    %0"
     ASM_LN   "popf"
@@ -114,7 +114,7 @@ UInt32 Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
 
     ASM_LN   "popf"
     ASM_LN
-    : "=&r" (a) // "=a"
+    : "=&r" (a) /* "=a" */
     : "i" (EFALGS_CPUID_BIT)
     );
   if ((a & (1 << EFALGS_CPUID_BIT)) == 0)
@@ -132,7 +132,7 @@ UInt32 Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
 #elif !defined(_MSC_VER)
 
 /*
-// for gcc/clang and other: we can try to use __cpuid macro:
+/* for gcc/clang and other: we can try to use __cpuid macro:
 #include <cpuid.h>
 void Z7_FASTCALL z7_x86_cpuid(UInt32 p[4], UInt32 func)
 {
@@ -143,7 +143,7 @@ UInt32 Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
   return (UInt32)__get_cpuid_max(0, NULL);
 }
 */
-// for unsupported cpuid:
+/* for unsupported cpuid: */
 void Z7_FASTCALL z7_x86_cpuid(UInt32 p[4], UInt32 func)
 {
   UNUSED_VAR(func)
@@ -154,7 +154,7 @@ UInt32 Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
   return 0;
 }
 
-#else // _MSC_VER
+#else /* _MSC_VER */
 
 #if !defined(MY_CPU_AMD64)
 
@@ -166,7 +166,7 @@ UInt32 __declspec(naked) Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
   __asm   pushfd
   /*
   __asm   pop     eax
-  // __asm   mov     edx, eax
+  /* __asm   mov     edx, eax
   __asm   btc     eax, EFALGS_CPUID_BIT
   __asm   push    eax
   */
@@ -174,16 +174,16 @@ UInt32 __declspec(naked) Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
   __asm   popfd
   __asm   pushfd
   __asm   pop     eax
-  // __asm   xor     eax, edx
+  /* __asm   xor     eax, edx */
   __asm   xor     eax, [esp]
-  // __asm   push    edx
+  /* __asm   push    edx */
   __asm   popfd
   __asm   and     eax, (1 shl EFALGS_CPUID_BIT)
   __asm   jz end_func
   #endif
   __asm   push    ebx
-  __asm   xor     eax, eax    // func
-  __asm   xor     ecx, ecx    // subFunction (optional) for (func == 0)
+  __asm   xor     eax, eax    /* func */
+  __asm   xor     ecx, ecx    /* subFunction (optional) for (func == 0) */
   __asm   cpuid
   __asm   pop     ebx
   #if defined(NEED_CHECK_FOR_CPUID)
@@ -198,9 +198,9 @@ void __declspec(naked) Z7_FASTCALL z7_x86_cpuid(UInt32 p[4], UInt32 func)
   UNUSED_VAR(func)
   __asm   push    ebx
   __asm   push    edi
-  __asm   mov     edi, ecx    // p
-  __asm   mov     eax, edx    // func
-  __asm   xor     ecx, ecx    // subfunction (optional) for (func == 0)
+  __asm   mov     edi, ecx    /* p */
+  __asm   mov     eax, edx    /* func */
+  __asm   xor     ecx, ecx    /* subfunction (optional) for (func == 0) */
   __asm   cpuid
   __asm   mov     [edi     ], eax
   __asm   mov     [edi +  4], ebx
@@ -219,9 +219,9 @@ void __declspec(naked) Z7_FASTCALL z7_x86_cpuid_subFunc(UInt32 p[4], UInt32 func
   UNUSED_VAR(subFunc)
   __asm   push    ebx
   __asm   push    edi
-  __asm   mov     edi, ecx    // p
-  __asm   mov     eax, edx    // func
-  __asm   mov     ecx, [esp + 12]  // subFunc
+  __asm   mov     edi, ecx    /* p */
+  __asm   mov     eax, edx    /* func */
+  __asm   mov     ecx, [esp + 12]  /* subFunc */
   __asm   cpuid
   __asm   mov     [edi     ], eax
   __asm   mov     [edi +  4], ebx
@@ -232,7 +232,7 @@ void __declspec(naked) Z7_FASTCALL z7_x86_cpuid_subFunc(UInt32 p[4], UInt32 func
   __asm   ret     4
 }
 
-#else // MY_CPU_AMD64
+#else /* MY_CPU_AMD64 */
 
     #if _MSC_VER >= 1600
       #include <intrin.h>
@@ -272,7 +272,7 @@ void Z7_FASTCALL z7_x86_cpuid_subFunc(UInt32 p[4], UInt32 func, UInt32 subFunc)
 {
   MY_cpuidex_HACK(subFunc, func, (Int32 *)p);
 }
-    #endif // _MSC_VER >= 1600
+    #endif /* _MSC_VER >= 1600 */
 
 #if !defined(MY_CPU_AMD64)
 /* inlining for __cpuid() in MSVC x86 (32-bit) produces big ineffective code,
@@ -292,8 +292,8 @@ UInt32 Z7_FASTCALL z7_x86_cpuid_GetMaxFunc(void)
   return a[0];
 }
 
-#endif // MY_CPU_AMD64
-#endif // _MSC_VER
+#endif /* MY_CPU_AMD64 */
+#endif /* _MSC_VER */
 
 #if defined(NEED_CHECK_FOR_CPUID)
 #define CHECK_CPUID_IS_SUPPORTED { if (z7_x86_cpuid_GetMaxFunc() == 0) return 0; }
@@ -314,9 +314,9 @@ BoolInt x86cpuid_Func_1(UInt32 *p)
 /*
 static const UInt32 kVendors[][1] =
 {
-  { 0x756E6547 }, // , 0x49656E69, 0x6C65746E },
-  { 0x68747541 }, // , 0x69746E65, 0x444D4163 },
-  { 0x746E6543 }  // , 0x48727561, 0x736C7561 }
+  { 0x756E6547 }, /* , 0x49656E69, 0x6C65746E },
+  { 0x68747541 }, /* , 0x69746E65, 0x444D4163 },
+  { 0x746E6543 }  /* , 0x48727561, 0x736C7561 }
 };
 */
 
@@ -349,8 +349,8 @@ int x86cpuid_GetFirm(const Cx86cpuid *p)
   {
     const UInt32 *v = kVendors[i];
     if (v[0] == p->vendor[0]
-        // && v[1] == p->vendor[1]
-        // && v[2] == p->vendor[2]
+        /* && v[1] == p->vendor[1]
+        /* && v[2] == p->vendor[2]
         )
       return (int)i;
   }
@@ -370,17 +370,17 @@ BoolInt CPU_Is_InOrder()
   switch (x86cpuid_GetFirm(&p))
   {
     case CPU_FIRM_INTEL: return (family < 6 || (family == 6 && (
-        // In-Order Atom CPU
-           model == 0x1C  // 45 nm, N4xx, D4xx, N5xx, D5xx, 230, 330
-        || model == 0x26  // 45 nm, Z6xx
-        || model == 0x27  // 32 nm, Z2460
-        || model == 0x35  // 32 nm, Z2760
-        || model == 0x36  // 32 nm, N2xxx, D2xxx
+        /* In-Order Atom CPU
+           model == 0x1C  /* 45 nm, N4xx, D4xx, N5xx, D5xx, 230, 330
+        || model == 0x26  /* 45 nm, Z6xx
+        || model == 0x27  /* 32 nm, Z2460
+        || model == 0x35  /* 32 nm, Z2760
+        || model == 0x36  /* 32 nm, N2xxx, D2xxx
         )));
     case CPU_FIRM_AMD: return (family < 5 || (family == 5 && (model < 6 || model == 0xA)));
     case CPU_FIRM_VIA: return (family < 6 || (family == 6 && model < 0xF));
   }
-  return False; // v23 : unknown processors are not In-Order
+  return False; /* v23 : unknown processors are not In-Order
 }
 */
 
@@ -403,7 +403,7 @@ static BoolInt CPU_Sys_Is_SSE_Supported(void)
 {
 #ifdef _MSC_VER
   #pragma warning(push)
-  #pragma warning(disable : 4996) // `GetVersion': was declared deprecated
+  #pragma warning(disable : 4996) /* `GetVersion': was declared deprecated */
 #endif
   /* low byte is major version of Windows
      We suppose that any Windows version since
@@ -490,14 +490,14 @@ BoolInt CPU_IsSupported_SHA(void)
 
 BoolInt CPU_IsSupported_SHA512(void)
 {
-  if (!CPU_IsSupported_AVX2()) return False; // maybe CPU_IsSupported_AVX() is enough here
+  if (!CPU_IsSupported_AVX2()) return False; /* maybe CPU_IsSupported_AVX() is enough here */
 
   if (z7_x86_cpuid_GetMaxFunc() < 7)
     return False;
   {
     UInt32 d[4];
     z7_x86_cpuid_subFunc(d, 7, 0);
-    if (d[0] < 1) // d[0] - is max supported subleaf value
+    if (d[0] < 1) /* d[0] - is max supported subleaf value */
       return False;
     z7_x86_cpuid_subFunc(d, 7, 1);
     return (BoolInt)(d[0]) & 1;
@@ -532,12 +532,12 @@ GCC/CLANG 9:
     || defined(_MSC_VER) && (_MSC_VER >= 1600) && (_MSC_FULL_VER >= 160040219)  \
     || defined(__GNUC__) && (__GNUC__ >= 9) \
     || defined(__clang__) && (__clang_major__ >= 9)
-// we define ATTRIB_XGETBV, if we want to use predefined _xgetbv() from compiler
+/* we define ATTRIB_XGETBV, if we want to use predefined _xgetbv() from compiler */
 #if defined(__INTEL_COMPILER)
 #define ATTRIB_XGETBV
 #elif defined(__GNUC__) || defined(__clang__)
-// we don't define ATTRIB_XGETBV here, because asm version is better for inlining.
-// #define ATTRIB_XGETBV __attribute__((__target__("xsave")))
+/* we don't define ATTRIB_XGETBV here, because asm version is better for inlining. */
+/* #define ATTRIB_XGETBV __attribute__((__target__("xsave"))) */
 #else
 #define ATTRIB_XGETBV
 #endif
@@ -548,7 +548,7 @@ GCC/CLANG 9:
 #endif
 
 
-// XFEATURE_ENABLED_MASK/XCR0
+/* XFEATURE_ENABLED_MASK/XCR0 */
 #define MY_XCR_XFEATURE_ENABLED_MASK 0
 
 #if defined(ATTRIB_XGETBV)
@@ -579,7 +579,7 @@ static UInt64 x86_xgetbv_0(UInt32 num)
     "xgetbv"
     : "=a"(a), "=d"(d) : "c"(num) : "cc"
   );
- #else // is old gcc
+ #else /* is old gcc */
   __asm__
   (
     ".byte 0x0f, 0x01, 0xd0" "\n\t"
@@ -587,7 +587,7 @@ static UInt64 x86_xgetbv_0(UInt32 num)
   );
  #endif
   return ((UInt64)d << 32) | a;
-  // return a;
+  /* return a; */
 
 #elif defined(_MSC_VER) && !defined(MY_CPU_AMD64)
   
@@ -597,7 +597,7 @@ static UInt64 x86_xgetbv_0(UInt32 num)
     push edx
     push ecx
     mov ecx, num;
-    // xor ecx, ecx // = MY_XCR_XFEATURE_ENABLED_MASK
+    /* xor ecx, ecx // = MY_XCR_XFEATURE_ENABLED_MASK */
     _emit 0x0f
     _emit 0x01
     _emit 0xd0
@@ -608,19 +608,19 @@ static UInt64 x86_xgetbv_0(UInt32 num)
     pop eax
   }
   return ((UInt64)d << 32) | a;
-  // return a;
+  /* return a; */
 
-#else // it's unknown compiler
-  // #error "Need xgetbv function"
+#else /* it's unknown compiler */
+  /* #error "Need xgetbv function" */
   UNUSED_VAR(num)
-  // for MSVC-X64 we could call external function from external file.
+  /* for MSVC-X64 we could call external function from external file. */
   /* Actually we had checked OSXSAVE/AVX in cpuid before.
      So it's expected that OS supports at least AVX and below. */
-  // if (num != MY_XCR_XFEATURE_ENABLED_MASK) return 0; // if not XCR0
+  /* if (num != MY_XCR_XFEATURE_ENABLED_MASK) return 0; // if not XCR0 */
   return
-      // (1 << 0) |  // x87
-        (1 << 1)   // SSE
-      | (1 << 2);  // AVX
+      /* (1 << 0) |  // x87 */
+        (1 << 1)   /* SSE */
+      | (1 << 2);  /* AVX */
   
 #endif
 }
@@ -638,12 +638,12 @@ static UInt64 x86_xgetbv_0(UInt32 num)
     MY_PF_AVX2_INSTRUCTIONS_AVAILABLE
 */
 #define MY_PF_XSAVE_ENABLED                            17
-// #define MY_PF_SSSE3_INSTRUCTIONS_AVAILABLE             36
-// #define MY_PF_SSE4_1_INSTRUCTIONS_AVAILABLE            37
-// #define MY_PF_SSE4_2_INSTRUCTIONS_AVAILABLE            38
-// #define MY_PF_AVX_INSTRUCTIONS_AVAILABLE               39
-// #define MY_PF_AVX2_INSTRUCTIONS_AVAILABLE              40
-// #define MY_PF_AVX512F_INSTRUCTIONS_AVAILABLE           41
+/* #define MY_PF_SSSE3_INSTRUCTIONS_AVAILABLE             36 */
+/* #define MY_PF_SSE4_1_INSTRUCTIONS_AVAILABLE            37 */
+/* #define MY_PF_SSE4_2_INSTRUCTIONS_AVAILABLE            38 */
+/* #define MY_PF_AVX_INSTRUCTIONS_AVAILABLE               39 */
+/* #define MY_PF_AVX2_INSTRUCTIONS_AVAILABLE              40 */
+/* #define MY_PF_AVX512F_INSTRUCTIONS_AVAILABLE           41 */
 #endif
 
 BoolInt CPU_IsSupported_AVX(void)
@@ -677,8 +677,8 @@ BoolInt CPU_IsSupported_AVX(void)
   {
     const UInt32 c = x86cpuid_Func_1_ECX();
     if (0 == (1
-        & (c >> 28)   // AVX instructions are supported by hardware
-        & (c >> 27))) // OSXSAVE bit: XSAVE and related instructions are enabled by OS.
+        & (c >> 28)   /* AVX instructions are supported by hardware */
+        & (c >> 27))) /* OSXSAVE bit: XSAVE and related instructions are enabled by OS. */
       return False;
   }
 
@@ -697,12 +697,12 @@ BoolInt CPU_IsSupported_AVX(void)
 
   {
     const UInt32 bm = (UInt32)x86_xgetbv_0(MY_XCR_XFEATURE_ENABLED_MASK);
-    // printf("\n=== XGetBV=0x%x\n", bm);
+    /* printf("\n=== XGetBV=0x%x\n", bm); */
     return 1
-        & (BoolInt)(bm >> 1)  // SSE state is supported (set by OS) for storing/restoring
-        & (BoolInt)(bm >> 2); // AVX state is supported (set by OS) for storing/restoring
+        & (BoolInt)(bm >> 1)  /* SSE state is supported (set by OS) for storing/restoring */
+        & (BoolInt)(bm >> 2); /* AVX state is supported (set by OS) for storing/restoring */
   }
-  // since Win7SP1: we can use GetEnabledXStateFeatures();
+  /* since Win7SP1: we can use GetEnabledXStateFeatures(); */
 }
 
 
@@ -715,9 +715,9 @@ BoolInt CPU_IsSupported_AVX2(void)
   {
     UInt32 d[4];
     z7_x86_cpuid(d, 7);
-    // printf("\ncpuid(7): ebx=%8x ecx=%8x\n", d[1], d[2]);
+    /* printf("\ncpuid(7): ebx=%8x ecx=%8x\n", d[1], d[2]); */
     return 1
-      & (BoolInt)(d[1] >> 5); // avx2
+      & (BoolInt)(d[1] >> 5); /* avx2 */
   }
 }
 
@@ -732,20 +732,20 @@ BoolInt CPU_IsSupported_AVX512F_AVX512VL(void)
     UInt32 d[4];
     BoolInt v;
     z7_x86_cpuid(d, 7);
-    // printf("\ncpuid(7): ebx=%8x ecx=%8x\n", d[1], d[2]);
+    /* printf("\ncpuid(7): ebx=%8x ecx=%8x\n", d[1], d[2]); */
     v = 1
-      & (BoolInt)(d[1] >> 16)  // avx512f
-      & (BoolInt)(d[1] >> 31); // avx512vl
+      & (BoolInt)(d[1] >> 16)  /* avx512f */
+      & (BoolInt)(d[1] >> 31); /* avx512vl */
     if (!v)
       return False;
   }
   {
     const UInt32 bm = (UInt32)x86_xgetbv_0(MY_XCR_XFEATURE_ENABLED_MASK);
-    // printf("\n=== XGetBV=0x%x\n", bm);
+    /* printf("\n=== XGetBV=0x%x\n", bm); */
     return 1
-        & (BoolInt)(bm >> 5)  // OPMASK
-        & (BoolInt)(bm >> 6)  // ZMM upper 256-bit
-        & (BoolInt)(bm >> 7); // ZMM16 ... ZMM31
+        & (BoolInt)(bm >> 5)  /* OPMASK */
+        & (BoolInt)(bm >> 6)  /* ZMM upper 256-bit */
+        & (BoolInt)(bm >> 7); /* ZMM16 ... ZMM31 */
   }
 }
 #endif
@@ -759,11 +759,11 @@ BoolInt CPU_IsSupported_VAES_AVX2(void)
   {
     UInt32 d[4];
     z7_x86_cpuid(d, 7);
-    // printf("\ncpuid(7): ebx=%8x ecx=%8x\n", d[1], d[2]);
+    /* printf("\ncpuid(7): ebx=%8x ecx=%8x\n", d[1], d[2]); */
     return 1
-      & (BoolInt)(d[1] >> 5) // avx2
-      // & (d[1] >> 31) // avx512vl
-      & (BoolInt)(d[2] >> 9); // vaes // VEX-256/EVEX
+      & (BoolInt)(d[1] >> 5) /* avx2 */
+      /* & (d[1] >> 31) // avx512vl */
+      & (BoolInt)(d[2] >> 9); /* vaes // VEX-256/EVEX */
   }
 }
 
@@ -860,22 +860,22 @@ BoolInt CPU_IsSupported_SHA2(void) { return APPLE_CRYPTO_SUPPORT_VAL; }
 BoolInt CPU_IsSupported_AES (void) { return APPLE_CRYPTO_SUPPORT_VAL; }
 
 
-#else // __APPLE__
+#else /* __APPLE__ */
 
 #if defined(__GLIBC__) && (__GLIBC__ * 100 + __GLIBC_MINOR__ >= 216)
   #define Z7_GETAUXV_AVAILABLE
 #else
-// #pragma message("=== is not NEW GLIBC === ")
+/* #pragma message("=== is not NEW GLIBC === ") */
   #if defined __has_include
   #if __has_include (<sys/auxv.h>)
-// #pragma message("=== sys/auxv.h is avail=== ")
+/* #pragma message("=== sys/auxv.h is avail=== ") */
     #define Z7_GETAUXV_AVAILABLE
   #endif
   #endif
 #endif
 
 #ifdef Z7_GETAUXV_AVAILABLE
-// #pragma message("=== Z7_GETAUXV_AVAILABLE === ")
+/* #pragma message("=== Z7_GETAUXV_AVAILABLE === ") */
 #include <sys/auxv.h>
 #define USE_HWCAP
 #endif
@@ -910,14 +910,14 @@ static unsigned long MY_getauxval(int aux)
 #else
   MY_HWCAP_CHECK_FUNC_2(NEON, ASIMD)
 #endif
-// MY_HWCAP_CHECK_FUNC (ASIMD)
+/* MY_HWCAP_CHECK_FUNC (ASIMD) */
 #elif defined(MY_CPU_ARM)
   #define MY_HWCAP_CHECK_FUNC(name) \
   BoolInt CPU_IsSupported_ ## name(void) { return (MY_getauxval(AT_HWCAP2) & (HWCAP2_ ## name)); }
   MY_HWCAP_CHECK_FUNC_2(NEON, NEON)
 #endif
 
-#else // USE_HWCAP
+#else /* USE_HWCAP */
 
   #define MY_HWCAP_CHECK_FUNC(name) \
   BoolInt CPU_IsSupported_ ## name(void) { return 0; }
@@ -927,30 +927,31 @@ static unsigned long MY_getauxval(int aux)
   MY_HWCAP_CHECK_FUNC(NEON)
 #endif
 
-#endif // USE_HWCAP
+#endif /* USE_HWCAP */
 
 MY_HWCAP_CHECK_FUNC (CRC32)
 MY_HWCAP_CHECK_FUNC (SHA1)
 MY_HWCAP_CHECK_FUNC (SHA2)
 MY_HWCAP_CHECK_FUNC (AES)
 #ifdef MY_CPU_ARM64
-// <hwcap.h> supports HWCAP_SHA512 and HWCAP_SHA3 since 2017.
-// we define them here, if they are not defined
+/* <hwcap.h> supports HWCAP_SHA512 and HWCAP_SHA3 since 2017.
+ * we define them here, if they are not defined
+ */
 #ifndef HWCAP_SHA3
-// #define HWCAP_SHA3    (1 << 17)
+/* #define HWCAP_SHA3    (1 << 17) */
 #endif
 #ifndef HWCAP_SHA512
-// #pragma message("=== HWCAP_SHA512 define === ")
+/* #pragma message("=== HWCAP_SHA512 define === ") */
 #define HWCAP_SHA512  (1 << 21)
 #endif
 MY_HWCAP_CHECK_FUNC (SHA512)
-// MY_HWCAP_CHECK_FUNC (SHA3)
+/* MY_HWCAP_CHECK_FUNC (SHA3) */
 #endif
 
-#endif // __APPLE__
-#endif // _WIN32
+#endif /* __APPLE__ */
+#endif /* _WIN32 */
 
-#endif // MY_CPU_ARM_OR_ARM64
+#endif /* MY_CPU_ARM_OR_ARM64 */
 
 
 

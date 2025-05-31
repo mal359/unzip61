@@ -23,7 +23,7 @@
 #endif
 #endif /* _WIN32_WCE */
 
-// for UnZip, the "basic" part of the win32 api is sufficient
+/* for UnZip, the "basic" part of the win32 api is sufficient */
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -52,16 +52,16 @@
 #define _NDEBUG
 #endif
 
-//******************************************************************************
-//***** Common Info-ZIP UnZip feature/configuration flags
-//******************************************************************************
+/*******************************************************************************
+******* Common Info-ZIP UnZip feature/configuration flags
+*******************************************************************************/
 
-// Windows CE environment allows support for UTC time stamps
+/* Windows CE environment allows support for UTC time stamps */
 #ifndef USE_EF_UT_TIME
 #define USE_EF_UT_TIME
 #endif
 
-// NTFS extended attributes support is not available on Windows CE
+/* NTFS extended attributes support is not available on Windows CE */
 #ifndef NO_NTSD_EAS
 #define NO_NTSD_EAS
 #endif
@@ -71,7 +71,7 @@
 #endif
 
 #ifdef _WIN32_WCE
-// Windows CE does not provide the rename() function needed for UNIXBACKUP
+/* Windows CE does not provide the rename() function needed for UNIXBACKUP */
 # ifndef NO_UNIXBACKUP
 #  define NO_UNIXBACKUP
 # endif
@@ -91,24 +91,25 @@
 #endif
 
 #ifdef POCKET_UNZIP
-// The PUnZip GUI interface does not make use of ZipInfo style archive
-// listings.
-// For the command-line tool, it may be considered to disable ZipInfo, too,
-// to save memory and resources.
+/* The PUnZip GUI interface does not make use of ZipInfo style archive
+ * listings.
+ * For the command-line tool, it may be considered to disable ZipInfo, too,
+ * to save memory and resources.
+ */
 # ifndef NO_ZIPINFO
 # define NO_ZIPINFO
 # endif
 #endif
 
 #ifndef POCKET_UNZIP
-// CE does not support exception handling model
+/* CE does not support exception handling model */
 # define NO_EXCEPT_SIGNALS
 # define MAIN main_stub
 #endif
 
-//******************************************************************************
-//***** Global defines, constants, and macros
-//******************************************************************************
+/*******************************************************************************
+******* Global defines, constants, and macros
+*******************************************************************************/
 
 #if (defined(_MSC_VER) && !defined(MSC))
 #define MSC
@@ -118,13 +119,14 @@
 #define PATH_MAX _MAX_PATH
 #endif
 
-// WinCE uses ISO 8859-1 as codepage for 8-bit chars
+/* WinCE uses ISO 8859-1 as codepage for 8-bit chars */
 #define CRTL_CP_IS_ISO
-// The functionality of ISO <--> OEM conversion IS needed on WinCE, too!!
-// (Otherwise, extended ASCII filenames and passwords in archives coming
-// from other platforms may not be handled properly.)
-// Since WinCE does not supply ISO <--> OEM conversion, we try to fall
-// back to the hardcoded tables in the generic UnZip code.
+/* The functionality of ISO <--> OEM conversion IS needed on WinCE, too!!
+ * (Otherwise, extended ASCII filenames and passwords in archives coming
+ * from other platforms may not be handled properly.)
+ * Since WinCE does not supply ISO <--> OEM conversion, we try to fall
+ * back to the hardcoded tables in the generic UnZip code.
+ */
 
 #define ASCII2OEM(c) (((c) & 0x80) ? iso2oem[(c) & 0x7f] : (c))
 #if !defined(IZ_ISO2OEM_ARRAY)
@@ -180,10 +182,10 @@
 
 #ifdef DIR_END
 #undef DIR_END
-#define DIR_END   '\\' // ZipInfo with VC++ 4.0 requires this
+#define DIR_END   '\\' /* ZipInfo with VC++ 4.0 requires this */
 #endif
 
-// We are defining a few new error types for our code.
+/* We are defining a few new error types for our code. */
 #define PK_EXCEPTION  500
 #define PK_ABORTED    501
 
@@ -200,13 +202,14 @@
 
 #define countof(a) (sizeof(a)/sizeof(*(a)))
 
-// The max number of retries (not including the first attempt) for entering
-// a password for and encrypted file before giving up on that file.
+/* The max number of retries (not including the first attempt) for entering
+ * a password for and encrypted file before giving up on that file.
+ */
 #define MAX_PASSWORD_RETRIES 2
 
 #ifdef POCKET_UNZIP
 
-// Variables that we want to add to our Globals struct.
+/* Variables that we want to add to our Globals struct. */
 #define SYSTEM_SPECIFIC_GLOBALS  \
    char  matchname[FILNAMSIZ];   \
    int   notfirstcall;           \
@@ -230,9 +233,9 @@ int getch_win32  OF((void));
 #endif /* ?POCKET_UNZIP */
 
 
-//******************************************************************************
-//***** Global headers
-//******************************************************************************
+/*******************************************************************************
+******* Global headers
+*******************************************************************************/
 
 #include <windows.h>
 #ifndef TIME_ZONE_ID_INVALID
@@ -247,10 +250,10 @@ int getch_win32  OF((void));
 #ifndef Cdecl
 #define Cdecl __cdecl
 #endif
-#include "wince/wince.h"     // Our WinCE specific code and our debug function.
+#include "wince/wince.h"     /* Our WinCE specific code and our debug function. */
 #ifdef POCKET_UNZIP
-#include "wince/resource.h"  // Our resource constants
-#include "wince/punzip.rcv"  // Our version information.
+#include "wince/resource.h"  /* Our resource constants */
+#include "wince/punzip.rcv"  /* Our version information. */
 #endif
 
 

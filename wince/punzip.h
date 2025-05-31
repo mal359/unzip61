@@ -6,36 +6,36 @@
   If, for some reason, all these files are missing, the Info-ZIP license
   also may be found at:  ftp://ftp.info-zip.org/pub/infozip/license.html
 */
-//******************************************************************************
-//
-// File:        PUNZIP.H
-//
-// Description: This is our global header for the entire Pocket UnZip project.
-//              This header contains all global project build flags, defines,
-//              constants, and macros.  It also includes all other headers that
-//              are needed by the project.
-//
-// Copyright:   All the source files for Pocket UnZip, except for components
-//              written by the Info-ZIP group, are copyrighted 1997 by Steve P.
-//              Miller.  The product "Pocket UnZip" itself is property of the
-//              author and cannot be altered in any way without written consent
-//              from Steve P. Miller.
-//
-// Disclaimer:  All project files are provided "as is" with no guarantee of
-//              their correctness.  The authors are not liable for any outcome
-//              that is the result of using this source.  The source for Pocket
-//              UnZip has been placed in the public domain to help provide an
-//              understanding of its implementation.  You are hereby granted
-//              full permission to use this source in any way you wish, except
-//              to alter Pocket UnZip itself.  For comments, suggestions, and
-//              bug reports, please write to stevemil@pobox.com.
-//
-//
-// Date      Name          History
-// --------  ------------  -----------------------------------------------------
-// 02/01/97  Steve Miller  Created (Version 1.0 using Info-ZIP UnZip 5.30)
-//
-//******************************************************************************
+/*******************************************************************************
+ *
+ * File:        PUNZIP.H
+ *
+ * Description: This is our global header for the entire Pocket UnZip project.
+ *              This header contains all global project build flags, defines,
+ *              constants, and macros.  It also includes all other headers that
+ *              are needed by the project.
+ *
+ * Copyright:   All the source files for Pocket UnZip, except for components
+ *              written by the Info-ZIP group, are copyrighted 1997 by Steve P.
+ *              Miller.  The product "Pocket UnZip" itself is property of the
+ *              author and cannot be altered in any way without written consent
+ *              from Steve P. Miller.
+ *
+ * Disclaimer:  All project files are provided "as is" with no guarantee of
+ *              their correctness.  The authors are not liable for any outcome
+ *              that is the result of using this source.  The source for Pocket
+ *              UnZip has been placed in the public domain to help provide an
+ *              understanding of its implementation.  You are hereby granted
+ *              full permission to use this source in any way you wish, except
+ *              to alter Pocket UnZip itself.  For comments, suggestions, and
+ *              bug reports, please write to stevemil@pobox.com.
+ *
+ *
+ * Date      Name          History
+ * --------  ------------  -----------------------------------------------------
+ * 02/01/97  Steve Miller  Created (Version 1.0 using Info-ZIP UnZip 5.30)
+ *
+ ******************************************************************************/
 
 #ifndef __PUNZIP_H__
 #define __PUNZIP_H__
@@ -44,9 +44,9 @@
 extern "C" {
 #endif
 
-//******************************************************************************
-//***** Standard Win32 project flags
-//******************************************************************************
+/*******************************************************************************
+******* Standard Win32 project flags
+*******************************************************************************/
 
 #ifndef WIN32
 #define WIN32
@@ -95,9 +95,9 @@ extern "C" {
 #endif
 
 
-//******************************************************************************
-//***** Pocket Unzip and Info-ZIP flags
-//******************************************************************************
+/*******************************************************************************
+******* Pocket Unzip and Info-ZIP flags
+*******************************************************************************/
 
 #ifndef POCKET_UNZIP
 #define POCKET_UNZIP
@@ -123,14 +123,14 @@ extern "C" {
 #define NO_STDDEF_H
 #endif
 
-// Read COPYING document before enabling this define.
+/* Read COPYING document before enabling this define. */
 #if 0
 #ifndef USE_SMITH_CODE
 #define USE_SMITH_CODE
 #endif
 #endif
 
-// Read COPYING document before enabling this define.
+/* Read COPYING document before enabling this define. */
 #if 0
 #ifndef UNSHRINK_SUPPORT
 #define UNSHRINK_SUPPORT
@@ -140,7 +140,7 @@ extern "C" {
 
 
 #ifdef __cplusplus
-} // extern "C"
+} /* extern "C" */
 #endif
 
-#endif // __PUNZIP_H__
+#endif /* __PUNZIP_H__ */

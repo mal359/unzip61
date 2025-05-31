@@ -21,7 +21,7 @@ struct CPpmd8_Context_;
 
 typedef Ppmd_Ref_Type(struct CPpmd8_Context_) CPpmd8_Context_Ref;
 
-// MY_CPU_pragma_pack_push_1
+/* MY_CPU_pragma_pack_push_1 */
 
 typedef struct CPpmd8_Context_
 {
@@ -43,7 +43,7 @@ typedef struct CPpmd8_Context_
   CPpmd8_Context_Ref Suffix;
 } CPpmd8_Context;
 
-// MY_CPU_pragma_pop
+/* MY_CPU_pragma_pop */
 
 #define Ppmd8Context_OneState(p) ((CPpmd_State *)&(p)->Union2)
 
@@ -51,7 +51,7 @@ typedef struct CPpmd8_Context_
    But the code PPMdI.2 is not compatible with PPMdI.1 for some files compressed
    in FREEZE mode. So we disable FREEZE mode support. */
 
-// #define PPMD8_FREEZE_SUPPORT
+/* #define PPMD8_FREEZE_SUPPORT */
 
 enum
 {
@@ -91,7 +91,7 @@ typedef struct
     IByteOutPtr Out;
   } Stream;
 
-  Byte Indx2Units[PPMD_NUM_INDEXES + 2]; // +2 for alignment
+  Byte Indx2Units[PPMD_NUM_INDEXES + 2]; /* +2 for alignment */
   Byte Units2Indx[128];
   CPpmd_Void_Ref FreeList[PPMD_NUM_INDEXES];
   UInt32 Stamps[PPMD_NUM_INDEXES];

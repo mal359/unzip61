@@ -11,11 +11,11 @@
 
 #define kHash2Size (1 << 10)
 #define kHash3Size (1 << 16)
-// #define kHash4Size (1 << 20)
+/* #define kHash4Size (1 << 20) */
 
 #define kFix3HashSize (kHash2Size)
 #define kFix4HashSize (kHash2Size + kHash3Size)
-// #define kFix5HashSize (kHash2Size + kHash3Size + kHash4Size)
+/* #define kFix5HashSize (kHash2Size + kHash3Size + kHash4Size) */
 
 /*
   We use up to 3 crc values for hash:

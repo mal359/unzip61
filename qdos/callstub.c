@@ -14,11 +14,11 @@ struct
 {
     short flag1;
     short flag2;
-    long offset;            // The offset from &ds to unzipsfx exe
-    long sfxlen;            // size of unzipsfx program
-    long sfxdsiz;           // data size of unzipsfx program
-    long sfxnam;            // Name offset from start of sfxprog
-    long ziplen;            // size of zip file
+    long offset;            /* The offset from &ds to unzipsfx exe */
+    long sfxlen;            /* size of unzipsfx program */
+    long sfxdsiz;           /* data size of unzipsfx program */
+    long sfxnam;            /* Name offset from start of sfxprog */
+    long ziplen;            /* size of zip file */
 } ds = {0x4afb, 0x4afb, 0};
 
 

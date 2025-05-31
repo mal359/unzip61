@@ -42,15 +42,15 @@
 #endif
 */
 
-// #pragma GCC diagnostic ignored "-Wunknown-pragmas"
+/* #pragma GCC diagnostic ignored "-Wunknown-pragmas" */
 
 #ifdef __clang__
-// padding size of '' with 4 bytes to alignment boundary
+/* padding size of '' with 4 bytes to alignment boundary */
 #pragma GCC diagnostic ignored "-Wpadded"
 
 #if defined(Z7_LLVM_CLANG_VERSION) && (__clang_major__ == 13) \
   && defined(__FreeBSD__)
-// freebsd:
+/* freebsd: */
 #pragma GCC diagnostic ignored "-Wexcess-padding"
 #endif
 
@@ -60,20 +60,20 @@
 
 #if __clang_major__ == 13
 #if defined(__SIZEOF_POINTER__) && (__SIZEOF_POINTER__ == 16)
-// cheri
+/* cheri */
 #pragma GCC diagnostic ignored "-Wcapability-to-integer-cast"
 #endif
 #endif
 
 #if __clang_major__ == 13
-  // for <arm_neon.h>
+  /* for <arm_neon.h> */
   #pragma GCC diagnostic ignored "-Wreserved-identifier"
 #endif
 
-#endif // __clang__
+#endif /* __clang__ */
 
 #if defined(_WIN32) && defined(__clang__) && __clang_major__ >= 16
-// #pragma GCC diagnostic ignored "-Wcast-function-type-strict"
+/* #pragma GCC diagnostic ignored "-Wcast-function-type-strict" */
 #define Z7_DIAGNOSTIC_IGNORE_CAST_FUNCTION \
   _Pragma("GCC diagnostic ignored \"-Wcast-function-type-strict\"")
 #else
@@ -85,13 +85,13 @@ typedef void (*Z7_void_Function)(void);
 #define Z7_CAST_FUNC_C  (Z7_void_Function)
 #elif defined(_MSC_VER) && _MSC_VER > 1920
 #define Z7_CAST_FUNC_C  (void *)
-// #pragma warning(disable : 4191) // 'type cast': unsafe conversion from 'FARPROC' to 'void (__cdecl *)()'
+/* #pragma warning(disable : 4191) // 'type cast': unsafe conversion from 'FARPROC' to 'void (__cdecl *)()' */
 #else
 #define Z7_CAST_FUNC_C
 #endif
 /*
 #if (defined(__GNUC__) && (__GNUC__ >= 8)) || defined(__clang__)
-  // #pragma GCC diagnostic ignored "-Wcast-function-type"
+  /* #pragma GCC diagnostic ignored "-Wcast-function-type"
 #endif
 */
 #ifdef __GNUC__
@@ -106,62 +106,62 @@ typedef void (*Z7_void_Function)(void);
   #ifdef UNDER_CE
     #define RPC_NO_WINDOWS_H
     /* #pragma warning(disable : 4115) // '_RPC_ASYNC_STATE' : named type definition in parentheses */
-    #pragma warning(disable : 4201) // nonstandard extension used : nameless struct/union
-    #pragma warning(disable : 4214) // nonstandard extension used : bit field types other than int
+    #pragma warning(disable : 4201) /* nonstandard extension used : nameless struct/union */
+    #pragma warning(disable : 4214) /* nonstandard extension used : bit field types other than int */
   #endif
 
 #if defined(_MSC_VER) && _MSC_VER >= 1800
-#pragma warning(disable : 4464) // relative include path contains '..'
+#pragma warning(disable : 4464) /* relative include path contains '..' */
 #endif
 
-// == 1200 : -O1 : for __forceinline
-// >= 1900 : -O1 : for printf
-#pragma warning(disable : 4710) // function not inlined
+/* == 1200 : -O1 : for __forceinline */
+/* >= 1900 : -O1 : for printf */
+#pragma warning(disable : 4710) /* function not inlined */
 
 #if _MSC_VER < 1900
-// winnt.h: 'Int64ShllMod32'
-#pragma warning(disable : 4514) // unreferenced inline function has been removed
+/* winnt.h: 'Int64ShllMod32' */
+#pragma warning(disable : 4514) /* unreferenced inline function has been removed */
 #endif
     
 #if _MSC_VER < 1300
-// #pragma warning(disable : 4702) // unreachable code
-// Bra.c : -O1:
-#pragma warning(disable : 4714) // function marked as __forceinline not inlined
+/* #pragma warning(disable : 4702) /* unreachable code */
+/* Bra.c : -O1: */
+#pragma warning(disable : 4714) /* function marked as __forceinline not inlined */
 #endif
 
 /*
 #if _MSC_VER > 1400 && _MSC_VER <= 1900
-// strcat: This function or variable may be unsafe
-// sysinfoapi.h: kit10: GetVersion was declared deprecated
+/* strcat: This function or variable may be unsafe
+/* sysinfoapi.h: kit10: GetVersion was declared deprecated
 #pragma warning(disable : 4996)
 #endif
 */
 
 #if _MSC_VER > 1200
-// -Wall warnings
+/* -Wall warnings */
 
-#pragma warning(disable : 4711) // function selected for automatic inline expansion
-#pragma warning(disable : 4820) // '2' bytes padding added after data member
+#pragma warning(disable : 4711) /* function selected for automatic inline expansion */
+#pragma warning(disable : 4820) /* '2' bytes padding added after data member */
 
 #if _MSC_VER >= 1400 && _MSC_VER < 1920
-// 1400: string.h: _DBG_MEMCPY_INLINE_
-// 1600 - 191x : smmintrin.h __cplusplus'
-// is not defined as a preprocessor macro, replacing with '0' for '#if/#elif'
+/* 1400: string.h: _DBG_MEMCPY_INLINE_ */
+/* 1600 - 191x : smmintrin.h __cplusplus' */
+/* is not defined as a preprocessor macro, replacing with '0' for '#if/#elif' */
 #pragma warning(disable : 4668)
 
-// 1400 - 1600 : WinDef.h : 'FARPROC' :
-// 1900 - 191x : immintrin.h: _readfsbase_u32
-// no function prototype given : converting '()' to '(void)'
+/* 1400 - 1600 : WinDef.h : 'FARPROC' : */
+/* 1900 - 191x : immintrin.h: _readfsbase_u32 */
+/* no function prototype given : converting '()' to '(void)' */
 #pragma warning(disable : 4255)
 #endif
 
 #if _MSC_VER >= 1914
-// Compiler will insert Spectre mitigation for memory load if /Qspectre switch specified
+/* Compiler will insert Spectre mitigation for memory load if /Qspectre switch specified */
 #pragma warning(disable : 5045)
 #endif
 
-#endif // _MSC_VER > 1200
-#endif // _MSC_VER
+#endif /* _MSC_VER > 1200 */
+#endif /* _MSC_VER */
 
 
 #if defined(__clang__) && (__clang_major__ >= 4)
@@ -172,7 +172,7 @@ typedef void (*Z7_void_Function)(void);
 #elif defined(__GNUC__) && (__GNUC__ >= 5) \
     && (!defined(Z7_MCST_LCC_VERSION) || (Z7_MCST_LCC_VERSION >= 12610))
   #define Z7_ATTRIB_NO_VECTORIZE __attribute__((optimize("no-tree-vectorize")))
-  // __attribute__((optimize("no-unroll-loops")));
+  /* __attribute__((optimize("no-unroll-loops"))); */
   #define Z7_PRAGMA_OPT_DISABLE_LOOP_UNROLL_VECTORIZE
 #elif defined(_MSC_VER) && (_MSC_VER >= 1920)
   #define Z7_PRAGMA_OPT_DISABLE_LOOP_UNROLL_VECTORIZE \
@@ -199,15 +199,15 @@ typedef void (*Z7_void_Function)(void);
 #if defined(__clang__) && (__clang_major__ >= 8) \
   || defined(__GNUC__) && (__GNUC__ >= 1000) \
   /* || defined(_MSC_VER) && (_MSC_VER >= 1920) */
-  // GCC is not good for __builtin_expect()
+  /* GCC is not good for __builtin_expect() */
   #define Z7_LIKELY(x)   (__builtin_expect((x), 1))
   #define Z7_UNLIKELY(x) (__builtin_expect((x), 0))
-  // #define Z7_unlikely [[unlikely]]
-  // #define Z7_likely [[likely]]
+  /* #define Z7_unlikely [[unlikely]] */
+  /* #define Z7_likely [[likely]] */
 #else
   #define Z7_LIKELY(x)   (x)
   #define Z7_UNLIKELY(x) (x)
-  // #define Z7_likely
+  /* #define Z7_likely */
 #endif
 
 

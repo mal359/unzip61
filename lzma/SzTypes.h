@@ -71,14 +71,14 @@ typedef int SRes;
 typedef unsigned WRes;
 #define MY_SRes_HRESULT_FROM_WRes(x) HRESULT_FROM_WIN32(x)
 
-// #define MY_HRES_ERROR_INTERNAL_ERROR  MY_SRes_HRESULT_FROM_WRes(ERROR_INTERNAL_ERROR)
+/* #define MY_HRES_ERROR_INTERNAL_ERROR  MY_SRes_HRESULT_FROM_WRes(ERROR_INTERNAL_ERROR) */
 
-#else // _WIN32
+#else /* _WIN32 */
 
-// #define ENV_HAVE_LSTAT
+/* #define ENV_HAVE_LSTAT */
 typedef int WRes;
 
-// (FACILITY_ERRNO = 0x800) is 7zip's FACILITY constant to represent (errno) errors in HRESULT
+/* (FACILITY_ERRNO = 0x800) is 7zip's FACILITY constant to represent (errno) errors in HRESULT */
 #define MY_FACILITY_ERRNO  0x800
 #define MY_FACILITY_WIN32  7
 #define MY_FACILITY_WRes  MY_FACILITY_ERRNO
@@ -91,7 +91,7 @@ typedef int WRes;
 #define MY_SRes_HRESULT_FROM_WRes(x) \
   ((HRESULT)(x) <= 0 ? ((HRESULT)(x)) : MY_HRESULT_FROM_errno_CONST_ERROR(x))
 
-// we call macro HRESULT_FROM_WIN32 for system errors (WRes) that are (errno)
+/* we call macro HRESULT_FROM_WIN32 for system errors (WRes) that are (errno) */
 #define HRESULT_FROM_WIN32(x) MY_SRes_HRESULT_FROM_WRes(x)
 
 /*
@@ -112,7 +112,7 @@ typedef int WRes;
 #define ERROR_REPARSE_TAG_MISMATCH       4394L
 */
 
-// we use errno equivalents for some WIN32 errors:
+/* we use errno equivalents for some WIN32 errors */
 
 #define ERROR_INVALID_PARAMETER     EINVAL
 #define ERROR_INVALID_FUNCTION      EINVAL
@@ -121,22 +121,24 @@ typedef int WRes;
 #define ERROR_PATH_NOT_FOUND        ENOENT
 #define ERROR_FILE_NOT_FOUND        ENOENT
 #define ERROR_DISK_FULL             ENOSPC
-// #define ERROR_INVALID_HANDLE        EBADF
+/* #define ERROR_INVALID_HANDLE        EBADF
 
-// we use FACILITY_WIN32 for errors that has no errno equivalent
-// Too many posts were made to a semaphore.
+ * we use FACILITY_WIN32 for errors that has no errno equivalent
+ * Too many posts were made to a semaphore.
+ */
 #define ERROR_TOO_MANY_POSTS        ((HRESULT)0x8007012AL)
 #define ERROR_INVALID_REPARSE_DATA  ((HRESULT)0x80071128L)
 #define ERROR_REPARSE_TAG_INVALID   ((HRESULT)0x80071129L)
 
-// if (MY_FACILITY_WRes != FACILITY_WIN32),
-// we use FACILITY_WIN32 for COM errors:
+/* if (MY_FACILITY_WRes != FACILITY_WIN32),
+ * we use FACILITY_WIN32 for COM errors:
+ */
 #define E_OUTOFMEMORY               ((HRESULT)0x8007000EL)
 #define E_INVALIDARG                ((HRESULT)0x80070057L)
 #define MY_E_ERROR_NEGATIVE_SEEK    ((HRESULT)0x80070083L)
 
 /*
-// we can use FACILITY_ERRNO for some COM errors, that have errno equivalents:
+/* we can use FACILITY_ERRNO for some COM errors, that have errno equivalents:
 #define E_OUTOFMEMORY             MY_HRESULT_FROM_errno_CONST_ERROR(ENOMEM)
 #define E_INVALIDARG              MY_HRESULT_FROM_errno_CONST_ERROR(EINVAL)
 #define MY_E_ERROR_NEGATIVE_SEEK  MY_HRESULT_FROM_errno_CONST_ERROR(EINVAL)
@@ -191,7 +193,7 @@ typedef int INT;
 typedef Int32 INT32;
 typedef unsigned int UINT;
 typedef UInt32 UINT32;
-typedef INT32 LONG;   // LONG, ULONG and DWORD must be 32-bit for _WIN32 compatibility
+typedef INT32 LONG;   /* LONG, ULONG and DWORD must be 32-bit for _WIN32 compatibility */
 typedef UINT32 ULONG;
 
 #undef DWORD
@@ -202,9 +204,10 @@ typedef UINT32 DWORD;
 #define HRESULT LONG
 
 typedef void *LPVOID;
-// typedef void VOID;
-// typedef ULONG_PTR DWORD_PTR, *PDWORD_PTR;
-// gcc / clang on Unix  : sizeof(long==sizeof(void*) in 32 or 64 bits)
+/* typedef void VOID;
+ * typedef ULONG_PTR DWORD_PTR, *PDWORD_PTR;
+ * gcc / clang on Unix  : sizeof(long==sizeof(void*) in 32 or 64 bits)
+ */
 typedef          long  INT_PTR;
 typedef unsigned long  UINT_PTR;
 typedef          long  LONG_PTR;
@@ -212,7 +215,7 @@ typedef unsigned long  DWORD_PTR;
 
 typedef size_t SIZE_T;
 
-#endif //  _WIN32
+#endif /*  _WIN32 */
 
 
 #define MY_HRES_ERROR_INTERNAL_ERROR  ((HRESULT)0x8007054FL)
@@ -236,7 +239,7 @@ typedef uint64_t UInt64;
 #else
 typedef long long int Int64;
 typedef unsigned long long int UInt64;
-// #define UINT64_CONST(n) n ## ULL
+/* #define UINT64_CONST(n) n ## ULL */
 #endif
 #endif
 
@@ -285,7 +288,7 @@ typedef int BoolInt;
 #define Z7_CDECL      __cdecl
 #define Z7_FASTCALL  __fastcall
 
-#else //  _MSC_VER
+#else /*  _MSC_VER */
 
 #if (defined(__GNUC__) && (__GNUC__ >= 4)) \
     || (defined(__clang__) && (__clang_major__ >= 4)) \
@@ -302,22 +305,23 @@ typedef int BoolInt;
 
 #if  defined(_M_IX86) \
   || defined(__i386__)
-// #define Z7_FASTCALL __attribute__((fastcall))
-// #define Z7_FASTCALL __attribute__((cdecl))
+/* #define Z7_FASTCALL __attribute__((fastcall))
+ * #define Z7_FASTCALL __attribute__((cdecl))
+ */
 #define Z7_FASTCALL
 #elif defined(MY_CPU_AMD64)
-// #define Z7_FASTCALL __attribute__((ms_abi))
+/* #define Z7_FASTCALL __attribute__((ms_abi)) */
 #define Z7_FASTCALL
 #else
 #define Z7_FASTCALL
 #endif
 
-#endif //  _MSC_VER
+#endif /*  _MSC_VER */
 
 
 /* The following interfaces use first parameter as pointer to structure */
 
-// #define Z7_C_IFACE_CONST_QUAL
+/* #define Z7_C_IFACE_CONST_QUAL */
 #define Z7_C_IFACE_CONST_QUAL const
 
 #define Z7_C_IFACE_DECL(a) \
@@ -352,8 +356,9 @@ Z7_C_IFACE_DECL (ISeqInStream)
 /* try to read as much as avail in stream and limited by (*processedSize) */
 SRes SeqInStream_ReadMax(ISeqInStreamPtr stream, void *buf, size_t *processedSize);
 /* it can return SZ_ERROR_INPUT_EOF */
-// SRes SeqInStream_Read(ISeqInStreamPtr stream, void *buf, size_t size);
-// SRes SeqInStream_Read2(ISeqInStreamPtr stream, void *buf, size_t size, SRes errorType);
+/* SRes SeqInStream_Read(ISeqInStreamPtr stream, void *buf, size_t size);
+ * SRes SeqInStream_Read2(ISeqInStreamPtr stream, void *buf, size_t size, SRes errorType);
+ */
 SRes SeqInStream_ReadByte(ISeqInStreamPtr stream, Byte *buf);
 
 
@@ -523,9 +528,9 @@ struct ISzAlloc
 
 #define Z7_CONTAINER_FROM_VTBL_SIMPLE(ptr, type, m) ((type *)(void *)(ptr))
 
-// #define Z7_CONTAINER_FROM_VTBL(ptr, type, m) Z7_CONTAINER_FROM_VTBL_SIMPLE(ptr, type, m)
+/* #define Z7_CONTAINER_FROM_VTBL(ptr, type, m) Z7_CONTAINER_FROM_VTBL_SIMPLE(ptr, type, m) */
 #define Z7_CONTAINER_FROM_VTBL(ptr, type, m) Z7_container_of(ptr, type, m)
-// #define Z7_CONTAINER_FROM_VTBL(ptr, type, m) Z7_container_of_NON_CONST_FROM_CONST(ptr, type, m)
+/* #define Z7_CONTAINER_FROM_VTBL(ptr, type, m) Z7_container_of_NON_CONST_FROM_CONST(ptr, type, m) */
 
 #define Z7_CONTAINER_FROM_VTBL_CONST(ptr, type, m) Z7_container_of_CONST(ptr, type, m)
 
@@ -553,7 +558,7 @@ struct ISzAlloc
   Z7_CONTAINER_FROM_VTBL_TO_DECL_VAR(pp, type, vt, p)
 
 
-// #define ZIP7_DECLARE_HANDLE(name)  typedef void *name;
+/* #define ZIP7_DECLARE_HANDLE(name)  typedef void *name; */
 #define Z7_DECLARE_HANDLE(name)  struct name##_dummy{int unused;}; typedef struct name##_dummy *name;
 
 

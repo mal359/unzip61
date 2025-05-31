@@ -149,7 +149,7 @@ typedef long long    zoff_t;
 #endif
 #define isupper(x)   IsUpperNLS((unsigned char)(x))
 #define tolower(x)   ToLowerNLS((unsigned char)(x))
-#endif // __KLIBC__
+#endif /* __KLIBC__ */
 
 #ifndef NO_STRNICMP     /* use UnZip's zstrnicmp(), because some compilers  */
 #  define NO_STRNICMP   /*  don't provide a NLS-aware strnicmp() function  */

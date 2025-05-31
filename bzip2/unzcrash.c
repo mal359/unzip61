@@ -66,8 +66,8 @@ void flip_bit ( int bit )
    int byteno = bit / 8;
    int bitno  = bit % 8;
    uchar mask = 1 << bitno;
-   //fprintf ( stderr, "(byte %d  bit %d  mask %d)",
-   //          byteno, bitno, (int)mask );
+   /*fprintf ( stderr, "(byte %d  bit %d  mask %d)",
+               byteno, bitno, (int)mask ); */
    zbuf[byteno] ^= mask;
 }
 

@@ -201,10 +201,11 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 #endif
 
 
-// #undef MY_CPU_NAME
-// #undef MY_CPU_SIZEOF_POINTER
-// #define __e2k__
-// #define __SIZEOF_POINTER__ 4
+/* #undef MY_CPU_NAME
+ * #undef MY_CPU_SIZEOF_POINTER
+ * #define __e2k__
+ * #define __SIZEOF_POINTER__ 4
+ */
 #if  defined(__e2k__)
   #define MY_CPU_E2K
   #if defined(__ILP32__) || defined(__SIZEOF_POINTER__) && (__SIZEOF_POINTER__ == 4)
@@ -327,7 +328,7 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 
 
 #ifndef MY_CPU_NAME
-  // #define MY_CPU_IS_UNKNOWN
+  /* #define MY_CPU_IS_UNKNOWN */
   #ifdef MY_CPU_LE
     #define MY_CPU_NAME "LE"
   #elif defined(MY_CPU_BE)
@@ -456,8 +457,8 @@ problem-4 : performace:
   and some arm64 kernels have no handler for these instructions.
   Also unaligned paired-access instructions will be slow, if kernel handles them.
 */
-    // it must be disabled:
-    // #define MY_CPU_LE_UNALIGN
+    /* it must be disabled: */
+    /* #define MY_CPU_LE_UNALIGN */
   #endif
 #endif
 
@@ -513,7 +514,7 @@ problem-4 : performace:
 #if defined(MY_CPU_LE_UNALIGN) && defined(Z7_CPU_FAST_BSWAP_SUPPORTED)
 
 #if 0
-// Z7_BSWAP16 can be slow for x86-msvc
+/* Z7_BSWAP16 can be slow for x86-msvc */
 #define GetBe16_to32(p)  (Z7_BSWAP16 (*(const UInt16 *)(const void *)(p)))
 #else
 #define GetBe16_to32(p)  (Z7_BSWAP32 (*(const UInt16 *)(const void *)(p)) >> 16)

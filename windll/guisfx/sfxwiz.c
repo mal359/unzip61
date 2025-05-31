@@ -92,13 +92,13 @@ int iReturn;
 DLGPROC fpProc;
 
 #ifndef MAX_PATH
-   #define MAX_PATH    _MAX_PATH            // maximum path =length
+   #define MAX_PATH    _MAX_PATH            /* maximum path =length */
 #endif
-#define TRUE        1                       // true value
-#define FALSE       0                       // false value
+#define TRUE        1                       /* true value */
+#define FALSE       0                       /* false value */
 
-TCHAR   zfn[MAX_PATH],                      // zip filename and path
-        szHomeDir[MAX_PATH];                // Original directory
+TCHAR   zfn[MAX_PATH],                      /* zip filename and path */
+        szHomeDir[MAX_PATH];                /* Original directory */
 
 /****************************************************************************
 
@@ -343,7 +343,7 @@ BOOL FAR PASCAL InitDialogProc (HWND hDlg, WORD wMsg, WORD wParam, LONG lParam) 
 #endif
 
                lpDCL->ncflag = 0;
-               lpDCL->fQuiet = 0; // If not zero, no status messages will come through
+               lpDCL->fQuiet = 0; /* If not zero, no status messages will come through */
                lpDCL->ntflag = 0;
                lpDCL->nvflag = 0;
                lpDCL->nzflag = 0;
@@ -358,31 +358,31 @@ BOOL FAR PASCAL InitDialogProc (HWND hDlg, WORD wMsg, WORD wParam, LONG lParam) 
                iReturn = Wiz_SingleEntryUnzip(0, NULL, 0, NULL, lpDCL, lpUserFunctions);
 
 /* external return codes for unzip library */
-//#define PK_OK              0   /* no error */
-//#define PK_COOL            0   /* no error */
-//#define PK_WARN            1   /* warning error */
-//#define PK_ERR             2   /* error in zipfile */
-//#define PK_BADERR          3   /* severe error in zipfile */
-//#define PK_MEM             4   /* insufficient memory (during initialization) */
-//#define PK_MEM2            5   /* insufficient memory (password failure) */
-//#define PK_MEM3            6   /* insufficient memory (file decompression) */
-//#define PK_MEM4            7   /* insufficient memory (memory decompression) */
-//#define PK_MEM5            8   /* insufficient memory (not yet used) */
-//#define PK_NOZIP           9   /* zipfile not found */
-//#define PK_PARAM          10   /* bad or illegal parameters specified */
-//#define PK_FIND           11   /* no files found */
-//#define PK_DISK           50   /* disk full */
-//#define PK_EOF            51   /* unexpected EOF */
+/*#define PK_OK              0 */ /* no error */
+/*#define PK_COOL            0 */ /* no error */
+/*#define PK_WARN            1 */ /* warning error */
+/*#define PK_ERR             2 */ /* error in zipfile */
+/*#define PK_BADERR          3 */ /* severe error in zipfile */
+/*#define PK_MEM             4 */ /* insufficient memory (during initialization) */
+/*#define PK_MEM2            5 */ /* insufficient memory (password failure) */
+/*#define PK_MEM3            6 */ /* insufficient memory (file decompression) */
+/*#define PK_MEM4            7 */ /* insufficient memory (memory decompression) */
+/*#define PK_MEM5            8 */ /* insufficient memory (not yet used) */
+/*#define PK_NOZIP           9 */ /* zipfile not found */
+/*#define PK_PARAM          10 */ /* bad or illegal parameters specified */
+/*#define PK_FIND           11 */ /* no files found */
+/*#define PK_DISK           50 */ /* disk full */
+/*#define PK_EOF            51 */ /* unexpected EOF */
 
-//#define IZ_CTRLC          80   /* user hit ^C to terminate */
-//#define IZ_UNSUP          81   /* no files found: all unsup. compr/encrypt. */
-//#define IZ_BADPWD         82   /* no files found: all had bad password */
+/*#define IZ_CTRLC          80 */ /* user hit ^C to terminate */
+/*#define IZ_UNSUP          81 */ /* no files found: all unsup. compr/encrypt. */
+/*#define IZ_BADPWD         82 */ /* no files found: all had bad password */
 
 /* return codes of password fetches (negative = user abort; positive = error) */
-//#define IZ_PW_ENTERED      0   /* got some password string; use/try it */
-//#define IZ_PW_CANCEL      -1   /* no password available (for this entry) */
-//#define IZ_PW_CANCELALL   -2   /* no password, skip any further pwd. request */
-//#define IZ_PW_ERROR        5   /* = PK_MEM2 : failure (no mem, no tty, ...) */
+/*#define IZ_PW_ENTERED      0 */ /* got some password string; use/try it */
+/*#define IZ_PW_CANCEL      -1 */ /* no password available (for this entry) */
+/*#define IZ_PW_CANCELALL   -2 */ /* no password, skip any further pwd. request */
+/*#define IZ_PW_ERROR        5 */ /* = PK_MEM2 : failure (no mem, no tty, ...) */
                switch (iReturn) {
                 case PK_OK:
                      wsprintf(szMessage, "%s", "All files extracted OK");
@@ -426,13 +426,13 @@ BOOL FAR PASCAL InitDialogProc (HWND hDlg, WORD wMsg, WORD wParam, LONG lParam) 
 /* Uncomment line below to have SFXWix terminate automatically
    when done.
  */
-//              EndDialog(hDlg, wParam);
+/*              EndDialog(hDlg, wParam); */
 
                break;
                case IDCANCEL:
                     EndDialog(hDlg, wParam);
                     PostQuitMessage(0);
-                    exit(0); // ..and then quit
+                    exit(0); /* ..and then quit */
                     break;
          }
          break;

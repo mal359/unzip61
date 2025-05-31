@@ -104,7 +104,7 @@ BoolInt Ppmd8_Alloc(CPpmd8 *p, UInt32 size, ISzAllocPtr alloc)
 
 
 
-// ---------- Internal Memory Allocator ----------
+/* ---------- Internal Memory Allocator ---------- */
 
 
 
@@ -521,7 +521,7 @@ void Ppmd8_Init(CPpmd8 *p, unsigned maxOrder, unsigned restoreMethod)
 
 
 #define FLAG_RESCALED  (1 << 2)
-// #define FLAG_SYM_HIGH  (1 << 3)
+/* #define FLAG_SYM_HIGH  (1 << 3) */
 #define FLAG_PREV_HIGH (1 << 4)
 
 #define HiBits_Prepare(sym) ((unsigned)(sym) + 0xC0)
@@ -532,8 +532,8 @@ void Ppmd8_Init(CPpmd8 *p, unsigned maxOrder, unsigned restoreMethod)
 #define PPMD8_HiBitsFlag_3(sym) HiBits_Convert_3(HiBits_Prepare(sym))
 #define PPMD8_HiBitsFlag_4(sym) HiBits_Convert_4(HiBits_Prepare(sym))
 
-// #define PPMD8_HiBitsFlag_3(sym) (0x08 * ((sym) >= 0x40))
-// #define PPMD8_HiBitsFlag_4(sym) (0x10 * ((sym) >= 0x40))
+/* #define PPMD8_HiBitsFlag_3(sym) (0x08 * ((sym) >= 0x40)) */
+/* #define PPMD8_HiBitsFlag_4(sym) (0x10 * ((sym) >= 0x40)) */
 
 /*
 Refresh() is called when we remove some symbols (successors) in context.
@@ -546,7 +546,7 @@ static void Refresh(CPpmd8 *p, PPMD8_CTX_PTR ctx, unsigned oldNU, unsigned scale
   CPpmd_State *s = (CPpmd_State *)ShrinkUnits(p, STATS(ctx), oldNU, (i + 2) >> 1);
   ctx->Union4.Stats = REF(s);
 
-  // #ifdef PPMD8_FREEZE_SUPPORT
+  /* #ifdef PPMD8_FREEZE_SUPPORT */
   /*
     (ctx->Union2.SummFreq >= ((UInt32)1 << 15)) can be in FREEZE mode for some files.
     It's not good for range coder. So new versions of support fix:
@@ -557,11 +557,11 @@ static void Refresh(CPpmd8 *p, PPMD8_CTX_PTR ctx, unsigned oldNU, unsigned scale
     if we       use that fixed line, we can lose compatibility with some files created before fix
     if we don't use that fixed line, the program can work incorrectly in FREEZE mode in rare case.
   */
-  // if (p->RestoreMethod >= PPMD8_RESTORE_METHOD_FREEZE)
+  /* if (p->RestoreMethod >= PPMD8_RESTORE_METHOD_FREEZE) */
   {
     scale |= (ctx->Union2.SummFreq >= ((UInt32)1 << 15));
   }
-  // #endif
+  /* #endif */
 
 
 
@@ -631,7 +631,7 @@ static CPpmd_Void_Ref CutOff(CPpmd8 *p, PPMD8_CTX_PTR ctx, unsigned order)
   }
 
   nu = ((unsigned)ns + 2) >> 1;
-  // ctx->Union4.Stats = STATS_REF(MoveUnitsUp(p, STATS(ctx), nu));
+  /* ctx->Union4.Stats = STATS_REF(MoveUnitsUp(p, STATS(ctx), nu)); */
   {
     unsigned indx = U2I(nu);
     stats = STATS(ctx);
@@ -693,7 +693,7 @@ static CPpmd_Void_Ref CutOff(CPpmd8 *p, PPMD8_CTX_PTR ctx, unsigned order)
     {
       const Byte sym = stats->Symbol;
       ctx->Flags = (Byte)((ctx->Flags & FLAG_PREV_HIGH) + PPMD8_HiBitsFlag_3(sym));
-      // *ONE_STATE(ctx) = *stats;
+      /* *ONE_STATE(ctx) = *stats; */
       ctx->Union2.State2.Symbol = sym;
       ctx->Union2.State2.Freq = (Byte)(((unsigned)stats->Freq + 11) >> 3);
       ctx->Union4.State4.Successor_0 = stats->Successor_0;
@@ -786,17 +786,18 @@ static void RestoreModel(CPpmd8 *p, PPMD8_CTX_PTR ctxError
   CPpmd_State *s;
   RESET_TEXT(0)
 
-  // we go here in cases of error of allocation for context (c1)
-  // Order(MinContext) < Order(ctxError) <= Order(MaxContext)
+  /* we go here in cases of error of allocation for context (c1) */
+  /* Order(MinContext) < Order(ctxError) <= Order(MaxContext) */
   
-  // We remove last symbol from each of contexts [p->MaxContext ... ctxError) contexts
-  // So we rollback all created (symbols) before error.
+  /* We remove last symbol from each of contexts [p->MaxContext ... ctxError) contexts
+   * So we rollback all created (symbols) before error.
+   */
   for (c = p->MaxContext; c != ctxError; c = SUFFIX(c))
     if (--(c->NumStats) == 0)
     {
       s = STATS(c);
       c->Flags = (Byte)((c->Flags & FLAG_PREV_HIGH) + PPMD8_HiBitsFlag_3(s->Symbol));
-      // *ONE_STATE(c) = *s;
+      /* *ONE_STATE(c) = *s; */
       c->Union2.State2.Symbol = s->Symbol;
       c->Union2.State2.Freq = (Byte)(((unsigned)s->Freq + 11) >> 3);
       c->Union4.State4.Successor_0 = s->Successor_0;
@@ -811,11 +812,11 @@ static void RestoreModel(CPpmd8 *p, PPMD8_CTX_PTR ctxError
       Refresh(p, c, ((unsigned)c->NumStats + 3) >> 1, 0);
     }
  
-  // increase Escape Freq for context [ctxError ... p->MinContext)
+  /* increase Escape Freq for context [ctxError ... p->MinContext) */
   for (; c != p->MinContext; c = SUFFIX(c))
     if (c->NumStats == 0)
     {
-      // ONE_STATE(c)
+      /* ONE_STATE(c) */
       c->Union2.State2.Freq = (Byte)(((unsigned)c->Union2.State2.Freq + 1) >> 1);
     }
     else if ((c->Union2.SummFreq = (UInt16)(c->Union2.SummFreq + 4)) > 128 + 4 * c->NumStats)
@@ -825,14 +826,14 @@ static void RestoreModel(CPpmd8 *p, PPMD8_CTX_PTR ctxError
   if (p->RestoreMethod > PPMD8_RESTORE_METHOD_FREEZE)
   {
     p->MaxContext = fSuccessor;
-    p->GlueCount += !(p->Stamps[1] & 1); // why?
+    p->GlueCount += !(p->Stamps[1] & 1); /* why? */
   }
   else if (p->RestoreMethod == PPMD8_RESTORE_METHOD_FREEZE)
   {
     while (p->MaxContext->Suffix)
       p->MaxContext = SUFFIX(p->MaxContext);
     RemoveBinContexts(p, p->MaxContext, 0);
-    // we change the current mode to (PPMD8_RESTORE_METHOD_FREEZE + 1)
+    /* we change the current mode to (PPMD8_RESTORE_METHOD_FREEZE + 1) */
     p->RestoreMethod = PPMD8_RESTORE_METHOD_FREEZE + 1;
     p->GlueCount = 0;
     p->OrderFall = p->MaxOrder;
@@ -1247,7 +1248,7 @@ void Ppmd8_UpdateModel(CPpmd8 *p)
       sum += (UInt32)(unsigned)(3 * ns1 + 1 < ns);
       /* original PPMdH uses 16-bit variable for (sum) here.
          But (sum < ???). Do we need to truncate (sum) to 16-bit */
-      // sum = (UInt16)sum;
+      /* sum = (UInt16)sum; */
     }
     else
     {
@@ -1260,12 +1261,12 @@ void Ppmd8_UpdateModel(CPpmd8 *p)
       }
       {
         unsigned freq = c->Union2.State2.Freq;
-        // s = *ONE_STATE(c);
+        /* s = *ONE_STATE(c); */
         s->Symbol = c->Union2.State2.Symbol;
         s->Successor_0 = c->Union4.State4.Successor_0;
         s->Successor_1 = c->Union4.State4.Successor_1;
-        // Ppmd8State_SetSuccessor(s, c->Union4.Stats);  // call it only for debug purposes to check the order of
-                                              // (Successor_0 and Successor_1) in LE/BE.
+        /* Ppmd8State_SetSuccessor(s, c->Union4.Stats);  // call it only for debug purposes to check the order of
+                                              // (Successor_0 and Successor_1) in LE/BE. */
         c->Union4.Stats = REF(s);
         if (freq < MAX_FREQ / 4 - 1)
           freq <<= 1;
@@ -1274,7 +1275,7 @@ void Ppmd8_UpdateModel(CPpmd8 *p)
 
         s->Freq = (Byte)freq;
 
-        sum = (UInt32)(freq + p->InitEsc + (ns > 2));   // Ppmd8 (> 2)
+        sum = (UInt32)(freq + p->InitEsc + (ns > 2));   /* Ppmd8 (> 2) */
       }
     }
 
@@ -1406,8 +1407,9 @@ static void Ppmd8_Rescale(CPpmd8 *p)
     if (n0 != n1)
       mc->Union4.Stats = STATS_REF(ShrinkUnits(p, stats, n0, n1));
     {
-      // here we are for max order only. So Ppmd8_MakeEscFreq() doesn't use mc->Flags
-      // but we still need current (Flags & FLAG_PREV_HIGH), if we will convert context to 1-symbol context later.
+      /* here we are for max order only. So Ppmd8_MakeEscFreq() doesn't use mc->Flags
+       * but we still need current (Flags & FLAG_PREV_HIGH), if we will convert context to 1-symbol context later.
+	   */
       /*
       unsigned flags = HiBits_Prepare((s = STATS(mc))->Symbol);
       i = mc->NumStats;
@@ -1438,15 +1440,15 @@ CPpmd_See *Ppmd8_MakeEscFreq(CPpmd8 *p, unsigned numMasked1, UInt32 *escFreq)
   unsigned numStats = mc->NumStats;
   if (numStats != 0xFF)
   {
-    // (3 <= numStats + 2 <= 256)   (3 <= NS2Indx[3] and NS2Indx[256] === 26)
+    /* (3 <= numStats + 2 <= 256)   (3 <= NS2Indx[3] and NS2Indx[256] === 26) */
     see = p->See[(size_t)(unsigned)p->NS2Indx[(size_t)numStats + 2] - 3]
         + (mc->Union2.SummFreq > 11 * (numStats + 1))
         + 2 * (unsigned)(2 * numStats < ((unsigned)SUFFIX(mc)->NumStats + numMasked1))
         + mc->Flags;
 
     {
-      // if (see->Summ) field is larger than 16-bit, we need only low 16 bits of Summ
-      const unsigned summ = (UInt16)see->Summ; // & 0xFFFF
+      /* if (see->Summ) field is larger than 16-bit, we need only low 16 bits of Summ */
+      const unsigned summ = (UInt16)see->Summ; /* & 0xFFFF */
       const unsigned r = (summ >> see->Shift);
       see->Summ = (UInt16)(summ - r);
       *escFreq = (UInt32)(r + (r == 0));
@@ -1495,7 +1497,7 @@ void Ppmd8_Update1_0(CPpmd8 *p)
   CPpmd8_Context *mc = p->MinContext;
   unsigned freq = s->Freq;
   const unsigned summFreq = mc->Union2.SummFreq;
-  p->PrevSuccess = (2 * freq >= summFreq); // Ppmd8 (>=)
+  p->PrevSuccess = (2 * freq >= summFreq); /* Ppmd8 (>=) */
   p->RunLength += (Int32)p->PrevSuccess;
   mc->Union2.SummFreq = (UInt16)(summFreq + 4);
   freq += 4;

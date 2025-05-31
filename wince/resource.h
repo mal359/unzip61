@@ -1,7 +1,7 @@
-//{{NO_DEPENDENCIES}}
-// Microsoft Developer Studio generated include file.
-// Used by punzip.rc
-//
+/*{{NO_DEPENDENCIES}}
+ * Microsoft Developer Studio generated include file.
+ * Used by punzip.rc
+ */
 
 #define IDR_UNZIP                       100
 
@@ -85,8 +85,8 @@
 #define IDM_HELP_ABOUT                  40012
 #define IDC_STATIC                      -1
 
-// Next default values for new objects
-//
+/* Next default values for new objects
+ */
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        103
