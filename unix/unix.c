@@ -230,7 +230,7 @@ char *do_wild( __GX__ OFT( ZCONST char *)wildspec)
         G.notfirstcall = TRUE;
 
         if (!iswild(wildspec)) {
-            strncpy(G.matchname, wildspec, FILNAMSIZ);
+            strlcpy(G.matchname, wildspec, FILNAMSIZ);
             G.matchname[FILNAMSIZ-1] = '\0';
             G.have_dirname = FALSE;
             G.wild_dir = NULL;
@@ -250,11 +250,11 @@ char *do_wild( __GX__ OFT( ZCONST char *)wildspec)
              (char *)izu_malloc( G.dirnamelen+ 1)) == (char *)NULL) {
                 Info(slide, 0x201, ((char *)slide,
                   "warning:  cannot allocate wildcard buffers\n"));
-                strncpy(G.matchname, wildspec, FILNAMSIZ);
+                strlcpy(G.matchname, wildspec, FILNAMSIZ);
                 G.matchname[FILNAMSIZ-1] = '\0';
                 return G.matchname; /* but maybe filespec was not a wildcard */
             }
-            strncpy(G.dirname, wildspec, G.dirnamelen);
+            strlcpy(G.dirname, wildspec, G.dirnamelen);
             G.dirname[G.dirnamelen] = '\0';   /* terminate for strcpy below */
             G.have_dirname = TRUE;
         }
@@ -287,7 +287,7 @@ char *do_wild( __GX__ OFT( ZCONST char *)wildspec)
 
         /* return the raw wildspec in case that works (e.g., directory not
          * searchable, but filespec was not wild and file is readable) */
-        strncpy(G.matchname, wildspec, FILNAMSIZ);
+        strlcpy(G.matchname, wildspec, FILNAMSIZ);
         G.matchname[FILNAMSIZ-1] = '\0';
         return G.matchname;
     }
@@ -594,7 +594,7 @@ int mapname( __GX__ OFT( int)renamed)
         lenm1 = strlen( cp)- 1;
         if (cp[ lenm1] == '/')
         {
-            strncpy( pathcopy, cp, lenm1);
+            strlcpy( pathcopy, cp, lenm1);
             pathcopy[ lenm1] = '\0';
             cp = pathcopy;
         }
