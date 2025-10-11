@@ -3659,7 +3659,7 @@ unsigned ef_scan_for_izux( OFT( ZCONST uch *) ef_buf,
                          i_time));
 # ifdef TIME_T_TYPE_DOUBLE
                         if ((ulg)(i_time) & (ulg)(0x80000000L)) {
-                            if (ut_in_archive_sgn == -1)
+                            if (ut_in_archive_sgn == -1) {
                               z_utim->atime =
                                 (time_t)((long)i_time | (~(long)0x7fffffffL));
                             } else if (ut_in_archive_sgn == 1) {
@@ -3689,13 +3689,14 @@ unsigned ef_scan_for_izux( OFT( ZCONST uch *) ef_buf,
                     }
                 }
                 if (flags & EB_UT_FL_CTIME) {
+                    unsigned eb_idx = EB_UT_TIME1;
                     if ((long)(eb_idx+4) <= eb_len) {
                         i_time = (long)makelong((EB_HEADSIZE+eb_idx) + ef_buf);
                         TTrace((stderr, "  UT e.f. creation time = %ld\n",
                          i_time));
 # ifdef TIME_T_TYPE_DOUBLE
                         if ((ulg)(i_time) & (ulg)(0x80000000L)) {
-                            if (ut_in_archive_sgn == -1)
+                            if (ut_in_archive_sgn == -1) {
                               z_utim->ctime =
                                 (time_t)((long)i_time | (~(long)0x7fffffffL));
                             } else if (ut_in_archive_sgn == 1) {
@@ -3859,7 +3860,7 @@ unsigned ef_scan_for_izux( OFT( ZCONST uch *) ef_buf,
                     TTrace((stderr, "  Unix EF actime = %ld\n", i_time));
 # ifdef TIME_T_TYPE_DOUBLE
                     if ((ulg)(i_time) & (ulg)(0x80000000L)) {
-                        if (ut_in_archive_sgn == -1)
+                        if (ut_in_archive_sgn == -1) {
                             z_utim->atime =
                               (time_t)((long)i_time | (~(long)0x7fffffffL));
                         } else if (ut_in_archive_sgn == 1) {
