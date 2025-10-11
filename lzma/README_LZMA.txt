@@ -68,4 +68,6 @@ use it) should be addressed to the original authors.
                   to cope with inconsistencies in their current header
                   files.  LZMA SDK version 18.05.  (SMS)
 				  
-	  2025-01-09  7-zip SDK version 24.09 (MAL)
+      2025-01-09  7-zip SDK version 24.09 (MAL)
+
+      2025-10-10  7-zip SDK version 25.01 (MAL)
