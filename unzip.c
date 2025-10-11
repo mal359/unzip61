@@ -553,7 +553,8 @@ static ZCONST char Far Dll[] =
  "DLL                  (UnZip built as DLL or object library)";
 #  endif
 #  ifdef DOSWILD
-static ZCONST char Far DosWild[] = "DOSWILD";
+static ZCONST char Far DosWild[] = 
+ "DOSWILD              (MS-DOS wildcards)";
 #  endif
 #  ifdef EXDIR_RENAME
 static ZCONST char Far ExdirRename[] =
@@ -589,7 +590,7 @@ static ZCONST char Far NTSDExtAttrib[] =
 #  endif
 #  if defined(WIN32) && defined(NO_W32TIMES_IZFIX)
 static ZCONST char Far W32NoIZTimeFix[] = 
-"NO_W32TIMES_IZFIX     (NTFS DST timestamps)";
+"NO_W32TIMES_IZFIX    (NTFS DST timestamps)";
 #  endif
 #  ifdef OLD_THEOS_EXTRA
 static ZCONST char Far OldTheosExtra[] =
