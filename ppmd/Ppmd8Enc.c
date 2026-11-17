@@ -42,12 +42,12 @@ void Ppmd8_Flush_RangeEnc(CPpmd8 *p)
 
 
 
-/* we must use only one type of Normalization from two: LOCAL or REMOTE */
-#define RC_NORM_LOCAL(p)    /* RC_NORM(p) */
+// we must use only one type of Normalization from two: LOCAL or REMOTE
+#define RC_NORM_LOCAL(p)    // RC_NORM(p)
 #define RC_NORM_REMOTE(p)   RC_NORM(p)
 
-/* #define RC_PRE(total) p->Range /= total; */
-/* #define RC_PRE(total) */
+// #define RC_PRE(total) p->Range /= total;
+// #define RC_PRE(total)
 
 #define R p
 
@@ -55,7 +55,7 @@ void Ppmd8_Flush_RangeEnc(CPpmd8 *p)
 
 
 Z7_FORCE_INLINE
-/* Z7_NO_INLINE */
+// Z7_NO_INLINE
 static void Ppmd8_RangeEnc_Encode(CPpmd8 *p, UInt32 start, UInt32 size, UInt32 total)
 {
   R->Low += start * (R->Range /= total);
@@ -77,24 +77,15 @@ static void Ppmd8_RangeEnc_Encode(CPpmd8 *p, UInt32 start, UInt32 size, UInt32 t
 
 #define CTX(ref) ((CPpmd8_Context *)Ppmd8_GetContext(p, ref))
 
-/* typedef CPpmd8_Context * CTX_PTR; */
+// typedef CPpmd8_Context * CTX_PTR;
 #define SUCCESSOR(p) Ppmd_GET_SUCCESSOR(p)
 
 void Ppmd8_UpdateModel(CPpmd8 *p);
 
-/* 2012-04-10 SMS for Info-ZIP.
- * Old compilers which don't like "signed char" must have a signed
- * "char" type.  Originally:
- * #define MASK(sym) ((signed char *)charMask)[sym]
- */
-#ifdef NO_SIGNED_CHAR
-# define MASK(sym) ((char *)charMask)[sym]
-#else
-# define MASK(sym)  ((Byte *)charMask)[sym]
-#endif
+#define MASK(sym)  ((Byte *)charMask)[sym]
 
-/* Z7_FORCE_INLINE */
-/* static */
+// Z7_FORCE_INLINE
+// static
 void Ppmd8_EncodeSymbol(CPpmd8 *p, int symbol)
 {
   size_t charMask[256 / sizeof(size_t)];
@@ -108,7 +99,7 @@ void Ppmd8_EncodeSymbol(CPpmd8 *p, int symbol)
     
     PPMD8_CORRECT_SUM_RANGE(p, summFreq)
 
-    /* RC_PRE(summFreq); */
+    // RC_PRE(summFreq);
 
     if (s->Symbol == symbol)
     {
@@ -140,9 +131,9 @@ void Ppmd8_EncodeSymbol(CPpmd8 *p, int symbol)
     
     
     PPMD_SetAllBitsIn256Bytes(charMask)
-    /* MASK(s->Symbol) = 0; */
-    /* i = p->MinContext->NumStats; */
-    /* do { MASK((--s)->Symbol) = 0; } while (--i); */
+    // MASK(s->Symbol) = 0;
+    // i = p->MinContext->NumStats;
+    // do { MASK((--s)->Symbol) = 0; } while (--i);
     {
       CPpmd_State *s2 = Ppmd8_GetStats(p, p->MinContext);
       MASK(s->Symbol) = 0;
@@ -167,20 +158,20 @@ void Ppmd8_EncodeSymbol(CPpmd8 *p, int symbol)
     if (s->Symbol == symbol)
     {
       *prob = (UInt16)(pr + (1 << PPMD_INT_BITS));
-      /* RangeEnc_EncodeBit_0(p, bound); */
+      // RangeEnc_EncodeBit_0(p, bound);
       R->Range = bound;
       RC_NORM(R)
 
-      /* p->FoundState = s; */
-      /* Ppmd8_UpdateBin(p); */
+      // p->FoundState = s;
+      // Ppmd8_UpdateBin(p);
       {
         const unsigned freq = s->Freq;
         CPpmd8_Context *c = CTX(SUCCESSOR(s));
         p->FoundState = s;
         p->PrevSuccess = 1;
         p->RunLength++;
-        s->Freq = (Byte)(freq + (freq < 196)); /* Ppmd8 (196) */
-        /* NextContext(p); */
+        s->Freq = (Byte)(freq + (freq < 196)); // Ppmd8 (196)
+        // NextContext(p);
         if (p->OrderFall == 0 && (const Byte *)c >= p->UnitsStart)
           p->MaxContext = p->MinContext = c;
         else
@@ -191,7 +182,7 @@ void Ppmd8_EncodeSymbol(CPpmd8 *p, int symbol)
 
     *prob = (UInt16)pr;
     p->InitEsc = p->ExpEscape[pr >> 10];
-    /* RangeEnc_EncodeBit_1(p, bound); */
+    // RangeEnc_EncodeBit_1(p, bound);
     R->Low += bound;
     R->Range = (R->Range & ~((UInt32)PPMD_BIN_SCALE - 1)) - bound;
     RC_NORM_LOCAL(R)

@@ -68,3 +68,5 @@ use it) should be addressed to the original authors.
       2025-01-09  7-zip SDK version 24.09 (MAL)
 
       2025-10-10  7-zip SDK version 25.01 (MAL)
+
+      2026-11-16  7-zip SDK version 26.06 (MAL)

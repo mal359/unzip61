@@ -114,7 +114,7 @@ MY_CPU_pragma_pop
   #define Ppmd_GetPtr(p, offs)  ((void *)((p)->Base + (offs)))
   #define Ppmd_GetPtr_Type(p, offs, type) ((type *)Ppmd_GetPtr(p, offs))
 
-#endif /* PPMD_32BIT */
+#endif // PPMD_32BIT
 
 
 typedef Ppmd_Ref_Type(CPpmd_State) CPpmd_State_Ref;
@@ -157,7 +157,7 @@ typedef Ppmd_Ref_Type(Byte)        CPpmd_Byte_Ref;
 
 #endif
 
-/* #endif */
+// #endif
 
 
 #define PPMD_SetAllBitsIn256Bytes(p) \
