@@ -2094,3 +2094,14 @@ Bugs fixed:
    netware/nlmcfg.h, theos/thscfg.h, vms/vms.c, win32/w32cfg.h,
    wince/wcecfg.h)  [Edward Danley, SMS]
 
+6.1c25d (26 Jul 2026):
+ - GitHub issue 68.
+   - Error message "bad AES_WG extra field (mode = -1)" was displayed
+     with "(mode = 255)" on systems where C type "char" was
+     unsigned (AIX, Arm, ...).  Now, this datum should be displayed as
+     an unsigned byte on all systems.
+   - This and various other error messages related to AES_WG data
+     problems have been added or improved.
+   - Such AES_WG errors were not included in the total "errors detected"
+     count in a "-t" report.
+   (crypt.c, extract.c, unzpriv.h)  [SMS]

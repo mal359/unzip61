@@ -1,5 +1,5 @@
 /*
-  Copyright (c) 1990-2023 Info-ZIP.  All rights reserved.
+  Copyright (c) 1990-2026 Info-ZIP.  All rights reserved.
 
   See the accompanying file LICENSE, version 2009-Jan-02 or later
   (the contents of which are also included in unzip.h) for terms of use.
@@ -210,9 +210,17 @@ static ZCONST char Far OffsetMsg[] =
 #endif
 
 #ifdef IZ_CRYPT_AES_WG
-static ZCONST char Far BadAesExtFieldMsg[] =
-  "%s:  bad AES_WG extra field (mode = %d)\n";
 static ZCONST char Far BadAesMacMsg[] = " bad AES_WG MAC\n";
+static ZCONST char Far CorruptAesExtraBlockMsg[] =
+  "%s:  corrupt AES_WG (0x9901) extra block\n";         /* EF_AES_WG */
+static ZCONST char Far InvalidAesExtraBlockLenMsg[] =
+  "%s:  invalid AES_WG (0x9901) extra block length (< %d)\n";
+static ZCONST char Far InvalidAesExtraBlockModeMsg[] =
+  "%s:  invalid AES_WG (0x9901) extra block (mode = %d)\n";
+static ZCONST char Far InvalidAesExtraBlockStsMsg[] =
+  "%s:  invalid AES_WG (0x9901) extra block (sts = %d)\n";
+static ZCONST char Far MissingAesExtraBlockMsg[] =
+  "%s:  missing AES_WG (0x9901) extra block\n";
 #endif /* def IZ_CRYPT_AES_WG */
 
 static ZCONST char Far BadFileCommLength[] = "%s:  bad file comment length\n";
@@ -220,10 +228,12 @@ static ZCONST char Far LocalHdrSig[] = "local header sig";
 static ZCONST char Far BadLocalHdr[] = "file #%lu:  bad local header\n";
 static ZCONST char Far AttemptRecompensate[] =
   "  (attempting to re-compensate)\n";
+
 #ifndef SFX
    static ZCONST char Far BackslashPathSep[] =
      "warning:  %s appears to use backslashes as path separators\n";
 #endif
+
 static ZCONST char Far AbsolutePathWarning[] =
   "warning:  stripped absolute path spec from %s\n";
 static ZCONST char Far SkipVolumeLabel[] =
@@ -232,7 +242,6 @@ static ZCONST char Far JunkTooMany[] =
   "warning:  not enough directories (%d) to junk %d:";
 static ZCONST char Far JunkTooManyDir[] =
   "warning:  not enough Directories (%d) to junk %d: %s\n";
-
 
 #if defined( UNIX) && defined( __APPLE__)
 static ZCONST char Far AplDblNameTooLong[] =
@@ -1536,27 +1545,34 @@ static int unkn_cmpr_mthd( __GX)
 {
   /* Return 0: supported compression method
    *        1: unsupported compression method
+   *       -1: AES_WG with bad AES_WG extra block.
    */
   ush mthd;
+  int eb_sts = 0;
   int sts;
 
   mthd = G.crec.compression_method;
 
-#ifdef IZ_CRYPT_AES_WG
+#ifdef IZ_CRYPT_AES_WG          /* UNKN_AES_WG( mthd) == FALSE. */
   if (mthd == AESENCRED)
   {
     /* Scan the (central) extra field for an AES block. */
-    sts = ef_scan_for_aes( G.extra_field,
+    eb_sts = ef_scan_for_aes( G.extra_field,
                            G.crec.extra_field_length,
-                           NULL,                        /* AES version. */
-                           NULL,                        /* AES vendor. */
-                           NULL,                        /* AES mode. */
-                           &G.pInfo->cmpr_mthd_aes);    /* AES method. */
-    if (sts == 1)
+                           NULL,                           /* AES version. */
+                           NULL,                           /* AES vendor. */
+                           NULL,                           /* AES mode. */
+                           &G.pInfo->cmpr_mthd_aes);       /* AES method. */
+    if (eb_sts == 1)
     {
       /* Found a valid AES_WG extra block.  Use its compression method. */
       mthd = G.pInfo->cmpr_mthd_aes;
     }
+
+    /* eb_sts < 0 means AES_WG is supported, but bad data found in
+     * AES_WG extra block.  Not exactly an unsupported compression
+     * method, but might be of some interest here.  Currently ignored.
+     */
   }
 #endif /* def IZ_CRYPT_AES_WG */
 
@@ -1963,6 +1979,7 @@ int aes_wg_prep( __GX__ OFT( ush *) temp_cmpr_mthd_p,
 #endif /* def NO_PROTO */
 {
   int error = PK_OK;                    /* Return PK-type error code. */
+  int eb_sts;                           /* AES extra block status. */
 
   /* Analyze any AES encryption extra block before calculating
    * the true uncompressed file size.
@@ -1973,17 +1990,45 @@ int aes_wg_prep( __GX__ OFT( ush *) temp_cmpr_mthd_p,
     /* Set mode negative.  (Valid values are positive.) */
     G.pInfo->cmpr_mode_aes = -1;
     /* Scan the (local) extra field for an AES block. */
-    ef_scan_for_aes( G.extra_field,
-                     G.lrec.extra_field_length,
-                     &G.pInfo->cmpr_vers_aes,   /* AES version. */
-                     NULL,                      /* AES vendor. */
-                     &G.pInfo->cmpr_mode_aes,   /* AES mode. */
-                     &G.pInfo->cmpr_mthd_aes);  /* AES method. */
+    eb_sts = ef_scan_for_aes( G.extra_field,
+                              G.lrec.extra_field_length,
+                              &G.pInfo->cmpr_vers_aes,   /* AES version. */
+                              NULL,                      /* AES vendor. */
+                              &G.pInfo->cmpr_mode_aes,   /* AES mode. */
+                              &G.pInfo->cmpr_mthd_aes);  /* AES method. */
 
-    if ((G.pInfo->cmpr_mode_aes <= 0) || (G.pInfo->cmpr_mode_aes > 3))
+    if (eb_sts == 0)            /* 0x9901 extra field not found. */
     {
       Info(slide, 0x401, ((char *)slide,
-       LoadFarString(BadAesExtFieldMsg),
+       LoadFarString(MissingAesExtraBlockMsg),
+       FnFilter1(G.filename)));
+      error = PK_ERR;   /* Skip this member. */
+    }
+    else if (eb_sts == -1)     /* AES extra field length > remaining EF. */
+    {
+      Info(slide, 0x401, ((char *)slide,
+       LoadFarString(CorruptAesExtraBlockMsg),
+       FnFilter1(G.filename)));
+      error = PK_ERR;   /* Skip this member. */
+    }
+    else if (eb_sts == -2)      /* AES extra field length too small. */
+    {
+      Info(slide, 0x401, ((char *)slide,
+       LoadFarString(InvalidAesExtraBlockLenMsg),
+       FnFilter1(G.filename), EB_AES_HLEN));
+      error = PK_ERR;   /* Skip this member. */
+    }
+    else if (eb_sts < 0)        /* Error (unexpected) in AES extra field. */
+    {
+      Info(slide, 0x401, ((char *)slide,
+       LoadFarString(InvalidAesExtraBlockStsMsg),
+       FnFilter1(G.filename), eb_sts));
+      error = PK_ERR;   /* Skip this member. */
+    }
+    else if ((G.pInfo->cmpr_mode_aes == 0) || (G.pInfo->cmpr_mode_aes > 3))
+    {
+      Info(slide, 0x401, ((char *)slide,
+       LoadFarString(InvalidAesExtraBlockModeMsg),
        FnFilter1(G.filename), G.pInfo->cmpr_mode_aes));
       error = PK_ERR;   /* Skip this member. */
     }
@@ -4333,6 +4378,23 @@ int extract_or_test_stream( __GX)
         }
       } /* if (error == PK_OK) */
 
+
+# ifdef IZ_CRYPT_AES_WG
+        if (error == PK_OK)
+        {
+          /* Analyze any AES encryption extra block before calculating
+           * the true uncompressed file size.
+           */
+          error = aes_wg_prep( __G__ &temp_compression_method,
+                                     &temp_stored_size_decr);
+
+          if (error > PK_WARN)
+          {
+            ++num_skipped;
+          }
+        }
+# endif /* def IZ_CRYPT_AES_WG */
+
       if (error == PK_OK)
       {
         /* Decide whether to process this archive member.
@@ -4391,17 +4453,7 @@ int extract_or_test_stream( __GX)
         }
 # endif /* defined( UNIX) && defined( __APPLE__) */
 
-# ifdef IZ_CRYPT_AES_WG
-
-        if (error == PK_OK)
-        {
-          /* Analyze any AES encryption extra block before calculating
-           * the true uncompressed file size.
-           */
-          error = aes_wg_prep( __G__ &temp_compression_method,
-                                     &temp_stored_size_decr);
-        }
-# endif /* def IZ_CRYPT_AES_WG */
+/* SMSd. */ /* ifdef IZ_CRYPT_AES_WG block was here. */
 
         if (error == PK_OK)
         {
@@ -4914,7 +4966,7 @@ static int extract_or_test_entrylist( __GX__ OFT( unsigned) mbr_ndx,
 #ifdef IZ_CRYPT_AES_WG
     ush temp_compression_method;
     int temp_stored_size_decr;
-#endif /* def IZ_CRYPT_AES_WG) */
+#endif /* def IZ_CRYPT_AES_WG */
 
 #if defined( UNIX) && defined( __APPLE__)
     int cfn;
@@ -5076,7 +5128,12 @@ static int extract_or_test_entrylist( __GX__ OFT( unsigned) mbr_ndx,
                                    &temp_stored_size_decr);
         if (error != PK_OK)
         {
+          if (error > PK_WARN)
+          {
+            error_in_archive = IZ_MAX( error_in_archive, error);
+
             continue;   /* Go on to the next member. */
+          }
         }
 
 #endif /* def IZ_CRYPT_AES_WG */
@@ -5260,6 +5317,7 @@ static int extract_or_test_entrylist( __GX__ OFT( unsigned) mbr_ndx,
 /*******************************************/
 /*  Function extract_or_test_entrylistw()  */
 /*******************************************/
+/* return PK-type error code */
 
 static int extract_or_test_entrylistw(__G__ mbr_ndx,
                 pfilnum, pnum_bad_pwd, pold_extra_bytes,
@@ -5312,6 +5370,7 @@ static int extract_or_test_entrylistw(__G__ mbr_ndx,
             error_in_archive = error;   /* only PK_EOF defined */
             continue;   /* can still try next one */
         }
+
 # if !defined(SFX) && defined(UNICODE_SUPPORT)
         if (((G.lrec.general_purpose_bit_flag & UTF8_BIT) != 0)
             != (G.pInfo->GPFIsUTF8 != 0)) {
@@ -5398,17 +5457,20 @@ static int extract_or_test_entrylistw(__G__ mbr_ndx,
               if (bitmap[ 0]& (1 << 0))         /* Version made by. */
               {
                 G.pInfo->hostver = xlhdr.version_made_by[ 0];
-                G.pInfo->hostnum = IZ_MIN( xlhdr.version_made_by[ 1], NUM_HOSTS);
+                G.pInfo->hostnum =
+                 IZ_MIN( xlhdr.version_made_by[ 1], NUM_HOSTS);
               }
 
               if (bitmap[ 0]& (1 << 1))         /* Internal file attributes. */
               {
-                G.crec.internal_file_attributes = xlhdr.internal_file_attributes;
+                G.crec.internal_file_attributes =
+                 xlhdr.internal_file_attributes;
               }
 
               if (bitmap[ 0]& (1 << 2))         /* External file attributes. */
               {
-                G.crec.external_file_attributes = xlhdr.external_file_attributes;
+                G.crec.external_file_attributes =
+                 xlhdr.external_file_attributes;
               }
 
 #ifdef FUTURE

@@ -1,5 +1,5 @@
 /*
-  Copyright (c) 1990-2023 Info-ZIP.  All rights reserved.
+  Copyright (c) 1990-2026 Info-ZIP.  All rights reserved.
 
   See the accompanying file LICENSE, version 2009-Jan-2 or later
   (the contents of which are also included in zip.h) for terms of use.
@@ -383,19 +383,23 @@ ush SH(uch* p) { return ((ush)(uch)((p)[0]) | ((ush)(uch)((p)[1]) << 8)); }
  * of ef_len caused by corrupt/malicious data.  (32-bit is adequate.
  * Used "long" to accommodate any systems with 16-bit "int".)
  */
+/* 2026-06-22 SMS.  Changed internal representations of AES mode to
+ * "int" to allow negative sign to denote missing extra block, and leave
+ * enough bits for all possible 8-bit (unsigned char) EF values.
+ */
 
 int ef_scan_for_aes( OFT( ZCONST uch *) ef_buf,
                      OFT( long) ef_len,
                      OFT( ush *) vers,
                      OFT( ush *) vend,
-                     OFT( char *) mode,
+                     OFT( int *) mode,
                      OFT( ush *) mthd)
 #ifdef NO_PROTO
     ZCONST uch *ef_buf;         /* Buffer containing extra field */
     long ef_len;                /* Total length of extra field */
     ush *vers;                  /* Return storage: AES encryption version. */
     ush *vend;                  /* Return storage: AES encryption vendor. */
-    char *mode;                 /* Return storage: AES encryption mode. */
+    int *mode;                  /* Return storage: AES encryption mode. */
     ush *mthd;                  /* Return storage: Real compression method. */
 #endif /* def NO_PROTO */
 {
@@ -771,7 +775,8 @@ int zipbare(z, passwd)
     int head_len;               /* Variable encryption header length. */
     uch h[ ENCR_HEAD_LEN];      /* Encryption header. */
     uch hh[ ENCR_PW_CHK_LEN];   /* Password check buffer. */
-    char aes_mode = 0;  /* AES encryption mode.  (Init'd to hush cmplr.) */
+    int eb_sts;                 /* ef_scan_for_aes() status. (/
+    int aes_mode = 0;   /* AES encryption mode.  (Init'd to hush cmplr.) */
     ush aes_mthd = 0;   /* Actual compress method.  (Init'd to hush cmplr.) */
     ush how_orig;               /* Original encryption method. */
     size_t n;                   /* Bytes actually read. */
@@ -812,21 +817,47 @@ int zipbare(z, passwd)
     if (how_orig == AESENCRED)
     {
         /* Extract the AES encryption details from the local extra field. */
-        ef_scan_for_aes((uch *)localz->extra, localz->ext,
-                        &vers, &vend, &aes_mode, &aes_mthd);
-
-        if ((aes_mode > 0) && (aes_mode <= 3))
+        eb_sts = ef_scan_for_aes((uch *)localz->extra, localz->ext,
+                                 &vers, &vend, &aes_mode, &aes_mthd);
+        if (eb_sts == 1)
         {
-            /* AES header size depends on (variable) salt length. */
-            HEAD_LEN = SALT_LENGTH( aes_mode)+ PWD_VER_LENGTH;
-        }
-        else
-        {
+            if ((aes_mode > 0) && (aes_mode <= 3))
+            {
+                /* AES header size depends on (variable) salt length. */
+                HEAD_LEN = SALT_LENGTH( aes_mode)+ PWD_VER_LENGTH;
+            }
+            else
+            {
             /* Unexpected/invalid AES mode value. */
             zipwarn("invalid AES mode", "");
             return ZE_CRYPT;
+            }
         }
+        else                    /* Missing/invalid AES_WG extra block. */
+        {
+            if (eb_sts == 0)
+            {
+                /* Missing AES_WG extra block. */
+                zipwarn("missing AES_WG (0x9901) extra field", "");
+            }
+            else if (eb_sts == -1)
+            {
+                /* Corrupt AES_WG extra block length. */
+                zipwarn("corrupt AES_WG (0x9901) extra field", "");
+            }
+            else if (eb_sts == -2)
+            {
+                /* AES_WG extra block length too small. */
+                zipwarn("invalid AES_WG extra block length.", "");
+            }
+            else
+            {
+                /* Invalid AES_WG (0x9901) extra block.  (Missing sts.) */
+                zipwarn("invalid AES_WG (0x9901) extra field.", "");
+            }
 
+            return ZE_CRYPT;
+        }
         /* Read the AES header from the input file. */
         size = fread( h, 1, HEAD_LEN, in_file);
         if (size < HEAD_LEN)

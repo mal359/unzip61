@@ -1,5 +1,5 @@
 /*
-  Copyright (c) 1990-2023 Info-ZIP.  All rights reserved.
+  Copyright (c) 1990-2026 Info-ZIP.  All rights reserved.
 
   See the accompanying file LICENSE, version 2009-Jan-02 or later
   (the contents of which are also included in unzip.h) for terms of use.
@@ -2532,7 +2532,7 @@ typedef struct min_info {
 # ifdef IZ_CRYPT_AES_WG
        ush cmpr_mthd_aes;
        ush cmpr_vers_aes;
-       char cmpr_mode_aes;
+       int cmpr_mode_aes;
 # endif /* def IZ_CRYPT_AES_WG */
 } min_info;
 
@@ -2823,7 +2823,7 @@ unsigned ef_scan_for_izux        OF((ZCONST uch *ef_buf, long ef_len,
 # ifdef IZ_CRYPT_AES_WG
 int ef_scan_for_aes              OF((ZCONST uch *ef_buf, long ef_len,
                                      ush *vers, ush *vend,
-                                     char *mode, ush *mthd));
+                                     int *mode, ush *mthd));
 # endif /* def IZ_CRYPT_AES_WG */
 
 # if (defined(RISCOS) || defined(ACORN_FTYPE_NFS))
