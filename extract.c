@@ -6165,6 +6165,10 @@ int memextract( __GX__ OFT( uch *) tgt,
 
     switch (method) {
         case STORED:
+            if ((extent)G.incnt > tgtsize) {
+                error = PK_ERR;
+                break;
+            }
             memcpy((char *)tgt, (char *)G.inptr, (extent)G.incnt);
             G.outcnt = (ulg)G.csize;    /* for CRC calculation */
             break;
@@ -6359,8 +6363,10 @@ uch *extract_izvms_block( __GX__ OFT( ZCONST uch *) ebdata,
             decompress_bits(ucdata, usiz, ebdata+EB_IZVMS_HLEN);
             break;
         case EB_IZVMS_BCDEFL:
-            memextract(__G__ ucdata, (ulg)usiz,
-                       ebdata+EB_IZVMS_HLEN, (ulg)csiz);
+            if (memextract(__G__ ucdata, (ulg)usiz, ebdata+EB_IZVMS_HLEN, (ulg)csiz) != PK_OK) {
+                free(ucdata);
+                ucdata = NULL;
+            }
             break;
         default:
             izu_free(ucdata);

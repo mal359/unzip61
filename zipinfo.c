@@ -2309,9 +2309,12 @@ static int zi_long( __GX__ OFT( zusz_t *) pEndprev,
                     if ((eb_len == EB_SMARTZIP_HLEN) &&
                         makelong(ef_ptr) == 0x70695A64 /* "dZip" */) {
                         char filenameBuf[32];
+                        int filename_length = ef_ptr[32] ;
                         zi_showMacTypeCreator(__G__ &ef_ptr[4]);
                         memcpy(filenameBuf, &ef_ptr[33], 31);
-                        filenameBuf[ef_ptr[32]] = '\0';
+                        if (filename_length > 31)
+                            filename_length = 31;
+                        filenameBuf[filename_length] = '\0';
                         A_TO_N(filenameBuf);
                         Info(slide, 0, ((char *)slide,
                              LoadFarString(ZipItFname), filenameBuf));
