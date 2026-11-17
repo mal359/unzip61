@@ -1513,7 +1513,7 @@ void uncompress ( Char *name )
    Bool  magicNumberOK;
    Bool  cantGuess;
    struct MY_STAT statBuf;
-   
+
 #if BZ_VMS
 #  define EXT_OUT "-out"
 #else /* BZ_VMS */

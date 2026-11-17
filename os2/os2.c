@@ -2180,7 +2180,8 @@ void version(__G)
     __GDEF
 {
     int len;
-#if defined(__IBMC__) || defined(__WATCOMC__) || defined(_MSC_VER)
+#if defined(__IBMC__) || defined(__WATCOMC__) || defined(_MSC_VER) \
+    || defined(__DMC__)
     char buf[80];
 #endif
 
@@ -2193,7 +2194,7 @@ void version(__G)
       "GNU C ", __VERSION__,
 #  endif
 #elif defined(__HIGHC__)
-	  "Metaware High C ", /* no way to get version, ref: Watt-32 */
+	  "Metaware High C/C++", "", /* no way to get version, ref: Watt-32 */
 #elif defined(__IBMC__)
       "IBM ",
 #  if (__IBMC__ < 200)
@@ -2203,12 +2204,19 @@ void version(__G)
 #  else
       (sprintf(buf, "VisualAge C++ %d.%02d", __IBMC__/100,__IBMC__%100), buf),
 #  endif
+#elif defined(__DMC__)
+      (sprintf(buf, "Digital Mars C/C++ %x.%02x", __DMC__ >> 8,
+       __DMC__ & 0xff), buf), "",
+#elif defined(__WATCOMC__)
 #  if (__WATCOMC__ >= 1200)
-	  "Open Watcom C", (sprintf(buf, " %d.%d", (__WATCOMC__ / 100) - 11, 
-		(__WATCOMC__ % 100) / 10, buf),
+      (sprintf(buf, "Open Watcom C/C++ %d.%d", (__WATCOMC__ - 1100) / 100,
+       (__WATCOMC__ / 10) % 10), buf), "",
+#  elif (__WATCOMC__ % 10 > 0)
+      (sprintf(buf, "Watcom C/C++ %d.%02d", __WATCOMC__ / 100,
+       __WATCOMC__ % 100), buf), "",
 #  else
-      "Watcom C", (sprintf(buf, " %d.%d", __WATCOMC__/100,
-        __WATCOMC__ % 100), buf),
+      (sprintf(buf, "Watcom C/C++ %d.%d", __WATCOMC__ / 100,
+       (__WATCOMC__ % 100) / 10), buf), "",
 #  endif
 #elif defined(__TURBOC__)
 #  ifdef __BORLANDC__
@@ -2222,12 +2230,12 @@ void version(__G)
 #    endif
 #  else
       "Turbo C",                    /* these are probably irrelevant */
-#    if (__TURBOC__ >= 661)
-       "++ 1.0 or later",
+#    if (__TURBOC__ == 397)
+       " 2.0",
 #    elif (__TURBOC__ == 661)
        " 3.0?",
-#    elif (__TURBOC__ == 397)
-       " 2.0",
+#    elif (__TURBOC__ > 661)
+       "++ 1.0 or later",
 #    else
        " 1.0 or 1.5?",
 #    endif
@@ -2262,6 +2270,8 @@ void version(__G)
 #  else
       " (16-bit)",
 #  endif
+#elif defined(__POWERPC__)
+      " Warp PowerPC Edition",
 #else
       " (32-bit)",
 #endif

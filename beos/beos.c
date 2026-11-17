@@ -1257,12 +1257,19 @@ void version(__G)
     sprintf((char *)slide, LoadFarString(CompiledWith),
 #if defined(__MWERKS__)
       "Metrowerks CodeWarrior", "",
+#elif defined(__clang__)
+	      "Clang ", __clang_version__,
 #elif defined(__GNUC__)
       "GNU C ", __VERSION__,
 #else
       "(unknown compiler) ","",
 #endif
+
+#if defined(__HAIKU__)
+      "Haiku, Be API ",
+#else
       "BeOS ",
+#endif
 
 #ifdef __POWERPC__
       "(PowerPC)",
@@ -1270,7 +1277,19 @@ void version(__G)
 # ifdef __INTEL__
       "(x86)",
 # else
+#  ifdef __x86_64__
+      "(x86_64)",
+#  else
+#   ifdef __aarch64__
+      "(AArch64)",
+#   else
+#    ifdef __riscv
+      "(RISC-V)",
+#    else
       "(unknown)",   /* someday we may have other architectures... */
+#    endif
+#   endif
+#  endif
 # endif
 #endif
 

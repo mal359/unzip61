@@ -1081,7 +1081,11 @@ void version(__G)
 
       "RISC OS",
 
+#ifdef __aarch64__
+      " (AArch64)",
+#else
       " (Acorn Computers Ltd.)",
+#endif
 
 #if defined( __DATE__) && !defined( NO_BUILD_DATE)
       " on ", __DATE__

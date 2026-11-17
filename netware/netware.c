@@ -838,12 +838,15 @@ void version(__G)
       "gcc/2 ", __VERSION__,
 #  endif
 #elif defined(__WATCOMC__)
-#  if(__WATCOMC__ >= 1200)
-      "Open Watcom C", (sprintf(buf, " %d.%d", (__WATCOMC__/100)-11,
-		(__WATCOMC__%100)/10), buf),
+#  if (__WATCOMC__ >= 1200)
+      (sprintf(buf, "Open Watcom C/C++ %d.%d", (__WATCOMC__ - 1100) / 100,
+       (__WATCOMC__ / 10) % 10), buf), "",
+#  elif (__WATCOMC__ % 10 > 0)
+      (sprintf(buf, "Watcom C/C++ %d.%02d", __WATCOMC__ / 100,
+       __WATCOMC__ % 100), buf), "",
 #  else
-      "Watcom C", (sprintf(buf, " %d.%d", __WATCOMC__/100, __WATCOMC__%100),
-		buf),
+      (sprintf(buf, "Watcom C/C++ %d.%d", __WATCOMC__ / 100,
+       (__WATCOMC__ % 100) / 10), buf), "",
 #  endif
 #elif defined(__TURBOC__)
 #  ifdef __BORLANDC__
@@ -857,12 +860,12 @@ void version(__G)
 #    endif
 #  else
       "Turbo C",                    /* these are probably irrelevant */
-#    if (__TURBOC__ >= 661)
-       "++ 1.0 or later",
+#    if (__TURBOC__ == 397)
+       " 2.0",
 #    elif (__TURBOC__ == 661)
        " 3.0?",
-#    elif (__TURBOC__ == 397)
-       " 2.0",
+#    elif (__TURBOC__ > 661)
+       "++ 1.0 or later",
 #    else
        " 1.0 or 1.5?",
 #    endif

@@ -6158,22 +6158,31 @@ void version(__G)
     len = sprintf((char *)slide, LoadFarString(CompiledWith),
 
 # ifdef __GNUC__
-#  ifdef __clang__
-      "LLVM Clang ", __VERSION__,
-#  else
       "gcc ", __VERSION__,
-#  endif
 # else /* def __GNUC__ */
 #  if defined(DECC) || defined(__DECC) || defined (__DECC__)
-      "DEC C",
 #   ifdef __DECC_VER
+#    define DECC_MAJOR (__DECC_VER / 10000000)
+#    define DECC_MINOR ((__DECC_VER / 100000) % 100)
+
+#    if DECC_MAJOR > 7 || (DECC_MAJOR == 7 && DECC_MINOR >= 4)
+      "VSI C",
+#    elif DECC_MAJOR == 7 && DECC_MINOR >= 1
+      "HP C",
+#    elif DECC_MAJOR > 5 || (DECC_MAJOR == 5 && DECC_MINOR >= 6)
+      "Compaq C",
+#    else
+      "DEC C",
+#    endif
+
       (sprintf(buf2, " %c%d.%d-%03d",
                ((vtyp = (__DECC_VER / 10000) % 10) == 6 ? 'T' :
                 (vtyp == 8 ? 'S' : 'V')),
                __DECC_VER / 10000000,
-               (__DECC_VER % 10000000) / 100000, __DECC_VER % 1000), buf2),
+               (__DECC_VER % 10000000) / 100000,
+               __DECC_VER % 1000), buf2),
 #   else /* def __DECC_VER */
-      "",
+      "DEC C", "",
 #   endif /* def __DECC_VER [else] */
 #  else /* defined(DECC) || defined(__DECC) || defined (__DECC__) */
 #   ifdef VAXC
@@ -6190,10 +6199,10 @@ void version(__G)
       (sprintf( buf, " (%s Alpha)", vms_vers), buf),
 #  elif defined( __ia64) /* defined( __alpha) */
       "OpenVMS",
-      (sprintf( buf, " (%s IA64)", vms_vers), buf),
+      (sprintf( buf, " (%s I64)", vms_vers), buf),
 #  elif defined( __x86_64) /* defined( __x86_64) */
       "OpenVMS",
-      (sprintf( buf, " (%s x86_64)", vms_vers), buf),
+      (sprintf( buf, " (%s x86-64)", vms_vers), buf),
 #  else /* defined( __alpha) */
       (ver_maj >= 6) ? "OpenVMS" : "VMS",
       (sprintf( buf, " (%s VAX)", vms_vers), buf),

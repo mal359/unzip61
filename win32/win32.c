@@ -4235,42 +4235,53 @@ void version(__G)
       "(Windows NT v3.5 SDK)",
 #    elif (_MSC_VER == 900)
       "(Visual C++ v2.x)",
-#    elif (900 < _MSC_VER && _MSC_VER <= 1800)
-      (sprintf(buf2, "(Visual C++ v%d.%d)", _MSC_VER/100 - 6, _MSC_VER%100/10),
-       buf2),
+#    elif (_MSC_VER == 1000)
+      "(Visual C++ 4.0)",
+#    elif (_MSC_VER == 1010)
+      "(Visual C++ 4.1)",
+#    elif (_MSC_VER == 1020)
+      "(Visual C++ 4.2)",
+#    elif (_MSC_VER == 1100)
+      "(Visual C++ 5.0)",
+#    elif (_MSC_VER == 1200)
+      "(Visual C++ 6.0)",
+#    elif (_MSC_VER == 1300)
+      "(Visual Studio .NET 2002)",
+#    elif (_MSC_VER == 1310)
+      "(Visual Studio .NET 2003)",
+#    elif (_MSC_VER == 1400)
+      "(Visual Studio 2005)",
+#    elif (_MSC_VER == 1500)
+      "(Visual Studio 2008)",
+#    elif (_MSC_VER == 1600)
+      "(Visual Studio 2010)",
+#    elif (_MSC_VER == 1700)
+      "(Visual Studio 2012)",
+#    elif (_MSC_VER == 1800)
+      "(Visual Studio 2013)",
 #    elif (_MSC_VER == 1900)
-      "(Visual C++ v14.0)",
-#    elif (_MSC_VER == 1910)
-      "(Visual C++ v15.0)",
-#    elif (_MSC_VER == 1911)
-      "(Visual C++ v15.3)",
-#    elif (1912 <= _MSC_VER && _MSC_VER < 1920)
-      (sprintf(buf2, "(Visual C++ v%d.%d)", _MSC_VER/100 - 4,
-       _MSC_VER%100 - 7), buf2),
-#    elif (1920 <= _MSC_VER && _MSC_VER < 1927)
-      (sprintf(buf2, "(Visual C++ v%d.%d)", _MSC_VER/100 - 3,
-       _MSC_VER%100 - 20), buf2),
-#    elif (192829333 <= _MSC_FULL_VER && _MSC_FULL_VER < 192829910)
-      "(Visual C++ v16.8)",
-#    elif (192829910 <= _MSC_FULL_VER && _MSC_FULL_VER < 192929917)
-      "(Visual C++ v16.9)",
-#    elif (192929917 <= _MSC_FULL_VER && _MSC_FULL_VER < 192930129)
-      "(Visual C++ v16.10)",
-#    elif (192930129 <= _MSC_FULL_VER && _MSC_FULL_VER < 193000000)
-      "(Visual C++ v16.11)",
-#    elif (_MSC_VER >= 1930)
-      (sprintf(buf2, "(Visual C++ v%d.%d)", _MSC_VER/100 - 2,
-       _MSC_VER%100 - 30), buf2),
+      "(Visual Studio 2015)",
+#    elif (_MSC_VER >= 1910 && _MSC_VER < 1920)
+      "(Visual Studio 2017)",
+#    elif (_MSC_VER >= 1920 && _MSC_VER < 1930)
+      "(Visual Studio 2019)",
+#    elif (_MSC_VER >= 1930 && _MSC_VER < 1950)
+      "(Visual Studio 2022)",
+#    elif (_MSC_VER >= 1950)
+      "(Visual Studio 2026)",
 #    else
       "(bad version)",
 #    endif
 #   elif defined(__WATCOMC__)
-#    if(__WATCOMC__ >= 1200)
-      "Open Watcom C", (sprintf(buf, " %d.%d", (__WATCOMC__/100)-11,
-       (__WATCOMC__%100)/10), buf),
+#    if (__WATCOMC__ >= 1200)
+      (sprintf(buf, "Open Watcom C/C++ %d.%d", (__WATCOMC__ - 1100) / 100,
+       (__WATCOMC__ / 10) % 10), buf), "",
+#    elif (__WATCOMC__ % 10 > 0)
+      (sprintf(buf, "Watcom C/C++ %d.%02d", __WATCOMC__ / 100,
+       __WATCOMC__ % 100), buf), "",
 #    else
-      "Watcom C", (sprintf(buf, " %d.%d", __WATCOMC__/100, __WATCOMC__%100),
-       buf),
+      (sprintf(buf, "Watcom C/C++ %d.%d", __WATCOMC__ / 100,
+       (__WATCOMC__ % 100) / 10), buf), "",
 #    endif
 #  elif defined(__BORLANDC__)
 #   if (__BORLANDC__ < 0x0200)
@@ -4303,10 +4314,10 @@ void version(__G)
       sprintf(buf, "Borland C++ %X.%02X", __BORLANDC__ >> 8,
        __BORLANDC__ & 0xFF, buf),
 #   elif (0x0590 <= __BORLANDC__ && __BORLANDC__ < 0x0620)
-      sprintf(buf, "CodeGear C++ %X.%02X", __BORLANDC__ >> 8, 
+      sprintf(buf, "CodeGear C++Builder %X.%02X", __BORLANDC__ >> 8,
        __BORLANDC__ & 0xFF, buf),
 #   elif (0x0620 <= __BORLANDC__)
-      sprintf(buf, "Embarcadero C++ %X.%02X", __BORLANDC__ >> 8,
+      sprintf(buf, "Embarcadero C++Builder %X.%02X", __BORLANDC__ >> 8,
        __BORLANDC__ & 0xFF, buf),
 #   else
 	  " (I think)",
@@ -4332,6 +4343,12 @@ void version(__G)
       "Embarcadero C++ (Clang-ehnanced) ", __VERSION__,
 #    elif defined(__INTEL_LLVM_COMPILER)
       "Intel LLVM Compiler ", __VERSION__,
+#    elif defined(__MINGW32__)
+#     if defined(__MINGW64__)
+      "MinGW-w64 / Clang ", __VERSION__,
+#     else
+      "mingw32 / Clang ", __VERSION__,
+#     endif
 #    else
       "Clang/LLVM ", __VERSION__,
 #    endif
@@ -4355,42 +4372,36 @@ void version(__G)
       "Cygwin / gcc ", __VERSION__,
 #   elif defined(__MINGW32__)
 #    if defined(__MINGW64__)
-      "MinGW-64 / gcc ", __VERSION__,
+      "MinGW-w64 / gcc ", __VERSION__,
 #    else
       "mingw32 / gcc ", __VERSION__,
 #    endif
       "gcc ", __VERSION__,
 #   endif
-#  elif defined(__SC__)
-#   if defined(__DMC__)
-      (sprintf(buf, "Digital Mars C %X.%X", __DMC__ >> 8, __DMC__ & 0xFF, buf),
-#   else
-      (sprintf(buf, "Symantec C++ %X.%X", __SC__ >> 8, __SC__ & 0xFF, buf),
-#   endif
+#  elif defined(__DMC__)
+      (sprintf(buf, "Digital Mars C/C++ %X.%X", __DMC__ >> 8, __DMC__ & 0xFF, buf),
 #  elif defined(__IBMC__)
       (sprintf(buf, "IBM VisualAge C++ %d.%02d", __IBMC__/100,__IBMC__%100), buf),
 #  elif defined(__HIGHC__) /* no way to get version, ref: Watt-32 */
-      "Metaware High C ", 
+      "Metaware High C ", "",
 #  elif defined(__ghs__)
       (sprintf(buf, "Green Hills C %d.%d.%d", __GHS_VERSION_NUMBER__ / 100, 
        (__GHS_VERSION_NUMBER__ / 10) % 10, __GHS_VERSION_NUMBER__ % 10), buf),
-#elif defined(__ORANGEC__)
-      "Orange C ", __VERSION__,
 #   else /* !_MSC_VER, !__WATCOMC__, !__BORLANDC__, !__LCC__, !__GNUC__ */
       "unknown compiler (SDK?)", "",
 #   endif /* ?compilers */
 
 #   ifdef _WIN64
 #    ifdef _IA64_
-	  "Windows NT", " (Itanium)",
+	  "Windows NT", " (Intel Itanium)",
 #    elif defined _ARM64_
-      "Windows NT", " (ARM 64-bit)",
+      "Windows 10", " (ARM64)",
 #    else
-      "Windows NT", " (x64)",
+      "Windows NT", " (AMD64)",
 #    endif
 #   else
 #    ifdef _MIPS_
-      "Windows NT", " (MIPS)",
+      "Windows NT", " (MIPS/Jazz)",
 #    elif defined _ALPHA_
       "Windows NT", " (Alpha AXP)",
 #    elif defined _PPC_

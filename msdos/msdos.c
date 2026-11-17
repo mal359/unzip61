@@ -1846,7 +1846,8 @@ void version(__G)
     __GDEF
 {
     int len;
-#if #if defined(__DJGPP__) || defined(__WATCOMC__) || defined(__ZTC__) \
+#if defined(__DJGPP__) || defined(__WATCOMC__) || defined(__ZTC__) || \
+    defined(__DMC__) || defined(__POWERC) || \
     (defined(_MSC_VER) && (_MSC_VER != 800))
     char buf[80];
 #endif
@@ -1865,22 +1866,18 @@ void version(__G)
 #  endif
       __VERSION__,
 #elif defined(__HIGHC__)
-      "Metaware High C ",
-#elif defined(__PACIFIC__)
-      "HI-TECH Pacific C ",
-#elif defined(AZTEC_C)
-      "Manx Aztec C ",
-#elif defined(LATTICE)
-      "Lattice C ",
-#elif defined(__ORANGEC__)
-      "Orange C ", __VERSION__,
+      "Metaware High C/C++", "",
 #elif defined(__WATCOMC__)
-#  if(__WATCOMC__ >= 1200)
-      "Open Watcom C", (sprintf(buf, " %d.%d", (__WATCOMC__/100)-11,
-		(__WATCOMC__%100)/10), buf),
+#  if (__WATCOMC__ >= 1200)
+      "Open Watcom C/C++", (sprintf(buf, " %d.%d",
+                               (__WATCOMC__ - 1100) / 100,
+                               (__WATCOMC__ / 10) % 10), buf),
+#  elif (__WATCOMC__ % 10 != 0)
+      "Watcom C/C++", (sprintf(buf, " %d.%02d", __WATCOMC__ / 100,
+                               __WATCOMC__ % 100), buf),
 #  else
-      "Watcom C", (sprintf(buf, " %d.%d", __WATCOMC__/100, __WATCOMC__%100),
-		buf),
+      "Watcom C/C++", (sprintf(buf, " %d.%d", __WATCOMC__ / 100,
+                               (__WATCOMC__ % 100) / 10), buf),
 #  endif
 #elif defined(__TURBOC__)
 #  ifdef __BORLANDC__
@@ -1943,13 +1940,10 @@ void version(__G)
       "5.1 or earlier",
 #    endif
 #  endif
-#elif defined(__ZTC__)
-#  if defined(__SC__)
-      "Symantec C++", (sprintf(buf, " %X.%X", __SC__>>8, __SC__&0xFF), buf),
-#  else
-      "Zortech C++", (sprintf(buf, " %X.%Xr%X", __ZTC__>>8,
-        (__ZTC__>>4)&0xF, __ZTC__&0xF), buf),
-#  endif
+#elif defined(__DMC__)
+      (sprintf(buf, "Digital Mars C/C++ %x.%02x", __DMC__ >> 8,
+       __DMC__ & 0xff), buf), "",
+
 #elif defined(__POWERC)
       "MIX Power C", (sprintf(buf, "%d.%d.%d",
             __POWERC/100, (__POWERC / 10) % 10, __POWERC % 10), buf),
@@ -1959,7 +1953,7 @@ void version(__G)
 
       "\nDOS",
 
-#if (defined(__GNUC__) || defined(WATCOMC_386))
+#if (defined(__GNUC__) || defined(WATCOMC_386) || defined(DOS386))
       " (Protected Mode)",
 #else
 #  if defined(M_I86HM) || defined(__HUGE__)

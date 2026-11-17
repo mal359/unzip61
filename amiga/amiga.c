@@ -957,46 +957,73 @@ void version(__G)
 {
 /* Define buffers. */
 
-   char buf1[16];  /* compiler name */
-   char buf2[16];  /* revstamp */
-   char buf3[16];  /* OS */
-   char buf4[16];  /* Date */
+   char buf1[24];  /* compiler name */
+   char buf2[128];  /* revstamp */
+   char buf3[24];  /* OS */
+   char buf4[24];  /* Date */
 /*   char buf5[16];  /* Time */
 
 /* format "with" name strings */
 
-#ifdef AMIGA
-# ifdef LATTICE
-#  ifdef __SASC
-    strcpy(buf1,"SAS/C ");
-#  else
-    strcpy(buf1,"Lattice C ");
-#  endif
+#ifdef __MORPHOS__
+# ifdef __clang__
+   strcpy(buf1,"Clang ");
 # else
-#  ifdef AZTEC_C
-    strcpy(buf1,"Manx Aztec C ");
+#  ifdef __GNUC__
+   strcpy(buf1,"gcc ");
+#  else
+   strcpy(buf1,"Unknown compiler ");
+#  endif
+# endif
+/* "under" */
+  sprintf(buf3,"MorphOS %d",WBversion);
+#else
+# ifdef __AROS__
+#  ifdef __clang__
+   strcpy(buf1,"Clang ");
 #  else
 #   ifdef __GNUC__
-    strcpy(buf1,"GNU C ");
+   strcpy(buf1,"gcc ");
+#   else
+   strcpy(buf1,"Unknown compiler ");
+#   endif
+#  endif
+/* "under" */
+  sprintf(buf3,"AROS %d",WBversion);
+# else
+#  ifdef AMIGA
+#   ifdef LATTICE
+#    ifdef __SASC
+   strcpy(buf1,"SAS/C ");
 #    else
-#     ifdef __VBCC__
-    strcpy(buf1,"VBCC ");
+   strcpy(buf1,"Lattice C ");
+#    endif
+#   else
+#    ifdef AZTEC_C
+   strcpy(buf1,"Manx Aztec C ");
+#    else
+#     ifdef __GNUC__
+   strcpy(buf1,"GNU C ");
 #     else
-#      ifdef __STORM__
-    strcpy(buf1,"StormC ");
-#     else
-    strcpy(buf1,"UNKNOWN ");
+#      ifdef __VBCC__
+   strcpy(buf1,"VBCC ");
+#      else
+#       ifdef __STORM__
+   strcpy(buf1,"StormC ");
+#       else
+   strcpy(buf1,"UNKNOWN ");
+#       endif
+#      endif
 #     endif
 #    endif
 #   endif
-#  endif
-# endif
-#endif
 /* "under" */
   sprintf(buf3,"AmigaDOS v%d",WBversion);
-#else
+#  else
   strcpy(buf1,"Unknown C ");
   strcpy(buf3,"Unknown OS");
+#  endif
+# endif
 #endif
 
 /* Define revision, date, and time strings.
@@ -1004,13 +1031,21 @@ void version(__G)
  * Pass these strings via your makefile if undefined.
  */
 
-#if defined(__VERSION__) && defined(__REVISION__)
-  sprintf(buf2,"version %d.%d",__VERSION__,__REVISION__);
-#else
-# ifdef __VERSION__
-  sprintf(buf2,"version %d",__VERSION__);
+#ifdef __GNUC__
+# if defined(__clang__)
+  sprintf(buf2,"%s",__clang_version__);
 # else
+  sprintf(buf2,"%s",__VERSION__);
+# endif
+#else
+# if defined(__VERSION__) && defined(__REVISION__)
+  sprintf(buf2,"version %d.%d",__VERSION__,__REVISION__);
+# else
+#  ifdef __VERSION__
+  sprintf(buf2,"version %d",__VERSION__);
+#  else
   sprintf(buf2,"unknown version");
+#  endif
 # endif
 #endif
 

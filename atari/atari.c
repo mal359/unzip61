@@ -975,7 +975,7 @@ int stamp_file(fname, modtime)
 void version(__G)
     __GDEF
 {
-#ifdef __TURBOC__
+#if defined(__PUREC__) || defined(__TURBOC__)
     char buf[40];
 #endif
 
@@ -985,17 +985,13 @@ void version(__G)
       "GNU C ", __VERSION__,
 #else
 #ifdef LATTICE
-	  "Lattice C", 
+	  "Lattice C", "",
 #else
-#if 0
-      "cc ", (sprintf(buf, " version %d", _RELEASE), buf),
+#ifdef __PUREC__
+      "Pure C", (sprintf(buf, " (0x%04x = %d)", __PUREC__, __PUREC__), buf),
 #else
 #ifdef __TURBOC__
-# ifdef __PUREC__
-      "Pure C", (sprintf(buf, " (0x%04x = %d)", __PUREC__, __PUREC__), buf),
-# else
-      "Turbo C", (sprintf(buf, " (0x%04x = %d)", __TURBOC__, __TURBOC__), buf),
-# endif
+      "Borland Turbo C", (sprintf(buf, " (0x%04x = %d)", __TURBOC__, __TURBOC__), buf),
 #else
       "unknown compiler", "",
 #endif
@@ -1004,14 +1000,18 @@ void version(__G)
 #endif
 
 #ifdef __MINT__
-      "Atari TOS/MiNT",
+      "MiNT",
 #else
-      "Atari TOS",
+      "TOS",
 #endif
 
+#ifdef __mcoldfire__
+      " (FireBee)",
+#else
       " (Atari ST/TT/Falcon030)",
+#endif
 
-#if defined( __DATE__) && !defined( NO_BUILD_DATE)
+#ifdef __DATE__
       " on ", __DATE__
 #else
       "", ""

@@ -1072,13 +1072,16 @@ void version(__G)
 {
 
     sprintf((char *)slide, LoadFarString(CompiledWith),
-           "c68", " v4.2x", "SMS/QDOS",
-#if defined( __DATE__) && !defined( NO_BUILD_DATE)
-           " on ", __DATE__,
+#if defined(__GNUC__)
+           "qdos-gcc ",
 #else
-           "", "",
+# if defined(XTC68)
+           "xtc68 ",
+# else
+           "c68 ",
+# endif
 #endif
-           "");
+           __VERSION__, "SMS/QDOS", " on ", __DATE__, "","");
     (*G.message)((zvoid *)&G, slide, (ulg)strlen((char *)slide), 0);
 
 } /* end function version() */
