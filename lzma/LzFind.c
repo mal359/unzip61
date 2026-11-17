@@ -4,28 +4,28 @@
 #include "Precomp.h"
 
 #include <string.h>
-/* #include <stdio.h> */
+// #include <stdio.h>
 
 #include "CpuArch.h"
 #include "LzFind.h"
 #include "LzHash.h"
 
-#define kBlockMoveAlign       (1 << 7)    /* alignment for memmove() */
-#define kBlockSizeAlign       (1 << 16)   /* alignment for block allocation */
-#define kBlockSizeReserveMin  (1 << 24)   /* it's 1/256 from 4 GB dictinary */
+#define kBlockMoveAlign       (1 << 7)    // alignment for memmove()
+#define kBlockSizeAlign       (1 << 16)   // alignment for block allocation
+#define kBlockSizeReserveMin  (1 << 24)   // it's 1/256 from 4 GB dictinary
 
 #define kEmptyHashValue 0
 
 #define kMaxValForNormalize ((UInt32)0)
-/* #define kMaxValForNormalize ((UInt32)(1 << 20) + 0xfff) /* for debug */
+// #define kMaxValForNormalize ((UInt32)(1 << 20) + 0xfff) // for debug
 
-/* #define kNormalizeAlign (1 << 7) /* alignment for speculated accesses */
+// #define kNormalizeAlign (1 << 7) // alignment for speculated accesses
 
 #define GET_AVAIL_BYTES(p) \
   Inline_MatchFinder_GetNumAvailableBytes(p)
 
 
-/* #define kFix5HashSize (kHash2Size + kHash3Size + kHash4Size) */
+// #define kFix5HashSize (kHash2Size + kHash3Size + kHash4Size)
 #define kFix5HashSize kFix4HashSize
 
 /*
@@ -34,7 +34,7 @@
 */
 #define HASH2_CALC hv = GetUi16(cur);
 
-/* (crc[0 ... 255] & 0xFF) provides one-to-one correspondence to [0 ... 255] */
+// (crc[0 ... 255] & 0xFF) provides one-to-one correspondence to [0 ... 255]
 
 /*
  HASH3_CALC:
@@ -67,7 +67,7 @@
 
 static void LzInWindow_Free(CMatchFinder *p, ISzAllocPtr alloc)
 {
-  /* if (!p->directInput) */
+  // if (!p->directInput)
   {
     ISzAlloc_Free(alloc, p->bufBase);
     p->bufBase = NULL;
@@ -81,18 +81,18 @@ static int LzInWindow_Create2(CMatchFinder *p, UInt32 blockSize, ISzAllocPtr all
     return 0;
   if (!p->bufBase || p->blockSize != blockSize)
   {
-    /* size_t blockSizeT; */
+    // size_t blockSizeT;
     LzInWindow_Free(p, alloc);
     p->blockSize = blockSize;
-    /* blockSizeT = blockSize; */
+    // blockSizeT = blockSize;
     
-    /* printf("\nblockSize = 0x%x\n", blockSize); */
+    // printf("\nblockSize = 0x%x\n", blockSize);
     /*
     #if defined _WIN64
-     * we can allocate 4GiB, but still use UInt32 for (p->blockSize)
-     * we use UInt32 type for (p->blockSize), because
-     * we don't want to wrap over 4 GiB,
-     * when we use (p->streamPos - p->pos) that is UInt32.
+    // we can allocate 4GiB, but still use UInt32 for (p->blockSize)
+    // we use UInt32 type for (p->blockSize), because
+    // we don't want to wrap over 4 GiB,
+    // when we use (p->streamPos - p->pos) that is UInt32.
     if (blockSize >= (UInt32)0 - (UInt32)kBlockSizeAlign)
     {
       blockSizeT = ((size_t)1 << 32);
@@ -102,8 +102,8 @@ static int LzInWindow_Create2(CMatchFinder *p, UInt32 blockSize, ISzAllocPtr all
     */
     
     p->bufBase = (Byte *)ISzAlloc_Alloc(alloc, blockSize);
-    /* printf("\nbufferBase = %p\n", p->bufBase); */
-    /* return 0; /* for debug */
+    // printf("\nbufferBase = %p\n", p->bufBase);
+    // return 0; // for debug
   }
   return (p->bufBase != NULL);
 }
@@ -152,15 +152,15 @@ static void MatchFinder_ReadBlock(CMatchFinder *p)
          So we don't execute this branch in normal code flow.
          We can go here, if we will call ReadBlock() before NeedMove(), MoveBlock().
       */
-      /* p->result = SZ_ERROR_FAIL; /* we can show error here */
+      // p->result = SZ_ERROR_FAIL; // we can show error here
       return;
     }
 
-    /* #define kRead 3 */
-    /* if (size > kRead) size = kRead; /* for debug */
+    // #define kRead 3
+    // if (size > kRead) size = kRead; // for debug
 
     /*
-    /* we need cast (Byte *)dest.
+    // we need cast (Byte *)dest.
     #ifdef __clang__
       #pragma GCC diagnostic ignored "-Wcast-qual"
     #endif
@@ -181,7 +181,7 @@ static void MatchFinder_ReadBlock(CMatchFinder *p)
          (GET_AVAIL_BYTES(p) >= p->keepSizeAfter) - minimal required size */
   }
 
-  /* on exit: (p->result != SZ_OK || p->streamEndWasReached || GET_AVAIL_BYTES(p) > p->keepSizeAfter) */
+  // on exit: (p->result != SZ_OK || p->streamEndWasReached || GET_AVAIL_BYTES(p) > p->keepSizeAfter)
 }
 
 
@@ -290,18 +290,18 @@ static UInt32 GetBlockSize(CMatchFinder *p, UInt32 historySize)
   if (historySize > kMaxHistorySize)
     return 0;
   */
-  /* printf("\nhistorySize == 0x%x\n", historySize); */
+  // printf("\nhistorySize == 0x%x\n", historySize);
   
-  if (p->keepSizeBefore < historySize || blockSize < p->keepSizeBefore)  // if 32-bit overflow */
+  if (p->keepSizeBefore < historySize || blockSize < p->keepSizeBefore)  // if 32-bit overflow
     return 0;
   
   {
     const UInt32 kBlockSizeMax = (UInt32)0 - (UInt32)kBlockSizeAlign;
     const UInt32 rem = kBlockSizeMax - blockSize;
     const UInt32 reserve = (blockSize >> (blockSize < ((UInt32)1 << 30) ? 1 : 2))
-        + (1 << 12) + kBlockMoveAlign + kBlockSizeAlign; /* do not overflow 32-bit here */
+        + (1 << 12) + kBlockMoveAlign + kBlockSizeAlign; // do not overflow 32-bit here
     if (blockSize >= kBlockSizeMax
-        || rem < kBlockSizeReserveMin) /* we reject settings that will be slow */
+        || rem < kBlockSizeReserveMin) // we reject settings that will be slow
       return 0;
     if (reserve >= rem)
       blockSize = kBlockSizeMax;
@@ -311,13 +311,13 @@ static UInt32 GetBlockSize(CMatchFinder *p, UInt32 historySize)
       blockSize &= ~(UInt32)(kBlockSizeAlign - 1);
     }
   }
-  /* printf("\n LzFind_blockSize = %x\n", blockSize); */
-  /* printf("\n LzFind_blockSize = %d\n", blockSize >> 20); */
+  // printf("\n LzFind_blockSize = %x\n", blockSize);
+  // printf("\n LzFind_blockSize = %d\n", blockSize >> 20);
   return blockSize;
 }
 
 
-/* input is historySize */
+// input is historySize
 static UInt32 MatchFinder_GetHashMask2(CMatchFinder *p, UInt32 hs)
 {
   if (p->numHashBytes == 2)
@@ -328,22 +328,22 @@ static UInt32 MatchFinder_GetHashMask2(CMatchFinder *p, UInt32 hs)
   hs |= (hs >> 2);
   hs |= (hs >> 4);
   hs |= (hs >> 8);
-  /* we propagated 16 bits in (hs). Low 16 bits must be set later */
+  // we propagated 16 bits in (hs). Low 16 bits must be set later
   if (hs >= (1 << 24))
   {
     if (p->numHashBytes == 3)
       hs = (1 << 24) - 1;
     /* if (bigHash) mode, GetHeads4b() in LzFindMt.c needs (hs >= ((1 << 24) - 1))) */
   }
-  /* (hash_size >= (1 << 16)) : Required for (numHashBytes > 2) */
+  // (hash_size >= (1 << 16)) : Required for (numHashBytes > 2)
   hs |= (1 << 16) - 1; /* don't change it! */
-  /* bt5: we adjust the size with recommended minimum size */
+  // bt5: we adjust the size with recommended minimum size
   if (p->numHashBytes >= 5)
     hs |= (256 << kLzHash_CrcShift_2) - 1;
   return hs;
 }
 
-/* input is historySize */
+// input is historySize
 static UInt32 MatchFinder_GetHashMask(CMatchFinder *p, UInt32 hs)
 {
   if (p->numHashBytes == 2)
@@ -354,7 +354,7 @@ static UInt32 MatchFinder_GetHashMask(CMatchFinder *p, UInt32 hs)
   hs |= (hs >> 2);
   hs |= (hs >> 4);
   hs |= (hs >> 8);
-  /* we propagated 16 bits in (hs). Low 16 bits must be set later */
+  // we propagated 16 bits in (hs). Low 16 bits must be set later
   hs >>= 1;
   if (hs >= (1 << 24))
   {
@@ -364,9 +364,9 @@ static UInt32 MatchFinder_GetHashMask(CMatchFinder *p, UInt32 hs)
       hs >>= 1;
     /* if (bigHash) mode, GetHeads4b() in LzFindMt.c needs (hs >= ((1 << 24) - 1))) */
   }
-  /* (hash_size >= (1 << 16)) : Required for (numHashBytes > 2) */
+  // (hash_size >= (1 << 16)) : Required for (numHashBytes > 2)
   hs |= (1 << 16) - 1; /* don't change it! */
-  /* bt5: we adjust the size with recommended minimum size */
+  // bt5: we adjust the size with recommended minimum size
   if (p->numHashBytes >= 5)
     hs |= (256 << kLzHash_CrcShift_2) - 1;
   return hs;
@@ -379,14 +379,14 @@ int MatchFinder_Create(CMatchFinder *p, UInt32 historySize,
 {
   /* we need one additional byte in (p->keepSizeBefore),
      since we use MoveBlock() after (p->pos++) and before dictionary using */
-  /* keepAddBufferBefore = (UInt32)0xFFFFFFFF - (1 << 22); // for debug */
+  // keepAddBufferBefore = (UInt32)0xFFFFFFFF - (1 << 22); // for debug
   p->keepSizeBefore = historySize + keepAddBufferBefore + 1;
 
   keepAddBufferAfter += matchMaxLen;
   /* we need (p->keepSizeAfter >= p->numHashBytes) */
   if (keepAddBufferAfter < p->numHashBytes)
     keepAddBufferAfter = p->numHashBytes;
-  /* keepAddBufferAfter -= 2; // for debug */
+  // keepAddBufferAfter -= 2; // for debug
   p->keepSizeAfter = keepAddBufferAfter;
 
   if (p->directInput)
@@ -410,7 +410,7 @@ int MatchFinder_Create(CMatchFinder *p, UInt32 historySize,
           hs = (UInt32)0 - 1;
         else
           hs = ((UInt32)1 << numBits) - 1;
-        /* (hash_size >= (1 << 16)) : Required for (numHashBytes > 2) */
+        // (hash_size >= (1 << 16)) : Required for (numHashBytes > 2)
         hs |= (1 << 16) - 1; /* don't change it! */
         if (p->numHashBytes >= 5)
           hs |= (256 << kLzHash_CrcShift_2) - 1;
@@ -434,7 +434,7 @@ int MatchFinder_Create(CMatchFinder *p, UInt32 historySize,
         if (p->expectedDataSize < historySize)
         {
           hsCur = MatchFinder_GetHashMask(p, (UInt32)p->expectedDataSize);
-          if (hsCur >= hs) /* is it possible? */
+          if (hsCur >= hs) // is it possible?
             hsCur = hs;
         }
       }
@@ -449,7 +449,7 @@ int MatchFinder_Create(CMatchFinder *p, UInt32 historySize,
         UInt32 fixedHashSize = 0;
         if (p->numHashBytes > 2 && p->numHashBytes_Min <= 2) fixedHashSize += kHash2Size;
         if (p->numHashBytes > 3 && p->numHashBytes_Min <= 3) fixedHashSize += kHash3Size;
-        /* if (p->numHashBytes > 4) p->fixedHashSize += hs4; // kHash4Size; */
+        // if (p->numHashBytes > 4) p->fixedHashSize += hs4; // kHash4Size;
         hashSizeSum += fixedHashSize;
         p->fixedHashSize = fixedHashSize;
       }
@@ -460,9 +460,9 @@ int MatchFinder_Create(CMatchFinder *p, UInt32 historySize,
     {
       size_t newSize;
       size_t numSons;
-      const UInt32 newCyclicBufferSize = historySize + 1; /* do not change it */
+      const UInt32 newCyclicBufferSize = historySize + 1; // do not change it
       p->historySize = historySize;
-      p->cyclicBufferSize = newCyclicBufferSize; /* it must be = (historySize + 1) */
+      p->cyclicBufferSize = newCyclicBufferSize; // it must be = (historySize + 1)
       
       numSons = newCyclicBufferSize;
       if (p->btMode)
@@ -472,11 +472,11 @@ int MatchFinder_Create(CMatchFinder *p, UInt32 historySize,
       if (numSons < newCyclicBufferSize || newSize < numSons)
         return 0;
 
-      /* aligned size is not required here, but it can be better for some loops */
+      // aligned size is not required here, but it can be better for some loops
       #define NUM_REFS_ALIGN_MASK 0xF
       newSize = (newSize + NUM_REFS_ALIGN_MASK) & ~(size_t)NUM_REFS_ALIGN_MASK;
 
-      /* 22.02: we don't reallocate buffer, if old size is enough */
+      // 22.02: we don't reallocate buffer, if old size is enough
       if (p->hash && p->numRefs >= newSize)
         return 1;
       
@@ -502,7 +502,7 @@ static void MatchFinder_SetLimits(CMatchFinder *p)
   UInt32 k;
   UInt32 n = kMaxValForNormalize - p->pos;
   if (n == 0)
-    n = (UInt32)(Int32)-1;  /* we allow (pos == 0) at start even with (kMaxValForNormalize == 0) */
+    n = (UInt32)(Int32)-1;  // we allow (pos == 0) at start even with (kMaxValForNormalize == 0)
   
   k = p->cyclicBufferSize - p->cyclicBufferPos;
   if (k < n)
@@ -513,13 +513,13 @@ static void MatchFinder_SetLimits(CMatchFinder *p)
     const UInt32 ksa = p->keepSizeAfter;
     UInt32 mm = p->matchMaxLen;
     if (k > ksa)
-      k -= ksa; /* we must limit exactly to keepSizeAfter for ReadBlock */
+      k -= ksa; // we must limit exactly to keepSizeAfter for ReadBlock
     else if (k >= mm)
     {
-      /* the limitation for (p->lenLimit) update */
-      k -= mm;   /* optimization : to reduce the number of checks */
+      // the limitation for (p->lenLimit) update
+      k -= mm;   // optimization : to reduce the number of checks
       k++;
-      /* k = 1; // non-optimized version : for debug */
+      // k = 1; // non-optimized version : for debug
     }
     else
     {
@@ -565,17 +565,17 @@ void MatchFinder_Init_4(CMatchFinder *p)
        the code in CMatchFinderMt expects (pos = 1) */
     p->pos =
     p->streamPos =
-        1; /* it's smallest optimal value. do not change it */
-        /* 0; // for debug */
+        1; // it's smallest optimal value. do not change it
+        // 0; // for debug
   }
   p->result = SZ_OK;
   p->streamEndWasReached = 0;
 }
 
 
-/* (CYC_TO_POS_OFFSET == 0) is expected by some optimized code */
+// (CYC_TO_POS_OFFSET == 0) is expected by some optimized code
 #define CYC_TO_POS_OFFSET 0
-/* #define CYC_TO_POS_OFFSET 1 // for debug */
+// #define CYC_TO_POS_OFFSET 1 // for debug
 
 void MatchFinder_Init(void *_p)
 {
@@ -583,14 +583,14 @@ void MatchFinder_Init(void *_p)
   MatchFinder_Init_HighHash(p);
   MatchFinder_Init_LowHash(p);
   MatchFinder_Init_4(p);
-  /* if (readData) */
+  // if (readData)
   MatchFinder_ReadBlock(p);
 
   /* if we init (cyclicBufferPos = pos), then we can use one variable
      instead of both (cyclicBufferPos) and (pos) : only before (cyclicBufferPos) wrapping */
-  p->cyclicBufferPos = (p->pos - CYC_TO_POS_OFFSET); /* init with relation to (pos) */
-  /* p->cyclicBufferPos = 0; // smallest value */
-  /* p->son[0] = p->son[1] = 0; // unused: we can init skipped record for speculated accesses. */
+  p->cyclicBufferPos = (p->pos - CYC_TO_POS_OFFSET); // init with relation to (pos)
+  // p->cyclicBufferPos = 0; // smallest value
+  // p->son[0] = p->son[1] = 0; // unused: we can init skipped record for speculated accesses.
   MatchFinder_SetLimits(p);
 }
 
@@ -599,7 +599,7 @@ void MatchFinder_Init(void *_p)
 #ifdef MY_CPU_X86_OR_AMD64
   #if defined(__clang__) && (__clang_major__ >= 4) \
     || defined(Z7_GCC_VERSION) && (Z7_GCC_VERSION >= 40900)
-    /* || defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1900) */
+    // || defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1900)
 
       #define USE_LZFIND_SATUR_SUB_128
       #define USE_LZFIND_SATUR_SUB_256
@@ -621,7 +621,7 @@ void MatchFinder_Init(void *_p)
     || defined(__GNUC__) && (__GNUC__ >= 6)
       #define USE_LZFIND_SATUR_SUB_128
     #ifdef MY_CPU_ARM64
-      /* #define LZFIND_ATTRIB_SSE41 __attribute__((__target__(""))) */
+      // #define LZFIND_ATTRIB_SSE41 __attribute__((__target__("")))
     #else
       #define LZFIND_ATTRIB_SSE41 __attribute__((__target__("fpu=neon")))
     #endif
@@ -643,7 +643,7 @@ void MatchFinder_Init(void *_p)
 
 #ifdef USE_LZFIND_SATUR_SUB_128
 
-/* #define Z7_SHOW_HW_STATUS */
+// #define Z7_SHOW_HW_STATUS
 
 #ifdef Z7_SHOW_HW_STATUS
 #include <stdio.h>
@@ -657,22 +657,22 @@ PRF(;)
 #ifdef MY_CPU_ARM_OR_ARM64
 
 #ifdef MY_CPU_ARM64
-/* #define FORCE_LZFIND_SATUR_SUB_128 */
+// #define FORCE_LZFIND_SATUR_SUB_128
 #endif
 typedef uint32x4_t LzFind_v128;
 #define SASUB_128_V(v, s) \
   vsubq_u32(vmaxq_u32(v, s), s)
 
-#else /* MY_CPU_ARM_OR_ARM64 */
+#else // MY_CPU_ARM_OR_ARM64
 
-#include <smmintrin.h> /* sse4.1 */
+#include <smmintrin.h> // sse4.1
 
 typedef __m128i LzFind_v128;
-/* SSE 4.1 */
+// SSE 4.1
 #define SASUB_128_V(v, s)   \
   _mm_sub_epi32(_mm_max_epu32(v, s), s)
 
-#endif /* MY_CPU_ARM_OR_ARM64 */
+#endif // MY_CPU_ARM_OR_ARM64
 
 
 #define SASUB_128(i) \
@@ -708,7 +708,7 @@ LzFind_SaturSub_128(UInt32 subValue, CLzRef *items, const CLzRef *lim)
 
 #ifdef USE_LZFIND_SATUR_SUB_256
 
-#include <immintrin.h> /* avx */
+#include <immintrin.h> // avx
 /*
 clang :immintrin.h uses
 #if !(defined(_MSC_VER) || defined(__SCE__)) || __has_feature(modules) ||      \
@@ -722,7 +722,7 @@ so we need <avxintrin.h> for clang-cl */
 #include <avx2intrin.h>
 #endif
 
-/* AVX2: */
+// AVX2:
 #define SASUB_256(i) \
     *(      __m256i *)(      void *)(items + (i) * 8) = \
    _mm256_sub_epi32(_mm256_max_epu32( \
@@ -748,19 +748,19 @@ LzFind_SaturSub_256(UInt32 subValue, CLzRef *items, const CLzRef *lim)
   }
   while (items != lim);
 }
-#endif /* USE_LZFIND_SATUR_SUB_256 */
+#endif // USE_LZFIND_SATUR_SUB_256
 
 #ifndef FORCE_LZFIND_SATUR_SUB_128
 typedef void (Z7_FASTCALL *LZFIND_SATUR_SUB_CODE_FUNC)(
     UInt32 subValue, CLzRef *items, const CLzRef *lim);
 static LZFIND_SATUR_SUB_CODE_FUNC g_LzFind_SaturSub;
-#endif /* FORCE_LZFIND_SATUR_SUB_128 */
+#endif // FORCE_LZFIND_SATUR_SUB_128
 
-#endif /* USE_LZFIND_SATUR_SUB_128 */
+#endif // USE_LZFIND_SATUR_SUB_128
 
 
-/* kEmptyHashValue must be zero */
-/* #define SASUB_32(i)  { UInt32 v = items[i];  UInt32 m = v - subValue;  if (v < subValue) m = kEmptyHashValue;  items[i] = m; } */
+// kEmptyHashValue must be zero
+// #define SASUB_32(i)  { UInt32 v = items[i];  UInt32 m = v - subValue;  if (v < subValue) m = kEmptyHashValue;  items[i] = m; }
 #define SASUB_32(i)  { UInt32 v = items[i];  if (v < subValue) v = subValue; items[i] = v - subValue; }
 
 #ifdef FORCE_LZFIND_SATUR_SUB_128
@@ -826,22 +826,22 @@ void MatchFinder_Normalize3(UInt32 subValue, CLzRef *items, size_t numItems)
 
 
 
-/* call MatchFinder_CheckLimits() only after (p->pos++) update */
+// call MatchFinder_CheckLimits() only after (p->pos++) update
 
 Z7_NO_INLINE
 static void MatchFinder_CheckLimits(CMatchFinder *p)
 {
-  if (/* !p->streamEndWasReached && p->result == SZ_OK && */
+  if (// !p->streamEndWasReached && p->result == SZ_OK &&
       p->keepSizeAfter == GET_AVAIL_BYTES(p))
   {
-    /* we try to read only in exact state (p->keepSizeAfter == GET_AVAIL_BYTES(p)) */
+    // we try to read only in exact state (p->keepSizeAfter == GET_AVAIL_BYTES(p))
     if (MatchFinder_NeedMove(p))
       MatchFinder_MoveBlock(p);
     MatchFinder_ReadBlock(p);
   }
 
   if (p->pos == kMaxValForNormalize)
-  if (GET_AVAIL_BYTES(p) >= p->numHashBytes) /* optional optimization for last bytes of data. */
+  if (GET_AVAIL_BYTES(p) >= p->numHashBytes) // optional optimization for last bytes of data.
     /*
        if we disable normalization for last bytes of data, and
        if (data_size == 4 GiB), we don't call wastfull normalization,
@@ -849,13 +849,13 @@ static void MatchFinder_CheckLimits(CMatchFinder *p)
        And we cannot resume later to normal operation
     */
   {
-    /* MatchFinder_Normalize(p); */
+    // MatchFinder_Normalize(p);
     /* after normalization we need (p->pos >= p->historySize + 1); */
     /* we can reduce subValue to aligned value, if want to keep alignment
        of (p->pos) and (p->buffer) for speculated accesses. */
     const UInt32 subValue = (p->pos - p->historySize - 1) /* & ~(UInt32)(kNormalizeAlign - 1) */;
-    /* const UInt32 subValue = (1 << 15); // for debug */
-    /* printf("\nMatchFinder_Normalize() subValue == 0x%x\n", subValue); */
+    // const UInt32 subValue = (1 << 15); // for debug
+    // printf("\nMatchFinder_Normalize() subValue == 0x%x\n", subValue);
     MatchFinder_REDUCE_OFFSETS(p, subValue)
     MatchFinder_Normalize3(subValue, p->hash, (size_t)p->hashMask + 1 + p->fixedHashSize);
     {
@@ -919,7 +919,7 @@ static UInt32 * Hc_GetMatchesSpec(size_t lenLimit, UInt32 curMatch, UInt32 pos, 
 
     if (curMatch == 0)
       break;
-    /* if (curMatch2 >= curMatch) return NULL; */
+    // if (curMatch2 >= curMatch) return NULL;
     delta = pos - curMatch;
     if (delta >= _cyclicBufferSize)
       break;
@@ -969,7 +969,7 @@ UInt32 * GetMatchesSpec1(UInt32 lenLimit, UInt32 curMatch, UInt32 pos, const Byt
 
   UInt32 cmCheck;
 
-  /* if (curMatch >= pos) { *ptr0 = *ptr1 = kEmptyHashValue; return NULL; } */
+  // if (curMatch >= pos) { *ptr0 = *ptr1 = kEmptyHashValue; return NULL; }
 
   cmCheck = (UInt32)(pos - _cyclicBufferSize);
   if ((UInt32)pos < _cyclicBufferSize)
@@ -1006,9 +1006,9 @@ UInt32 * GetMatchesSpec1(UInt32 lenLimit, UInt32 curMatch, UInt32 pos, const Byt
       if (pb[len] < cur[len])
       {
         *ptr1 = curMatch;
-        /* const UInt32 curMatch2 = pair[1]; */
-        /* if (curMatch2 >= curMatch) { *ptr0 = *ptr1 = kEmptyHashValue;  return NULL; } */
-        /* curMatch = curMatch2; */
+        // const UInt32 curMatch2 = pair[1];
+        // if (curMatch2 >= curMatch) { *ptr0 = *ptr1 = kEmptyHashValue;  return NULL; }
+        // curMatch = curMatch2;
         curMatch = pair[1];
         ptr1 = pair + 1;
         len1 = len;
@@ -1042,7 +1042,7 @@ static void SkipMatchesSpec(UInt32 lenLimit, UInt32 curMatch, UInt32 pos, const 
   if ((UInt32)pos < _cyclicBufferSize)
     cmCheck = 0;
 
-  if (/* curMatch >= pos ||  // failure */
+  if (// curMatch >= pos ||  // failure
       cmCheck < curMatch)
   do
   {
@@ -1251,7 +1251,7 @@ static UInt32* Bt4_MatchFinder_GetMatches(void *_p, UInt32 *distances)
       distances += 2;
       if (*(cur - d2 + 2) == cur[2])
       {
-        /* distances[-2] = 3; */
+        // distances[-2] = 3;
       }
       else if (d3 < mmm && *(cur - d3) == *cur)
       {
@@ -1301,13 +1301,13 @@ static UInt32* Bt5_MatchFinder_GetMatches(void *_p, UInt32 *distances)
 
   d2 = pos - hash                  [h2];
   d3 = pos - (hash + kFix3HashSize)[h3];
-  /* d4 = pos - (hash + kFix4HashSize)[h4]; */
+  // d4 = pos - (hash + kFix4HashSize)[h4];
 
   curMatch = (hash + kFix5HashSize)[hv];
 
   hash                  [h2] = pos;
   (hash + kFix3HashSize)[h3] = pos;
-  /* (hash + kFix4HashSize)[h4] = pos; */
+  // (hash + kFix4HashSize)[h4] = pos;
   (hash + kFix5HashSize)[hv] = pos;
 
   SET_mmm
@@ -1394,7 +1394,7 @@ static UInt32* Hc4_MatchFinder_GetMatches(void *_p, UInt32 *distances)
       distances += 2;
       if (*(cur - d2 + 2) == cur[2])
       {
-        /* distances[-2] = 3; */
+        // distances[-2] = 3;
       }
       else if (d3 < mmm && *(cur - d3) == *cur)
       {
@@ -1444,13 +1444,13 @@ static UInt32 * Hc5_MatchFinder_GetMatches(void *_p, UInt32 *distances)
 
   d2 = pos - hash                  [h2];
   d3 = pos - (hash + kFix3HashSize)[h3];
-  /* d4 = pos - (hash + kFix4HashSize)[h4]; */
+  // d4 = pos - (hash + kFix4HashSize)[h4];
 
   curMatch = (hash + kFix5HashSize)[hv];
 
   hash                  [h2] = pos;
   (hash + kFix3HashSize)[h3] = pos;
-  /* (hash + kFix4HashSize)[h4] = pos; */
+  // (hash + kFix4HashSize)[h4] = pos;
   (hash + kFix5HashSize)[hv] = pos;
 
   SET_mmm
@@ -1580,7 +1580,7 @@ static void Bt5_MatchFinder_Skip(void *_p, UInt32 num)
     curMatch = (hash + kFix5HashSize)[hv];
     hash                  [h2] =
     (hash + kFix3HashSize)[h3] =
-    /* (hash + kFix4HashSize)[h4] = */
+    // (hash + kFix4HashSize)[h4] =
     (hash + kFix5HashSize)[hv] = p->pos;
   }
   SKIP_FOOTER
@@ -1642,7 +1642,7 @@ static void Hc5_MatchFinder_Skip(void *_p, UInt32 num)
     curMatch = (hash + kFix5HashSize)[hv];
     hash                  [h2] =
     (hash + kFix3HashSize)[h3] =
-    /* (hash + kFix4HashSize)[h4] = */
+    // (hash + kFix4HashSize)[h4] =
     (hash + kFix5HashSize)[hv] = pos;
   
   HC_SKIP_FOOTER
@@ -1712,32 +1712,32 @@ void LzFindPrepare(void)
   {
     if (CPU_IsSupported_NEON())
     {
-      /* #pragma message ("=== LzFind NEON") */
+      // #pragma message ("=== LzFind NEON")
       PRF(printf("\n=== LzFind NEON\n"));
       f = LzFind_SaturSub_128;
     }
-    /* f = 0; // for debug */
+    // f = 0; // for debug
   }
-  #else /* MY_CPU_ARM_OR_ARM64 */
+  #else // MY_CPU_ARM_OR_ARM64
   if (CPU_IsSupported_SSE41())
   {
-    /* #pragma message ("=== LzFind SSE41") */
+    // #pragma message ("=== LzFind SSE41")
     PRF(printf("\n=== LzFind SSE41\n"));
     f = LzFind_SaturSub_128;
 
     #ifdef USE_LZFIND_SATUR_SUB_256
     if (CPU_IsSupported_AVX2())
     {
-      /* #pragma message ("=== LzFind AVX2") */
+      // #pragma message ("=== LzFind AVX2")
       PRF(printf("\n=== LzFind AVX2\n"));
       f = LzFind_SaturSub_256;
     }
     #endif
   }
-  #endif /* MY_CPU_ARM_OR_ARM64 */
+  #endif // MY_CPU_ARM_OR_ARM64
   g_LzFind_SaturSub = f;
-  #endif /* USE_LZFIND_SATUR_SUB_128 */
-  #endif /* FORCE_LZFIND_SATUR_SUB_128 */
+  #endif // USE_LZFIND_SATUR_SUB_128
+  #endif // FORCE_LZFIND_SATUR_SUB_128
 }
 
 

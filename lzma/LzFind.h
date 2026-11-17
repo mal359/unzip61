@@ -117,7 +117,7 @@ void MatchFinder_Normalize3(UInt32 subValue, CLzRef *items, size_t numItems);
     (p)->streamPos = (val);
 */
 
-/* void MatchFinder_ReduceOffsets(CMatchFinder *p, UInt32 subValue); */
+// void MatchFinder_ReduceOffsets(CMatchFinder *p, UInt32 subValue);
 #define MatchFinder_REDUCE_OFFSETS(p, subValue) \
     (p)->pos -= (subValue); \
     (p)->streamPos -= (subValue);
@@ -153,7 +153,7 @@ void MatchFinder_CreateVTable(CMatchFinder *p, IMatchFinder2 *vTable);
 void MatchFinder_Init_LowHash(CMatchFinder *p);
 void MatchFinder_Init_HighHash(CMatchFinder *p);
 void MatchFinder_Init_4(CMatchFinder *p);
-/* void MatchFinder_Init(CMatchFinder *p); */
+// void MatchFinder_Init(CMatchFinder *p);
 void MatchFinder_Init(void *p);
 
 UInt32* Bt3Zip_MatchFinder_GetMatches(CMatchFinder *p, UInt32 *distances);
