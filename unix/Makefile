@@ -68,6 +68,8 @@
 # Zstandard compression - See the files INSTALL and zstd/README_ZSTD.txt
 #   for more information.  To disable Zstandard compression support, set
 #   the "make" macro NO_ZSTD to 1.
+#   Set ZSTD_AMD64=1 to build Zstandard's AMD64-optimized Huffman decoder.
+#   This requires a GNU as-compatible assembler and an AMD64 target.
 #
 # PPMd compression - See the files INSTALL and ppmd/README_PPMD.txt for
 #   more information.  To disable PPMd compression support, set the
@@ -177,6 +179,8 @@ help:
 	@echo '    "LOCAL_UNZIP=opts" Add C compiler options, "opts".'
 	@echo '    "NO_LZMA=1"       Disable LZMA compression.'
 	@echo '    "NO_ZSTD=1"       Disable Zstandard compression.'
+	@echo '    "ZSTD_AMD64=1"    Use the AMD64-optimized Huffman decoder'
+	@echo '                      for Zstandard.  Implies NO_ZSTD=0.'
 	@echo '    "NO_PPMD=1"       Disable PPMd compression.'
 	@echo '    "PROD=subdir"     Build product files in "subdir", not ".".'
 	@echo ''
@@ -316,6 +320,13 @@ LIB_LZMA    =
 LIB_ZSTD    =
 LIB_PPMD    =
 LIB_Z       =
+
+#Zstandard Huffman decompressor for AMD64.
+ZSTD_AMD64    =
+ZSTD_AMD64_T  = $(ZSTD_AMD64)x
+ZSTD_AMD64_U  = $(ZSTD_AMD64_T:1x=)
+ZSTD_AMD64_DEF = $(ZSTD_AMD64_U:x=-DZSTD_DISABLE_AMD64)
+O_ZSTD_AMD64  = $(ZSTD_AMD64:1=$(PROD)/huf_decompress_amd64.o)
 
 # Binaries build list (executables and/or object library).
 # - Default: main program and utilities.
@@ -602,7 +613,8 @@ O_ZSTD   = $(PROD)/zstd_common.o           \
            $(PROD)/xxhash.o                \
            $(PROD)/zstd_v05.o              \
            $(PROD)/zstd_v06.o              \
-           $(PROD)/zstd_v07.o
+           $(PROD)/zstd_v07.o              \
+           $(O_ZSTD_AMD64)
 
 # object files: PPMd compression
 O_PPMD   = $(PROD)/Ppmd8.o      \
@@ -1082,7 +1094,10 @@ $(PROD)/zstd_ddict.o:  zstd/zstd_ddict.c                       $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/zstd_ddict.c
 
 $(PROD)/huf_decompress.o:  zstd/huf_decompress.c               $(H_ZSTD)
-	$(CC) -c $(CF) -o $@ zstd/huf_decompress.c
+	$(CC) -c $(CF) $(ZSTD_AMD64_DEF) -o $@ zstd/huf_decompress.c
+
+$(PROD)/huf_decompress_amd64.o:  zstd/huf_decompress_amd64.S   $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S
 
 $(PROD)/error_private.o:  zstd/error_private.c                 $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/error_private.c
@@ -1354,6 +1369,13 @@ config_flags: $(PROD)/flags
 
 $(PROD)/flags: unix/configure
 	@echo "Running:  unix/configure"
+	@NZ='$(NO_ZSTD)'; \
+         if [ -n "$(ZSTD_AMD64)" ]; then \
+           if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
+             echo 'Note:  ZSTD_AMD64=1 overrides NO_ZSTD (Zstandard enabled)'; \
+           fi; \
+           NZ=; \
+         fi; \
 	@sh unix/configure \
          "PROD='$(PROD)'" \
          "LIST='$(LIST)'" \

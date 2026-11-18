@@ -130,6 +130,7 @@
 #    NO_IZ_BZIP2 - Disable BZIP2 compression.
 #    NO_ICONV    - Disable ISO/OEM character conversion using iconv.
 #    NO_LZMA     - Disable LZMA compression.
+#    NO_ZSTD     - Disable Zstandard compression.
 #    NO_PPMD     - Disable PPMd compression.
 #    IZ_ZLIB     - Use ZLIB for deflate compression.
 #
@@ -160,6 +161,7 @@
 #  LIB_AES_WG  - AES (WinZip/Gladman) encryption build dependencies
 #  LIB_BZ      - BZIP2 compression build dependencies
 #  LIB_LZMA    - LZMA compression build dependencies
+#  LIB_ZSTD    - Zstandard compression build dependencies
 #  LIB_PPMD    - PPMd compression build dependencies
 #  LIB_Z       - ZLIB compression build dependencies
 #  MK_BZ       - BZIP2 compression build makefile
@@ -274,6 +276,7 @@ IZ_BZIP2=${IZ_BZIP2:-}                     # BZIP2 compression (directory)
 NO_IZ_BZIP2=${NO_IZ_BZIP2:-}               # BZIP2 compression (disable)
 NO_ICONV=${NO_ICONV:-}                     # ISO/OEM (iconv) conversion
 NO_LZMA=${NO_LZMA:-}                       # LZMA compression
+NO_LZMA=${NO_ZSTD:-}                       # Zstandard compression
 NO_PPMD=${NO_PPMD:-}                       # PPMd compression
 IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
 
@@ -282,12 +285,14 @@ IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
 LIB_AES_WG=''                              # AES (WinZip/Gladman) encryption
 LIB_BZ=''                                  # BZIP2 compression
 LIB_LZMA=''                                # LZMA compression
+LIB_ZSTD=''                                # LZMA compression
 LIB_PPMD=''                                # PPMd compression
 LIB_Z=''                                   # ZLIB compression
 
 # Private object library base names.
 L_AES_WG='iz_aes_wg'
 L_LZMA='iz_lzma'
+L_ZSTD='iz_zstd'
 L_PPMD='iz_ppmd'
 
 # Build makefiles.
@@ -1371,7 +1376,56 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F') Configure optional PPMd compression library.
+# F') Configure optional Zstandard compression library.
+#------------------------------------------------------------------------------
+# Zstandard compression.  (User may disable: NO_ZSTD=1.)
+if [ -n "${NO_ZSTD}" ]; then
+  echo "Zstandard compression disabled."
+else
+  echon "Check Zstandard compression support..."
+  if [ -d "${SRCDIR}/zstd" ]; then
+    echo ''
+    echon "  Check for Zstandard header file in zstd/ directory..."
+    if [ -f "${SRCDIR}/zstd/zstd.h" ]; then
+      cat > conftest.c << _EOF_
+#include "zstd/zstd.h"
+int main()
+{
+   typedef int zoff_t;
+#ifndef ZSTD_SUPPORT
+   forget it
+#endif
+   return 0;
+}
+_EOF_
+      $CC_TST $CFLAGS -I${SRCDIR} -DZSTD_SUPPORT -c conftest.c \
+       >/dev/null 2>/dev/null
+      status=$?
+      if [ $status -eq 0 ]; then
+        LIB_ZSTD="${PROD}/lib${L_ZSTD}.a"
+        CFLAGS_TST="${CFLAGS_TST} -DZSTD_SUPPORT"
+        echo '  Yes.'
+        echo "-- Including Zstandard compression support."
+        echo "-- Building ${LIB_ZSTD}."
+      else
+        echo '  No.'
+        echo "^^ Zstandard test build failed. Check zstd/ directory."
+        echo "^^ Unable to include Zstandard compression support."
+      fi
+    else
+      echo '  No.'
+      echo "^^ Zstandard source code not found in zstd/ directory."
+      echo "^^ Unable to include Zstandard compression support."
+    fi
+  else
+    echo '  No.'
+    echo "^^ Directory zstd/ not found."
+    echo "^^ Unable to include Zstandard compression support."
+  fi
+fi
+
+#------------------------------------------------------------------------------
+# F'') Configure optional PPMd compression library.
 #------------------------------------------------------------------------------
 # PPMd compression.  (User may disable: NO_PPMD=1.)
 if [ -n "${NO_PPMD}" ]; then

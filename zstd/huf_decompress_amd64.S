@@ -8,7 +8,8 @@
  * You may select, at your option, one of the above-listed licenses.
  */
 
-#include "../common/portability_macros.h"
+/*  Modify header paths for IZ - MAL Nov 17 26 */
+#include "portability_macros.h"
 
 #if defined(__ELF__) && defined(__GNUC__)
 /* Stack marking
