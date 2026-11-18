@@ -1834,7 +1834,7 @@ void version( __GX)
 #      endif
 #     else
 #         if defined(__INTEL_COMPILER)
-      "Intel C compiler ",
+      "Intel C++ Compiler ",
 #          if __INTEL_COMPILER >= 2000
 #           ifdef __INTEL_COMPILER_UPDATE
       (sprintf( cc_versbuf, "%d.%d (%d)",
@@ -2017,7 +2017,7 @@ void version( __GX)
 #          endif /* (__MVS__) */
 #         endif /* (__PPC__) */
 #        endif /* (__TOS_LINUX__) */
-      (sprintf( cc_versbuf, "version %d.%d.%d",
+      (sprintf( cc_versbuf, "%d.%d.%d",
 #        if (defined(__MVS__) || defined(__VM__))
                 (((__IBMC__/ 1000)& 3)% 1000),
                 ((__IBMC__/ 10)% 100),

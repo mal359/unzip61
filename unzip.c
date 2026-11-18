@@ -1,5 +1,5 @@
 /*
-  Copyright (c) 1990-2023 Info-ZIP.  All rights reserved.
+  Copyright (c) 1990-2026 Info-ZIP.  All rights reserved.
 
   See the accompanying file LICENSE, version 2009-Jan-02 or later
   (the contents of which are also included in unzip.h) for terms of use.
@@ -708,6 +708,9 @@ static ZCONST char Far UseZlib[] =
 static ZCONST char Far BZip2_Sup[] =
  "BZIP2_SUPPORT        (PKZIP 4.6+, bzip2 compression, ver. %s)";
 #  endif /* def BZIP2_SUPPORT */
+static ZCONST char Far Terse_Sup[] =
+ "TERSE_SUPPORT        (PKZIP 6.2+, IBM Terse compression, ver. 5.1)";
+#  endif /* def TERSE_SUPPORT */
 #  ifdef LZMA_SUPPORT
 static ZCONST char Far LZMA_Sup[] =
  "LZMA_SUPPORT         (PKZIP 6.3+, LZMA compression, ver. %s)";
@@ -4121,6 +4124,11 @@ void show_version_info( __GX)
           (char *)(slide+256)));
         ++numopts;
 #  endif /* def BZIP2_SUPPORT */
+#  ifdef TERSE_SUPPORT
+        Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
+          LoadFarStringSmall(Terse_Sup)));
+        ++numopts;
+#  endif /* def TERSE_SUPPORT */
 #  ifdef LZMA_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(LZMA_Sup),
          version_lzma());
@@ -4130,7 +4138,7 @@ void show_version_info( __GX)
 #  endif /* def LZMA_SUPPORT */
 #  ifdef ZSTD_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(Zstd_Sup),
-         version_lzma());
+         ZSTD_versionString());
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
          (char *)(slide+256)));
         ++numopts;

@@ -65,6 +65,10 @@
 #   more information.  To disable LZMA compression support, set the
 #   "make" macro NO_LZMA to 1.
 #
+# IBM Terse compression - See the files INSTALL and terse/README_TERSE.txt
+#   for more information.  To enable IBM Terse compression support, set
+#   the "make" macro IBM_TERSE to 1.  This requires a C++14 compiler.
+#
 # Zstandard compression - See the files INSTALL and zstd/README_ZSTD.txt
 #   for more information.  To disable Zstandard compression support, set
 #   the "make" macro NO_ZSTD to 1.
@@ -177,6 +181,8 @@ help:
 	@echo '    "IZ_ZLIB=zdir"    Use zlib from dir "zdir" for Deflate.'
 	@echo '    "LIST=1"          Generate C compiler and linker listing.'
 	@echo '    "LOCAL_UNZIP=opts" Add C compiler options, "opts".'
+	@echo '    "IBM_TERSE=1"     Enable IBM Terse compression. Requires a'
+	@echo '                       C++14 compiler.'
 	@echo '    "NO_LZMA=1"       Disable LZMA compression.'
 	@echo '    "NO_ZSTD=1"       Disable Zstandard compression.'
 	@echo '    "ZSTD_AMD64=1"    Use the AMD64-optimized Huffman decoder'
@@ -310,12 +316,14 @@ PROD = .
 # - Optional object library names
 #    AES_WG encryption
 #    BZIP2 compression
+#    IBM TERSE compression
 #    LZMA compression
 #    ZSTD compression
 #    PPMd compression
 #    ZLIB compression
 LIB_AES_WG  =
 LIB_BZ      =
+LIB_TERSE   =
 LIB_LZMA    =
 LIB_ZSTD    =
 LIB_PPMD    =
@@ -391,6 +399,11 @@ CFLAGS  = -O
 CF      = $(CFLAGS) $(CF_NOOPT)         # C compiler flags (core components)
 CF_BZ   = $(CF)                         # C compiler flags (BZIP2 components)
 
+# C++ compiler and flags, for IBM Terse
+CXX      = c++
+CXXFLAGS = -O -std=c++14
+CXXF     = $(CXXFLAGS) $(CF_NOOPT)
+
 # C preprocessor
 CPP     = $(CC) -E
 
@@ -450,6 +463,16 @@ H_LZMA   = lzma/LzFind.h    \
            lzma/LzmaDec.h   \
            lzma/SzTypes.h   \
            lzma/SzVersion.h
+
+# C++ header files: IBM Terse compression
+H_TERSE  = terse/Constants.h            \
+           terse/TerseHeader.h          \
+           terse/TerseBlockReader.h     \
+           terse/TerseDecompresser.h    \
+           terse/SpackDecompresser.h    \
+           terse/NonSpackDecompresser.h \
+           terse/TerseInputBuf.h        \
+           terse/TerseOutputBuf.h
 
 # C header files: Zstandard compression
 H_ZSTD   = zstd/zstd.h                     \
@@ -601,6 +624,14 @@ O_LZMA   = $(PROD)/LzFind.o     \
            $(PROD)/LzmaDec.o    \
            $(PROD)/CpuArch.o
 
+# object files: IBM Terse compression
+O_TERSE  = $(PROD)/TerseHeader.o          \
+           $(PROD)/TerseBlockReader.o     \
+           $(PROD)/TerseDecompresser.o    \
+           $(PROD)/SpackDecompresser.o    \
+           $(PROD)/NonSpackDecompresser.o \
+           $(PROD)/UZterse.o
+
 # object files: Zstandard compression
 O_ZSTD   = $(PROD)/zstd_common.o           \
            $(PROD)/zstd_decompress.o       \
@@ -636,6 +667,9 @@ AR_BZ    = bzip2/libbz2.a
 
 # object library: LZMA compression
 AR_LZMA  = $(PROD)/libiz_lzma.a
+
+# object library: IBM Terse compression
+AR_TERSE = $(PROD)/libiz_terse.a
 
 # object library: Zstandard compression
 AR_ZSTD  = $(PROD)/libiz_zstd.a
@@ -1079,6 +1113,28 @@ $(PROD)/LzmaDec.o:  lzma/CpuArch.c    $(H_LZMA)
 
 #----------------------------------------------------------------------------
 
+# C++ Compile rules: IBM Terse compression
+
+$(PROD)/TerseHeader.o:          terse/TerseHeader.cpp          $(H_TERSE)
+	$(CXX) -c $(CXXF) -o $@ terse/TerseHeader.cpp
+
+$(PROD)/TerseBlockReader.o:     terse/TerseBlockReader.cpp     $(H_TERSE)
+	$(CXX) -c $(CXXF) -o $@ terse/TerseBlockReader.cpp
+
+$(PROD)/TerseDecompresser.o:    terse/TerseDecompresser.cpp    $(H_TERSE)
+	$(CXX) -c $(CXXF) -o $@ terse/TerseDecompresser.cpp
+
+$(PROD)/SpackDecompresser.o:    terse/SpackDecompresser.cpp    $(H_TERSE)
+	$(CXX) -c $(CXXF) -o $@ terse/SpackDecompresser.cpp
+
+$(PROD)/NonSpackDecompresser.o: terse/NonSpackDecompresser.cpp $(H_TERSE)
+	$(CXX) -c $(CXXF) -o $@ terse/NonSpackDecompresser.cpp
+
+$(PROD)/UZterse.o:              terse/UZterse.cpp   $(H_TERSE) $(H_UNZIP)
+	$(CXX) -c $(CXXF) -o $@ terse/UZterse.cpp
+
+#----------------------------------------------------------------------------
+
 # C Compile rules: Zstandard compression
 
 $(PROD)/zstd_common.o:   zstd/zstd_common.c                    $(H_ZSTD)
@@ -1090,7 +1146,7 @@ $(PROD)/zstd_decompress.o:  zstd/zstd_decompress.c             $(H_ZSTD)
 $(PROD)/zstd_decompress_block.o:  zstd/zstd_decompress_block.c $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/zstd_decompress_block.c
 
-$(PROD)/zstd_ddict.o:  zstd/zstd_ddict.c                       $(H_ZSTD)
+$(PROD)/zstd_ddict.o:    zstd/zstd_ddict.c                     $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/zstd_ddict.c
 
 $(PROD)/huf_decompress.o:  zstd/huf_decompress.c               $(H_ZSTD)
@@ -1177,6 +1233,14 @@ $(AR_LZMA): $(O_LZMA)
 	$(AR) $@ $(O_LZMA)
 	-$(RANLIB) $@
 
+# Object library rule: IBM Terse compression
+
+$(AR_TERSE): $(O_TERSE)
+	@echo 'Building/updating IBM Terse object library...'
+	-$(RM) $@
+	$(AR) $@ $(O_TERSE)
+	-$(RANLIB) $@
+
 # Object library rule: Zstandard compression
 
 $(AR_ZSTD): $(O_ZSTD)
@@ -1221,10 +1285,10 @@ $(AR_Z):
 
 # Object library rule: Callable UnZip
 
-$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_ZSTD) $(LIB_PPMD)
+$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD)
 	@echo 'Building/updating Callable UnZip object library...'
 	sh unix/mlz.sh "$(AR_UNZIP)" "$(O_UNZIPL) $(O_UNZIPN)" \
-         $(LIB_AES_WG) $(LIB_LZMA) $(LIB_ZSTD) $(LIB_PPMD)
+         $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD)
 	-$(RANLIB) $@
 
 #----------------------------------------------------------------------------
@@ -1234,23 +1298,23 @@ $(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_ZSTD) $(LIB
 # Link rule: unzip
 
 $(PPGM_UNZIP): $(O_UNZIP) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-                $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
+                $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: unzipsfx
 
 $(PPGM_SFX): $(O_SFX) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
+              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: funzip
 
 $(PPGM_FUZ): $(O_FUZ) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
+              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_FUZ) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: zipinfo
 
@@ -1387,6 +1451,7 @@ $(PROD)/flags: unix/configure
          "IZ_BZIP2='$(IZ_BZIP2)'" \
          "NO_IZ_BZIP2='$(NO_IZ_BZIP2)'" \
          "NO_LZMA='$(NO_LZMA)'" \
+         "IBM_TERSE='$(IBM_TERSE)'" \
          "NO_ZSTD='$(NO_ZSTD)'" \
          "NO_PPMD='$(NO_PPMD)'" \
          "IZ_ZLIB='$(IZ_ZLIB)'"

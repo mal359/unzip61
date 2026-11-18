@@ -130,6 +130,8 @@
 #    NO_IZ_BZIP2 - Disable BZIP2 compression.
 #    NO_ICONV    - Disable ISO/OEM character conversion using iconv.
 #    NO_LZMA     - Disable LZMA compression.
+#    IBM_TERSE   - Enable IBM Terse compression.
+#                   Requires a C++14 compiler.
 #    NO_ZSTD     - Disable Zstandard compression.
 #    NO_PPMD     - Disable PPMd compression.
 #    IZ_ZLIB     - Use ZLIB for deflate compression.
@@ -145,6 +147,8 @@
 #  CC_BZ       - C Compiler program name (for BZIP2 components)
 #  CF          - C Compiler flag values (for core components)
 #  CF_BZ       - C Compiler flag values (for BZIP2 components)
+#  CXX         - C++ Compiler program name (for IBM Terse components)
+#  CXXF        - C++ Compiler flag values (for IBM Terse components)
 #  CPP         - C Preprocessor program name
 #  AS          - Assembler program name
 #  AF          - Assembler flag initial values
@@ -161,6 +165,7 @@
 #  LIB_AES_WG  - AES (WinZip/Gladman) encryption build dependencies
 #  LIB_BZ      - BZIP2 compression build dependencies
 #  LIB_LZMA    - LZMA compression build dependencies
+#  LIB_TERSE   - IBM Terse compression build dependencies
 #  LIB_ZSTD    - Zstandard compression build dependencies
 #  LIB_PPMD    - PPMd compression build dependencies
 #  LIB_Z       - ZLIB compression build dependencies
@@ -201,9 +206,9 @@ echo '-Initial preparation...'
 echo '-'
 
 # Evaluate only variables in this list.  Complain about others, but continue.
-valid_v1='|AFLAGS|AS|CC|CC_BZ|CFLAGS|CFLAGS_OPT|CPP|DLLEXT'
+valid_v1='|AFLAGS|AS|CC|CC_BZ|CFLAGS|CFLAGS_OPT|CXX|CXXFLAGS|CPP|DLLEXT'
 valid_v2='|IZ_BZIP2|IZ_ZLIB|LD|LFLAGS1|LFLAGS2|LIST|LOCAL_UNZIP'
-valid_v3='|NO_AES_WG|NO_ICONV|NO_IZ_BZIP2|NO_LZMA|NO_PPMD'
+valid_v3='|NO_AES_WG|NO_ICONV|NO_IZ_BZIP2|NO_LZMA|IBM_TERSE|NO_ZSTD|NO_PPMD'
 valid_v4='|OSDEP_H|OSDEP_OCF|OSDEP_OCS|OSDEP_OCU|OSDEP_OS'
 valid_v5='|PGMEXT|PROD|RANLIB|'
 valid_vars="${valid_v1}${valid_v2}${valid_v3}${valid_v4}${valid_v5}"
@@ -231,6 +236,11 @@ CFLAGS=${CFLAGS:-}' -I.'                   # C compiler flags (core components)
 CFLAGS_BZ=${CFLAGS_BZ:-}' -I.'             # C cmplr flags (BZIP2 components)
 CFLAGS_OPT=${CFLAGS_OPT:-}                 # C cmplr optimze (and list) options
 CFLAGS_USR=${LOCAL_UNZIP:-}                # C compiler user override options
+
+CXX=${CXX:-c++}                            # C++ compiler name (IBM Terse components)
+CXXFLAGS=${CXXFLAGS:-}' -I.'               # C++ compiler flags (IBM Terse components)
+CXXFLAGS_OPT=${CXXFLAGS_OPT:-}             # C++ cmplr optimze (and list) options
+CXXFLAGS_USR=${LOCAL_UNZIP:-}              # C++ compiler user override options
 
 CPP=${CPP:-"${CC} -E"}                     # C preprocessor name
 
@@ -276,7 +286,8 @@ IZ_BZIP2=${IZ_BZIP2:-}                     # BZIP2 compression (directory)
 NO_IZ_BZIP2=${NO_IZ_BZIP2:-}               # BZIP2 compression (disable)
 NO_ICONV=${NO_ICONV:-}                     # ISO/OEM (iconv) conversion
 NO_LZMA=${NO_LZMA:-}                       # LZMA compression
-NO_LZMA=${NO_ZSTD:-}                       # Zstandard compression
+IBM_TERSE=${IBM_TERSE:-}                   # IBM Terse compression
+NO_ZSTD=${NO_ZSTD:-}                       # Zstandard compression
 NO_PPMD=${NO_PPMD:-}                       # PPMd compression
 IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
 
@@ -285,13 +296,15 @@ IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
 LIB_AES_WG=''                              # AES (WinZip/Gladman) encryption
 LIB_BZ=''                                  # BZIP2 compression
 LIB_LZMA=''                                # LZMA compression
-LIB_ZSTD=''                                # LZMA compression
+LIB_TERSE=''                               # IBM Terse compression
+LIB_ZSTD=''                                # Zstandard compression
 LIB_PPMD=''                                # PPMd compression
 LIB_Z=''                                   # ZLIB compression
 
 # Private object library base names.
 L_AES_WG='iz_aes_wg'
 L_LZMA='iz_lzma'
+L_TERSE='iz_terse'
 L_ZSTD='iz_zstd'
 L_PPMD='iz_ppmd'
 
@@ -452,6 +465,37 @@ else
   fi
 fi
 
+#==============================================================================
+# Validate C++ compiler and linker operation.
+#==============================================================================
+if [ -n "${IBM_TERSE}" ]; then
+  echon "Check C++ compiler+linker operation..."
+  cat > conftest.cpp << _EOF_
+#include <cstdio>
+int main()
+{
+   std::printf( "  Ok.\n");
+   return 0;
+}
+_EOF_
+  $CXX $CXXFLAGS -o conftest conftest.cpp
+  status=$?
+  if [ $status -ne 0 ]; then
+    echo ''
+    echo "^^ C++ compiler+linker \"${CXX}\" does not work as expected."
+    echo "^^ Failing command was: $CXX $CXXFLAGS -o conftest conftest.cpp"
+    echo "^^ (Set CXX=... to specify a working C++ compiler.)"
+    exit $status
+  fi
+  ./conftest
+  status=$?
+  if [ $status -ne 0 ]; then
+    echo '  No.'
+    echo "^^ Test executable exited with bad status: ${status}."
+    exit $status
+  fi
+  rm -f conftest conftest.cpp
+fi
 
 #==============================================================================
 # Perform compile- and link-based configuration discovery tests.
@@ -1085,6 +1129,13 @@ if [ "${CC}" != "${CC_TST}" ]; then
   echo "  Feature test compiler updated (${CC_TST})"
 fi
 
+# Use the same optimization level for C++ as for C.  CXX is assumed to be
+# the C++ counterpart of CC (gcc/g++, clang/clang++, cc/CC, ...), so the
+# optimization flag is the same across the pair.
+if [ -n "${IBM_TERSE}" ] && [ -z "${CXXFLAGS_OPT}" ]; then
+  CXXFLAGS_OPT="${CFLAGS_OPT}"
+fi
+
 #------------------------------------------------------------------------------
 # B) Finalize specific customizations for target port.
 #------------------------------------------------------------------------------
@@ -1092,6 +1143,7 @@ if [ "${PORT}" = "unix" ]; then
   echo "Standard Unix target."
   CFLAGS="${CFLAGS} -DUNIX"
   CFLAGS_BZ="${CFLAGS_BZ} -DUNIX"
+  CXXFLAGS="${CXXFLAGS} -DUNIX"
 else
   echo "Set build configuration for target \"${PORT}\" port."
   case "${PORT}" in
@@ -1102,6 +1154,7 @@ else
      mingw* )
         CFLAGS="${CFLAGS} -DWIN32"
         CFLAGS_BZ="${CFLAGS_BZ} -D_WIN32"
+        CXXFLAGS="${CXXFLAGS} -DWIN32"
         OSDEP_H='win32/nt.h win32/rsxntwin.h win32/w32cfg.h'
         OSDEP_OCF="${PROD}/win32.o ${PROD}/win32i64.o"
         OSDEP_OCS="${PROD}/nt.o ${PROD}/win32.o ${PROD}/win32i64.o"
@@ -1114,6 +1167,7 @@ else
      msdos )
         CFLAGS="${CFLAGS} -DMSDOS"
         CFLAGS_BZ="${CFLAGS_BZ} -DMSDOS"
+        CXXFLAGS="${CXXFLAGS} -DMSDOS"
         OSDEP_H='msdos/doscfg.h'
         OSDEP_OCF="${PROD}/msdos.o"
         OSDEP_OCS="${PROD}/msdos.o"
@@ -1126,6 +1180,7 @@ else
      os2 )
         CFLAGS="${CFLAGS} -DOS2"
         CFLAGS_BZ="${CFLAGS_BZ} -DOS2"
+        CXXFLAGS="${CXXFLAGS} -DOS2"
         OSDEP_H='os2/os2acl.h  os2/os2cfg.h  os2/os2data.h'
         OSDEP_OCF="${PROD}/os2.o"
         OSDEP_OCS="${PROD}/os2.o"
@@ -1138,6 +1193,7 @@ else
      qdos )
         CFLAGS="${CFLAGS} -DQDOS"
         CFLAGS_BZ="${CFLAGS_BZ} -DQDOS"
+        CXXFLAGS="${CXXFLAGS} -DQDOS"
         OSDEP_H='qdos/izqdos.h'
         OSDEP_OCF="${PROD}/qdos.o ${PROD}/qfileio.o"
         OSDEP_OCS="${PROD}/qdos.o ${PROD}/qfileio.o"
@@ -1150,6 +1206,7 @@ else
      zos )
         CFLAGS="${CFLAGS} -DMVS"
         CFLAGS_BZ="${CFLAGS_BZ} -DMVS"
+        CXXFLAGS="${CXXFLAGS} -DMVS"
         OSDEP_H='zos/vmmvs.h'
         OSDEP_OCF="${PROD}/vmmvs.o"
         OSDEP_OCS="${PROD}/vmmvs.o"
@@ -1162,6 +1219,7 @@ else
      zvm )
         CFLAGS="${CFLAGS} -DVM_CMS"
         CFLAGS_BZ="${CFLAGS_BZ} -DVM_CMS"
+        CXXFLAGS="${CXXFLAGS} -DVM_CMS"
         OSDEP_H='zvm/cstat.h zos/vmmvs.h'
         OSDEP_OCF="${PROD}/vmmvs.o"
         OSDEP_OCS="${PROD}/vmmvs.o"
@@ -1470,6 +1528,76 @@ _EOF_
     echo '  No.'
     echo "^^ Directory ppmd/ not found."
     echo "^^ Unable to include PPMd compression support."
+  fi
+fi
+
+#------------------------------------------------------------------------------
+# F''') Configure optional IBM Terse compression library.
+#------------------------------------------------------------------------------
+# IBM Terse compression.  (User may enable: IBM_TERSE=1.)
+if [ -z "${IBM_TERSE}" ]; then
+  echo "IBM Terse compression disabled."
+else
+  echon "Check IBM Terse compression support..."
+  if [ -d "${SRCDIR}/terse" ]; then
+    echo ''
+    echon "  Check for IBM Terse header file in terse/ directory..."
+    if [ -f "${SRCDIR}/terse/TerseDecompresser.h" ]; then
+      cat > conftest.cpp << _EOF_
+#include <memory>
+#include <istream>
+#include "terse/TerseDecompresser.h"
+
+struct Probe {};
+
+int main()
+{
+   auto p = std::make_unique< Probe >();   // C++14 requirement
+   return (p ? 0 : 1);
+}
+_EOF_
+      # Prefer explicit -std=c++14; fall back to the compiler default in
+      # case it already selects C++14 or later (avoids spurious failures
+      # on compilers that no longer accept -std=c++14).
+      terse_cxx_flags=''
+      $CXX $CXXFLAGS -I${SRCDIR} -std=c++14 \
+        -o conftest conftest.cpp >/dev/null 2>/dev/null
+      status=$?
+      if [ $status -eq 0 ]; then
+        terse_cxx_flags='-std=c++14'
+      else
+        $CXX $CXXFLAGS -I${SRCDIR} \
+          -o conftest conftest.cpp >/dev/null 2>/dev/null
+        status=$?
+      fi
+
+      if [ $status -eq 0 ]; then
+        LIB_TERSE="${PROD}/lib${L_TERSE}.a"
+        # -DTERSE_SUPPORT must reach extract.c, not the .cpp files.
+        CFLAGS_TST="${CFLAGS_TST} -DTERSE_SUPPORT"
+        CXXFLAGS="${CXXFLAGS} ${terse_cxx_flags}"
+        # Linker must be the C++ driver to pull in libstdc++.
+        LD="${CXX}"
+        echo '  Yes.'
+        echo "-- Including IBM Terse compression support."
+        echo "-- Building ${LIB_TERSE}."
+        echo "-- Using C++ linker: ${LD}"
+      else
+        echo '  No.'
+        echo "^^ IBM Terse test build failed."
+        echo "^^ Requires a working C++14 compiler (CXX=${CXX})."
+        echo "^^ Unable to include IBM Terse compression support."
+      fi
+      rm -f conftest conftest.cpp conftest.o
+    else
+      echo '  No.'
+      echo "^^ IBM Terse source code not found in terse/ directory."
+      echo "^^ Unable to include IBM Terse compression support."
+    fi
+  else
+    echo '  No.'
+    echo "^^ Directory terse/ not found."
+    echo "^^ Unable to include IBM Terse compression support."
   fi
 fi
 
@@ -2885,6 +3013,11 @@ if [ -n "${CFLAGS_OPT}" ]; then
   CFLAGS_BZ="${CFLAGS_BZ} ${CFLAGS_OPT}"
 fi
 
+# Add optimization (and listing) flags to initial C++ flags.
+if [ -n "${CXXFLAGS_OPT}" ]; then
+  CXXFLAGS="${CXXFLAGS} ${CXXFLAGS_OPT}"
+fi
+
 # Add standard bzip2 configuration flags.
 CFLAGS_BZ="${CFLAGS_BZ} -DBZ_NO_STDIO"
 
@@ -2899,6 +3032,10 @@ fi
 # Add user override flags.
 if [ -n "${CFLAGS_USR}" ]; then
   CFLAGS="${CFLAGS} ${CFLAGS_USR}"
+fi
+
+if [ -n "${CXXFLAGS_USR}" ]; then
+  CXXFLAGS="${CXXFLAGS} ${CXXFLAGS_USR}"
 fi
 
 # Use listing-specific CC if required.
@@ -2919,6 +3056,7 @@ echo "-Main:  ` pwd `/flags"
 
 echo "CC=\"${CC}\" CF=\"${CFLAGS}\"" \
      "CC_BZ=\"${CC_BZ}\" CF_BZ=\"${CFLAGS_BZ}\"" \
+     "CXX=\"${CXX}\" CXXF=\"${CXXFLAGS}\"" \
      "CPP=\"${CPP}\"" \
      "AS=\"${AS}\" AF=\"${AFLAGS}\"" \
      "LD=\"${LD}\" LF1=\"${LFLAGS1}\" LF2=\"${LFLAGS2}\"" \
@@ -2930,6 +3068,8 @@ echo "CC=\"${CC}\" CF=\"${CFLAGS}\"" \
      "LIB_AES_WG=\"${LIB_AES_WG}\"" \
      "LIB_BZ=\"${LIB_BZ}\"" \
      "LIB_LZMA=\"${LIB_LZMA}\"" \
+     "LIB_TERSE=\"${LIB_TERSE}\"" \
+     "LIB_ZSTD=\"${LIB_ZSTD}\"" \
      "LIB_PPMD=\"${LIB_PPMD}\"" \
      "LIB_Z=\"${LIB_Z}\"" \
      "MK_BZ=\"${MK_BZ}\"" \

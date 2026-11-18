@@ -280,8 +280,15 @@ control the corresponding optional features:
 
       NO_LZMA=1         Disable support for the LZMA compression method.
 
+      NO_TERSE=1        Disable support for the IBM Terse compression
+                        method.
+
       NO_ZSTD=1         Disable support for the Zstandard compression
                         method.
+
+      ZSTD_AMD64=1      Enable Zstandard's AMD64-optimized Huffman
+	                    decoder. This requires a GNU as-compatible
+                        assembler and an AMD64 target.
 
       NO_PPMD=1         Disable support for the PPMd compression method.
 
@@ -1154,6 +1161,15 @@ PPMD_SFX
 PPMD_SUPPORT
    Enable PPMd compression support in UnZip.  Enabled by default on
    Unix, VMS, and Windows.
+
+TERSE_SFX
+   Enable IBM Terse compression support in UnZipSFX (if it's enabled in
+   UnZip).  By default, to reduce the size of the UnZipSFX executable,
+   IBM Terse compression support is disabled in UnZipSFX even when it's
+   enabled in UnZip itself.
+
+TERSE_SUPPORT
+   Enable IBM Terse compression support in UnZip.  Requires a C++14 compiler.
 
 UNIXBACKUP   (default on OS/2, Unix, Windows)
    Enable a -B option that instructs UnZip to rename files that would

@@ -845,6 +845,7 @@ extern void izu_md_check( void);
 
 /* Version-Needed-to-Extract values by feature. */
 # define UNZIP_LZMA_ZSTD_PPMD_VERS   63  /* 6.3 for LZMA, Zstd, PPMd, ... */
+# define UNZIP_TERSE_VERS            62  /* 6.2 for IBM Terse. */
 # define UNZIP_BZIP2_VERS            46  /* 4.6 for bzip2. */
 # define UNZIP_ZIP64_VERS            45  /* 4.5 for ZIP64. */
 
@@ -853,6 +854,12 @@ extern void izu_md_check( void);
 #   define UNZIP_VERSION UNZIP_LZMA_ZSTD_PPMD_VERS
 #  endif
 # endif /* defined( LZMA_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT) */
+
+# ifdef TERSE_SUPPORT
+#  ifndef UNZIP_VERSION
+#   define UNZIP_VERSION UNZIP_TERSE_VERS
+#  endif /* def TERSE_SUPPORT */
+# endif
 
 # ifdef BZIP2_SUPPORT
 #  ifndef UNZIP_VERSION
@@ -3029,6 +3036,10 @@ int    huft_build                OF((__GPRO__ ZCONST unsigned *b, unsigned n,
 # ifdef BZIP2_SUPPORT
    void   bz_internal_error      OF((int bzerrcode));           /* ubz2err.c */
 # endif /* def BZIP2_SUPPORT */
+
+# ifdef TERSE_SUPPORT
+   void   UZTerse                OF((__GPRO));                  /* extract.c */
+# endif /* def TERSE_SUPPORT */
 
 # ifdef ZSTD_SUPPORT
    void   UZzstd                 OF((__GPRO));                  /* extract.c */

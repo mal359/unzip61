@@ -60,6 +60,7 @@
   (ext)      fnfilter()
   (ext)      fnfilterw()                        (WIN32_WIDE)
              UZbunzip2()                        (BZIP2_SUPPORT)
+             UZTerse()                          (TERSE_SUPPORT)
              UZlzma()                           (LZMA_SUPPORT)
              ppmd_read_byte()                   (PPMD_SUPPORT)
              UZppmd()                           (PPMD_SUPPORT)
@@ -86,6 +87,10 @@
 
 #ifdef BZIP2_SUPPORT
 static int UZbunzip2 OF((__GPRO));
+#endif
+
+#ifdef TERSE_SUPPORT
+extern int UZTerse OF((__GPRO));
 #endif
 
 #ifdef LZMA_SUPPORT
@@ -354,6 +359,9 @@ static ZCONST char Far Inflate[] = "inflate";
 #ifdef BZIP2_SUPPORT
   static ZCONST char Far BUnzip[] = "bunzip";
 #endif
+#ifdef TERSE_SUPPORT
+  static ZCONST char Far Ramble[] = "ramble";
+#endif
 #ifdef LZMA_SUPPORT
   static ZCONST char Far UnLZMA[] = "unLZMA";
 #endif
@@ -367,7 +375,7 @@ static ZCONST char Far Inflate[] = "inflate";
    static ZCONST char Far Unshrink[] = "unshrink";
 #endif
 #ifdef ZSTD_SUPPORT
-  static ZCONST char Far Unzstd[] = "unzstd";
+  static ZCONST char Far UnZstd[] = "unZstandardize";
 #endif
 
 #if !defined(DELETE_IF_FULL) || !defined(HAVE_UNLINK)
@@ -426,6 +434,10 @@ static ZCONST char Far InfoMsgPPMd[] =
 static ZCONST char Far InfoInconsistentJavaCAFE[] =
      "Inconsistent cantral-local Java CAFE.  Expect name warnings/problems.\n";
 
+#ifdef TERSE_SUPPORT
+ZCONST char Far InfoMsgTerse[] =
+  "\n     IBM Terse: version 0x%02x (%s), %s records of length %lu. ";
+#endif
 
 
 /*******************************************/
@@ -1551,6 +1563,12 @@ static int extract_dest_dir( __GX)
 # define UNKN_ZSTD( mthd) TRUE          /* Zstandard (93) unknown */
 #endif
 
+#ifdef TERSE_SUPPORT
+# define UNKN_TERSE( mthd) (mthd != IBMTERSED)
+#else
+# define UNKN_TERSE( mthd) TRUE          /* IBM Terse (18) unknown */
+#endif
+
 
 /******************************/
 /*  Function unkn_cmpr_mthd() */
@@ -1595,11 +1613,11 @@ static int unkn_cmpr_mthd( __GX)
 #endif /* def IZ_CRYPT_AES_WG */
 
   sts = ((UNKN_DEFL( mthd) || UNKN_DEFL64( mthd) || UNKN_IMPL( mthd) ||
-   UNKN_RED( mthd) || UNKN_SHR( mthd) || UNKN_TOKN( mthd)) ||
+   UNKN_RED( mthd) || UNKN_SHR( mthd) || UNKN_TOKN( mthd)) || 
    ((mthd > ENHDEFLATED) &&
    (UNKN_AES_WG( mthd) && UNKN_BZ2( mthd) && UNKN_JPEG( mthd) &&
-    UNKN_LZMA( mthd) && UNKN_PPMD( mthd) && UNKN_WAVP( mthd) &&
-    UNKN_ZSTD( mthd))));
+    UNKN_LZMA( mthd) && UNKN_TERSE( mthd) && UNKN_ZSTD( mthd) &&
+    UNKN_WAVP( mthd) UNKN_PPMD( mthd))));
 
   return sts;
 }
@@ -2887,16 +2905,56 @@ static int extract_or_test_member( __GX)
             break;
 #endif /* def BZIP2_SUPPORT */
 
+#ifdef TERSE_SUPPORT
+        case IBMTERSED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "rambl";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "rambl", 1);
+              }
+            }
+
+            if ((r = UZTerse(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(Ramble),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(Ramble)));
+                    }
+                }
+                error = r;
+            }
+            break;
+#endif /* def TERSE_SUPPORT */
+
 #ifdef LZMA_SUPPORT
         case LZMAED:
             if (!uO.tflag)
             {
 #ifdef ENABLE_USER_PROGRESS
-              G.action_msg_str = "unLZMA";
+              G.action_msg_str = "unLZMA'";
 #endif /* def ENABLE_USER_PROGRESS */
               if (QCOND2)
               {
-                action_msg( __G__ "unLZMA", 1);
+                action_msg( __G__ "unLZMA'", 1);
               }
             }
 
@@ -2932,11 +2990,11 @@ static int extract_or_test_member( __GX)
             if (!uO.tflag)
             {
 #ifdef ENABLE_USER_PROGRESS
-              G.action_msg_str = "unPPMd";
+              G.action_msg_str = "unPPMd'";
 #endif /* def ENABLE_USER_PROGRESS */
               if (QCOND2)
               {
-                action_msg( __G__ "unPPMd", 1);
+                action_msg( __G__ "unPPMd'", 1);
               }
             }
 
@@ -2972,11 +3030,11 @@ static int extract_or_test_member( __GX)
             if (!uO.tflag)
             {
 #ifdef ENABLE_USER_PROGRESS
-              G.action_msg_str = "unzstd";
+              G.action_msg_str = "unZstd'";
 #endif /* def ENABLE_USER_PROGRESS */
               if (QCOND2)
               {
-                action_msg( __G__ "unzstd", 1);
+                action_msg( __G__ "unZstd'", 1);
               }
 			}
 
@@ -2990,7 +3048,7 @@ static int extract_or_test_member( __GX)
                           LoadFarStringSmall(ErrUnzipFile), r == 3?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(Unzstd),
+                          LoadFarStringSmall2(UnZstd),
                           FnFilter1(G.filename)));
                     }
                     else
@@ -2999,7 +3057,7 @@ static int extract_or_test_member( __GX)
                           LoadFarStringSmall(ErrUnzipNoFile), r == 3?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(Unzstd)));
+                          LoadFarStringSmall2(UnZstd)));
                     error = ((r == 3) ? PK_MEM3 : PK_ERR);
                     } else {
                     error = r;

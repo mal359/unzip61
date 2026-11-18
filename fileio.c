@@ -1065,7 +1065,8 @@ int readbyte( __GX)
 
 
 
-#if defined(USE_ZLIB) || defined(BZIP2_SUPPORT) || defined(LZMA_SUPPORT) || defined(ZSTD_SUPPORT)
+#if defined(USE_ZLIB) || defined(BZIP2_SUPPORT) || defined(TERSE_SUPPORT) || \
+    defined(LZMA_SUPPORT) || defined(ZSTD_SUPPORT)
 
 /************************/
 /* Function fillinbuf() */
@@ -1114,7 +1115,7 @@ int fillinbuf( __GX)
 
 } /* end function fillinbuf() */
 
-#endif /* defined(USE_ZLIB) || defined(BZIP2_SUPPORT) || defined(LZMA_SUPPORT) || defined(ZSTD_SUPPORT) */
+#endif /* defined(USE_ZLIB) || defined(BZIP2_SUPPORT) || defined(TERSE_SUPPORT) || defined(LZMA_SUPPORT) || defined(ZSTD_SUPPORT) */
 
 
 

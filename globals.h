@@ -162,6 +162,10 @@
 #  include "bzlib.h"
 # endif /* def BZIP2_SUPPORT */
 
+# ifdef TERSE_SUPPORT
+#  include "TerseDecompresser.h"
+# endif /* def TERSE_SUPPORT */
+
 # ifdef ZSTD_SUPPORT
 #  include "zstd.h"
 # endif /* def ZSTD_SUPPORT */

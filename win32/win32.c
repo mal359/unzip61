@@ -4385,7 +4385,7 @@ void version(__G)
 #  elif defined(__HIGHC__) /* no way to get version, ref: Watt-32 */
       "Metaware High C ", "",
 #  elif defined(__ghs__)
-      (sprintf(buf, "Green Hills C %d.%d.%d", __GHS_VERSION_NUMBER__ / 100, 
+      (sprintf(buf, "Green Hills Compiler %d.%d.%d", __GHS_VERSION_NUMBER__ / 100,
        (__GHS_VERSION_NUMBER__ / 10) % 10, __GHS_VERSION_NUMBER__ % 10), buf),
 #   else /* !_MSC_VER, !__WATCOMC__, !__BORLANDC__, !__LCC__, !__GNUC__ */
       "unknown compiler (SDK?)", "",
