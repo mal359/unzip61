@@ -63,6 +63,7 @@
              UZlzma()                           (LZMA_SUPPORT)
              ppmd_read_byte()                   (PPMD_SUPPORT)
              UZppmd()                           (PPMD_SUPPORT)
+             UZzstd()                           (ZSTD_SUPPORT)
 
   ---------------------------------------------------------------------------*/
 
@@ -93,6 +94,10 @@ static int UZlzma OF((__GPRO));
 
 #ifdef PPMD_SUPPORT
 static int UZppmd OF((__GPRO));
+#endif
+
+#ifdef ZSTD_SUPPORT
+static int UZzstd OF((__GPRO));
 #endif
 
 #define GRRDUMP(buf,len) { \
@@ -159,26 +164,30 @@ static ZCONST char Far ComprMsgNum[] =
    static ZCONST char Far CmprTokenize[]   = "tokenize";
    static ZCONST char Far CmprDeflate[]    = "deflate";
    static ZCONST char Far CmprDeflat64[]   = "deflate64";
-   static ZCONST char Far CmprDCLImplode[] = "DCL_implode";
+   static ZCONST char Far CmprDCLImplode[] = "DCL Implode";
    static ZCONST char Far CmprBzip[]       = "bzip2";
    static ZCONST char Far CmprLZMA[]       = "LZMA";
-   static ZCONST char Far CmprIBMTerse[]   = "IBM_Terse";
-   static ZCONST char Far CmprIBMLZ77[]    = "IBM_LZ77";
-   static ZCONST char Far CmprJPEG[]       = "JPEG";
+   static ZCONST char Far CmprIBMCMPSC[]   = "IBM CMPSC";
+   static ZCONST char Far CmprIBMTerse[]   = "IBM Terse";
+   static ZCONST char Far CmprIBMLZ77[]    = "IBM LZ77";
+   static ZCONST char Far CmprZstd[]       = "Zstandard";
+   static ZCONST char Far CmprMP3[]        = "MP3";
+   static ZCONST char Far CmprXZ[]         = "XZ";
+   static ZCONST char Far CmprJPEG[]       = "WinZip JPEG";
    static ZCONST char Far CmprWavPack[]    = "WavPack";
-   static ZCONST char Far CmprPPMd[]       = "PPMd";
-   static ZCONST char Far CmprAES[]        = "AES_WG(encr)";
+   static ZCONST char Far CmprPPMd[]       = "PPMd version I, Rev 1";
+   static ZCONST char Far CmprAES[]        = "AES_WG (encryption)";
    static ZCONST char Far *ComprNames[NUM_METHODS] = {
      CmprNone, CmprShrink, CmprReduce, CmprReduce, CmprReduce, CmprReduce,
      CmprImplode, CmprTokenize, CmprDeflate, CmprDeflat64, CmprDCLImplode,
-     CmprBzip, CmprLZMA, CmprIBMTerse, CmprIBMLZ77, CmprJPEG, CmprWavPack,
-     CmprPPMd, CmprAES
+     CmprBzip, CmprLZMA, CmprIBMCMPSC, CmprIBMTerse, CmprIBMLZ77, CmprZstd,
+     CmprMP3, CmprXZ, CmprJPEG, CmprWavPack, CmprPPMd, CmprAES
    };
    static ZCONST unsigned ComprIDs[NUM_METHODS] = {
      STORED, SHRUNK, REDUCED1, REDUCED2, REDUCED3, REDUCED4,
      IMPLODED, TOKENIZED, DEFLATED, ENHDEFLATED, DCLIMPLODED,
-     BZIPPED, LZMAED, IBMTERSED, IBMLZ77ED, JPEGED, WAVPACKED,
-     PPMDED, AESENCRED
+     BZIPPED, LZMAED, IBMCMPSCED, IBMTERSED, IBMLZ77ED, ZSTDED,
+     MP3ED, XZED, JPEGED, WAVPACKED, PPMDED, AESENCRED
    };
 #endif /* ndef SFX */
 static ZCONST char Far FilNamMsg[] =
@@ -356,6 +365,9 @@ static ZCONST char Far Inflate[] = "inflate";
 #endif
 #ifndef LZW_CLEAN
    static ZCONST char Far Unshrink[] = "unshrink";
+#endif
+#ifdef ZSTD_SUPPORT
+  static ZCONST char Far Unzstd[] = "unzstd";
 #endif
 
 #if !defined(DELETE_IF_FULL) || !defined(HAVE_UNLINK)
@@ -1533,6 +1545,12 @@ static int extract_dest_dir( __GX)
 # define UNKN_WAVP( mthd) TRUE          /* WavPack (97) unknown */
 #endif
 
+#ifdef ZSTD_SUPPORT
+# define UNKN_ZSTD( mthd) (mthd != ZSTDED)
+#else
+# define UNKN_ZSTD( mthd) TRUE          /* Zstandard (93) unknown */
+#endif
+
 
 /******************************/
 /*  Function unkn_cmpr_mthd() */
@@ -1580,7 +1598,8 @@ static int unkn_cmpr_mthd( __GX)
    UNKN_RED( mthd) || UNKN_SHR( mthd) || UNKN_TOKN( mthd)) ||
    ((mthd > ENHDEFLATED) &&
    (UNKN_AES_WG( mthd) && UNKN_BZ2( mthd) && UNKN_JPEG( mthd) &&
-    UNKN_LZMA( mthd) && UNKN_PPMD( mthd) && UNKN_WAVP( mthd))));
+    UNKN_LZMA( mthd) && UNKN_PPMD( mthd) && UNKN_WAVP( mthd) &&
+    UNKN_ZSTD( mthd))));
 
   return sts;
 }
@@ -2947,6 +2966,47 @@ static int extract_or_test_member( __GX)
             }
             break;
 #endif /* PPMD_SUPPORT */
+
+#ifdef ZSTD_SUPPORT
+        case ZSTDED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "unzstd";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "unzstd", 1);
+              }
+			}
+
+            if ((r = UZzstd(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile), r == 3?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(Unzstd),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile), r == 3?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(Unzstd)));
+                    error = ((r == 3) ? PK_MEM3 : PK_ERR);
+                    } else {
+                    error = r;
+                    }
+            }
+            break;
+#endif /* ZSTD_SUPPORT */
 
         default:        /* Should never get here.  Bad unkn_cmpr_mthd()? */
             Info(slide, 0x401, ((char *)slide,
@@ -7234,3 +7294,110 @@ uzppmd_cleanup_exit:
 } /* UZppmd(). */
 
 #endif /* def PPMD_SUPPORT */
+
+#ifdef ZSTD_SUPPORT
+
+/**********************************/
+/*  Function UZzstd()  */
+/**********************************/
+/* decompress a zstd entry using the libzstd routines */
+
+int UZzstd(__G)
+#ifdef NO_PROTO
+    __GDEF
+#endif /* def NO_PROTO */
+{
+    int retval = 0;     /* return code: 0 = "no error" */
+    int err=1; // zstd meaning: there is unprocessed input data
+    int repeated_buf_err;
+
+    Trace((stderr, "initializing zstdlib()\n"));
+    ZSTD_DCtx* const dctx = ZSTD_createDCtx();
+
+    if (dctx == NULL)
+      return 3; // ret code: not enough memory
+
+#if defined(DLL) && !defined(NO_SLIDE_REDIR)
+        if (G.redirect_slide) {
+            wsize = G.redirect_size; redirSlide = G.redirect_buffer;
+        } else {
+            wsize = WSIZE; redirSlide = slide;
+        }
+#endif
+
+    ZSTD_inBuffer input = { (const void *)G.inptr, G.incnt, 0 };
+    ZSTD_outBuffer output = { (void *)redirSlide, wsize, 0 };
+
+#define ZSTD_STREAM_END 0
+#ifdef FUNZIP
+    while (err != ZSTD_STREAM_END) {
+#else /* !FUNZIP */
+    while (G.csize > 0) {
+        Trace((stderr, "first loop:  G.csize = %ld\n", G.csize));
+#endif /* ?FUNZIP */
+        while (output.pos < output.size) {
+            err = ZSTD_decompressStream(dctx, &output , &input);
+
+            if (ZSTD_isError(err)) {
+                Trace((stderr, "oops!  (zstd error = %d, %s\n", err, ZSTD_getErrorName(err)));
+                retval = 2; goto uzzstd_cleanup_exit;
+            }
+
+#ifdef FUNZIP
+            if (err == ZSTD_STREAM_END) /* "END-of-entry-condition" ? */
+#else /* !FUNZIP */
+            if (G.csize <= 0L)          /* "END-of-entry-condition" ? */
+#endif /* ?FUNZIP */
+                break;
+
+            if (input.pos == input.size) {
+                if (fillinbuf(__G) == 0) {
+                    /* no "END-condition" yet, but no more data */
+                    retval = 2; goto uzzstd_cleanup_exit;
+                }
+
+                input.src = (const void *)G.inptr;
+                input.size = G.incnt;
+                input.pos = 0;
+            }
+            Trace((stderr, "     avail_in = %u\n", input.size - input.pos));
+        }
+        /* flush slide[] */
+        if ((retval = FLUSH(output.pos)) != 0)
+            goto uzzstd_cleanup_exit;
+        Trace((stderr, "inside loop:  flushing %ld bytes\n",
+          (long)(output.pos)));
+        output.dst = (void *)redirSlide;
+        output.size = wsize;
+        output.pos = 0;
+    }
+
+    /* no more input, so loop until we have all output */
+    Trace((stderr, "beginning final loop:  err = %d\n", err));
+    repeated_buf_err = FALSE;
+    while (err != ZSTD_STREAM_END) {
+        err = ZSTD_decompressStream(dctx, &output , &input);
+        if (ZSTD_isError(err)) {
+            Trace((stderr, "oops!  (zstd final loop, error = %d, %s\n", err, ZSTD_getErrorName(err)));
+            retval = 2; goto uzzstd_cleanup_exit;
+        }
+        /* final flush of slide[] */
+        if ((retval = FLUSH(output.pos)) != 0)
+            goto uzzstd_cleanup_exit;
+        Trace((stderr, "final loop:  flushing %ld bytes\n",
+          (long)(output.pos)));
+        output.dst = (void *)redirSlide;
+        output.size = wsize;
+        output.pos = 0;
+    }
+
+    G.inptr += input.pos;
+    G.incnt = (G.inbuf + INBUFSIZ) - G.inptr;  /* reset for other routines */
+
+uzzstd_cleanup_exit:
+    ZSTD_freeDCtx(dctx);
+
+    return retval;
+} /* UZzstd(). */
+
+#endif /* ZSTD_SUPPORT */

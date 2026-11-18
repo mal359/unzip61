@@ -314,6 +314,28 @@ CFLAGS_INCL = /include = ([], [.VMS])
 .ENDIF                              # CFLAGS_INCL
 .ENDIF                          # LZMA
 
+# Zstandard options.  (Default: ZSTD.  To disable, define NO_ZSTD or NOZSTD.)
+
+# Translate NO_ZSTD to NOZSTD.
+.IFDEF NO_ZSTD                  # NO_ZSTD
+.IFDEF NOZSTD                       # NOZSTD
+.ELSE                               # NOZSTD
+NOZSTD = 1
+.ENDIF                              # NOZSTD
+.ENDIF                          # NO_ZSTD
+
+.IFDEF NOZSTD                   # NOZSTD
+.IFDEF ZSTD                         # ZSTD
+ZSTD_ERR = 1
+.ELSE                               # ZSTD
+.ENDIF                              # ZSTD
+.ELSE                           # NOZSTD
+.IFDEF ZSTD                         # ZSTD
+.ELSE                               # ZSTD
+ZSTD = 1
+.ENDIF                              # ZSTD
+.ENDIF                          # NOZSTD
+
 # PPMd options.  (Default: PPMD.  To disable, define NO_PPMD or NOPPMD.)
 
 # Translate NO_PPMD to NOPPMD.
@@ -412,7 +434,13 @@ NON_VAX_CMPL = 1
 	@ write sys$output ""
 	I_WILL_DIE_NOW.  /$$$$INVALID$$$$
 .ELSE                                               # LZMA_ERR
-.IFDEF PPMD_ERR                                         # PPMD_ERR
+.IFDEF ZSTD_ERR                                         # ZSTD_ERR
+	@ write sys$output -
+ "   Macro ""ZSTD"" conflicts with ""NOZSTD"" or ""NO_ZSTD""."
+	@ write sys$output ""
+	I_WILL_DIE_NOW.  /$$$$INVALID$$$$
+.ELSE                                                   # ZSTD_ERR
+IFDEF PPMD_ERR                                         # PPMD_ERR
 	@ write sys$output -
  "   Macro ""PPMD"" conflicts with ""NOPPMD"" or ""NO_PPMD""."
 	@ write sys$output ""
@@ -507,9 +535,10 @@ NON_VAX_CMPL = 1
 	    "   To enable AES_WG support, add ""/MACRO = AES_WG=1""."
 	@ if (aes_wg_kit) then -
 	   write sys$output ""
-.ENDIF                                                          # AES_WG
-.ENDIF                                                      # NOCHECK_AES_WG
-.ENDIF                                                  # PPMD_ERR
+.ENDIF                                                              # AES_WG
+.ENDIF                                                          # NOCHECK_AES_WG
+.ENDIF                                                      # PPMD_ERR
+.ENDIF                                                  # ZSTD_ERR
 .ENDIF                                              # LZMA_ERR
 .ENDIF                                          # IZ_BZIP2_ERR
 .ENDIF                                      # LARGE_VAX
@@ -526,6 +555,12 @@ NON_VAX_CMPL = 1
 .IFDEF AES_WG                   # AES_WG
 CDEFS_AES = , CRYPT_AES_WG
 .ENDIF                          # AES_WG
+
+# Zstandard options.
+
+.IFDEF ZSTD                     # ZSTD
+CDEFS_ZSTD = , ZSTD_SUPPORT
+.ENDIF                          # ZSTD
 
 # PPMd options.
 
@@ -602,7 +637,7 @@ C_LOCAL_UNZIP = , $(LOCAL_UNZIP)
 .ENDIF
 
 CDEFS = VMS $(CDEFS_AES) $(CDEFS_BZ) $(CDEFS_LARGE) \
- $(CDEFS_LZMA) $(CDEFS_PPMD) $(CDEFS_ZL) $(C_LOCAL_UNZIP)
+ $(CDEFS_LZMA) $(CDEFS_ZSTD) $(CDEFS_PPMD) $(CDEFS_ZL) $(C_LOCAL_UNZIP)
 
 CDEFS_UNX = /define = ($(CDEFS))
 
@@ -765,6 +800,23 @@ MODS_OBJS_LIB_UNZIP_LZMA = \
  LZMADEC=[.$(DEST)]LZMADEC.OBJ
 .ENDIF                          # LZMA
 
+#    Primary object library, [.ZSTD], Zstandard.
+
+.IFDEF ZSTD                     # ZSTD
+MODS_OBJS_LIB_UNZIP_ZSTD = \
+ ZSTD_COMMON=[.$(DEST)]ZSTD_COMMON.OBJ \
+ ZSTD_DECOMPRESS=[.$(DEST)]ZSTD_DECOMPRESS.OBJ \
+ ZSTD_DECOMPRESS_BLOCK=[.$(DEST)]ZSTD_DECOMPRESS_BLOCK.OBJ \
+ HUF_DECOMPRESS=[.$(DEST)]HUF_DECOMPRESS.OBJ \
+ ERROR_PRIVATE=[.$(DEST)]ERROR_PRIVATE.OBJ \
+ ENTROPY_COMMON=[.$(DEST)]ENTROPY_COMMON.OBJ \
+ FSE_DECOMPRESS=[.$(DEST)]FSE_DECOMPRESS.OBJ \
+ XXHASH=[.$(DEST)]XXHASH.OBJ \
+ ZSTD_V05=[.$(DEST)]ZSTD_V05.OBJ \
+ ZSTD_V06=[.$(DEST)]ZSTD_V06.OBJ \
+ ZSTD_V07=[.$(DEST)]ZSTD_V07.OBJ
+.ENDIF                          # ZSTD
+
 #    Primary object library, [.PPMD], PPMd.
 
 .IFDEF PPMD                     # PPMD
@@ -775,7 +827,7 @@ MODS_OBJS_LIB_UNZIP_PPMD = \
 
 MODS_OBJS_LIB_UNZIP = $(MODS_OBJS_LIB_UNZIP_N) $(MODS_OBJS_LIB_UNZIP_V) \
  $(MODS_OBJS_LIB_UNZIP_AES) $(MODS_OBJS_LIB_UNZIP_LZMA) \
- $(MODS_OBJS_LIB_UNZIP_PPMD)
+ $(MODS_OBJS_LIB_UNZIP_ZSTD) $(MODS_OBJS_LIB_UNZIP_PPMD)
 
 #    CLI object library, [].
 
@@ -839,6 +891,23 @@ MODS_OBJS_LIB_UNZIPSFX_LZMA = \
  LZMADEC=[.$(DEST)]LZMADEC.OBJ
 .ENDIF                          # LZMA
 
+#    Primary object library, [.ZSTD], Zstandard.
+
+.IFDEF ZSTD                     # ZSTD
+MODS_OBJS_LIB_UNZIPSFX_ZSTD = \
+ ZSTD_COMMON=[.$(DEST)]ZSTD_COMMON.OBJ \
+ ZSTD_DECOMPRESS=[.$(DEST)]ZSTD_DECOMPRESS.OBJ \
+ ZSTD_DECOMPRESS_BLOCK=[.$(DEST)]ZSTD_DECOMPRESS_BLOCK.OBJ \
+ HUF_DECOMPRESS=[.$(DEST)]HUF_DECOMPRESS.OBJ \
+ ERROR_PRIVATE=[.$(DEST)]ERROR_PRIVATE.OBJ \
+ ENTROPY_COMMON=[.$(DEST)]ENTROPY_COMMON.OBJ \
+ FSE_DECOMPRESS=[.$(DEST)]FSE_DECOMPRESS.OBJ \
+ XXHASH=[.$(DEST)]XXHASH.OBJ \
+ ZSTD_V05=[.$(DEST)]ZSTD_V05.OBJ \
+ ZSTD_V06=[.$(DEST)]ZSTD_V06.OBJ \
+ ZSTD_V07=[.$(DEST)]ZSTD_V07.OBJ
+.ENDIF                          # ZSTD
+
 #    Primary object library, [.PPMD], PPMd.
 
 .IFDEF PPMD                     # PPMD
@@ -852,6 +921,7 @@ MODS_OBJS_LIB_UNZIPSFX = \
  $(MODS_OBJS_LIB_UNZIPSFX_V) \
  $(MODS_OBJS_LIB_UNZIPSFX_AES) \
  $(MODS_OBJS_LIB_UNZIPSFX_LZMA) \
+ $(MODS_OBJS_LIB_UNZIPSFX_ZSTD) \
  $(MODS_OBJS_LIB_UNZIPSFX_PPMD)
 
 # SFX object library, [.VMS] (no []).
@@ -906,6 +976,7 @@ MODS_OBJS_LIB_LIBUNZIP_N = \
 
 MODS_OBJS_LIB_LIBUNZIP_A = $(MODS_OBJS_LIB_UNZIP_AES)
 MODS_OBJS_LIB_LIBUNZIP_L = $(MODS_OBJS_LIB_UNZIP_LZMA)
+MODS_OBJS_LIB_LIBUNZIP_Z = $(MODS_OBJS_LIB_UNZIP_ZSTD)
 MODS_OBJS_LIB_LIBUNZIP_P = $(MODS_OBJS_LIB_UNZIP_PPMD)
 
 MODS_OBJS_LIB_LIBUNZIP = \
@@ -914,6 +985,7 @@ MODS_OBJS_LIB_LIBUNZIP = \
  $(MODS_OBJS_LIB_LIBUNZIP_N) \
  $(MODS_OBJS_LIB_LIBUNZIP_A) \
  $(MODS_OBJS_LIB_LIBUNZIP_L) \
+ $(MODS_OBJS_LIB_LIBUNZIP_Z) \
  $(MODS_OBJS_LIB_LIBUNZIP_P)
 .ENDIF                          # LIBUNZIP
 

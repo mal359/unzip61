@@ -404,11 +404,11 @@ static ZCONST char Far ZipInfoExample[] = "*, ?, [] (e.g., \"[a-j]*.zip\")";
 /* Used in vms/cmdline.c, so not static in VMS CLI.  "/lic" v. "--lic". */
 ZCONST char Far ZipInfoUsageLine1[] = "\
 Info-ZIP ZipInfo %s (%s)%s\n\
- Copyright (c) 1990-2023 Info-ZIP.  License: unzip /license\n";
+ Copyright (c) 1990-2026 Info-ZIP.  License: unzip /license\n";
 #  else /* def VMSCLI */
 static ZCONST char Far ZipInfoUsageLine1[] = "\
 Info-ZIP ZipInfo %s (%s)%s\n\
- Copyright (c) 1990-2023 Info-ZIP.  License: unzip --license\n";
+ Copyright (c) 1990-2026 Info-ZIP.  License: unzip --license\n";
 #  endif /* def VMSCLI [else] */
 
 static ZCONST char Far ZipInfoUsageLine2[] = "\
@@ -702,19 +702,23 @@ static ZCONST char Far Use_VFAT_support[] = "USE_VFAT";
 #  endif
 #  ifdef USE_ZLIB
 static ZCONST char Far UseZlib[] =
- "USE_ZLIB             (Using ZLIB, build ver %s, run-time %s)";
+ "USE_ZLIB             (Using ZLIB, build ver. %s, run-time %s)";
 #  endif /* def USE_ZLIB */
 #  ifdef BZIP2_SUPPORT
 static ZCONST char Far BZip2_Sup[] =
- "BZIP2_SUPPORT        (PKZIP 4.6+, bzip2 lib ver %s)";
+ "BZIP2_SUPPORT        (PKZIP 4.6+, bzip2 compression, ver. %s)";
 #  endif /* def BZIP2_SUPPORT */
 #  ifdef LZMA_SUPPORT
 static ZCONST char Far LZMA_Sup[] =
- "LZMA_SUPPORT         (PKZIP 6.3+, LZMA compression, ver %s)";
+ "LZMA_SUPPORT         (PKZIP 6.3+, LZMA compression, ver. %s)";
 #  endif /* def LZMA_SUPPORT */
+#  ifdef ZSTD_SUPPORT
+static ZCONST char Far Zstd_Sup[] =
+ "ZSTD_SUPPORT         (PKZIP 6.3+, Zstandard compression, ver. %s)";
+#  endif /* def ZSTD_SUPPORT */
 #  ifdef PPMD_SUPPORT
 static ZCONST char Far PPMD_Sup[] =
- "PPMD_SUPPORT         (PKZIP 6.3+, PPMd compression, ver %s)";
+ "PPMD_SUPPORT         (PKZIP 6.3+, PPMd compression, ver. %s)";
 #  endif /* def PPMD_SUPPORT */
 #  ifdef VMS_TEXT_CONV
 static ZCONST char Far VmsTextConv[] =
@@ -784,11 +788,11 @@ static ZCONST char Far EnvGO32TMP[] = "GO32TMP";
 /* Used in vms/cmdline.c, so not static in VMS CLI.  "/lic" v. "--lic". */
 ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\
- Copyright (c) 1990-2023 Info-ZIP.  License: unzip /license\n";
+ Copyright (c) 1990-2026 Info-ZIP.  License: unzip /license\n";
 #  else /* def VMSCLI */
 static ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\
- Copyright (c) 1990-2023 Info-ZIP.  License: unzip --license\n";
+ Copyright (c) 1990-2026 Info-ZIP.  License: unzip --license\n";
 #  endif /* def VMSCLI [else] */
 
 static ZCONST char Far UnzipVersionLine[] = "\
@@ -4124,6 +4128,13 @@ void show_version_info( __GX)
          (char *)(slide+256)));
         ++numopts;
 #  endif /* def LZMA_SUPPORT */
+#  ifdef ZSTD_SUPPORT
+        sprintf((char *)(slide+256), LoadFarStringSmall(Zstd_Sup),
+         version_lzma());
+        Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
+         (char *)(slide+256)));
+        ++numopts;
+#  endif /* def ZSTD_SUPPORT */
 #  ifdef PPMD_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(PPMD_Sup),
          version_ppmd());

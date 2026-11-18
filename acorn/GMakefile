@@ -52,6 +52,9 @@
 #       NO_LZMA         Disable LZMA compression.
 #       LZMA_SFX        Enable LZMA compression in SFX.
 #
+#       NO_ZSTD         Disable Zstandard compression.
+#       ZSTD_SFX        Enable Zstandard compression in SFX.
+#
 #       NO_PPMD         Disable PPMd compression.
 #       PPMD_SFX        Enable PPMd compression in SFX.
 #
@@ -105,6 +108,13 @@ AR_BZIP2   = $(PROD)/lib$(LIB_BZIP2).a
 LIB_LZMA   = iz_lzma
 AA_LZMA    = $(PROD).lib$(LIB_LZMA)/a
 AR_LZMA    = $(PROD)/lib$(LIB_LZMA).a
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+# Object library: Zstandard compression
+LIB_ZSTD   = iz_zstd
+AA_ZSTD    = $(PROD).lib$(LIB_ZSTD)/a
+AR_ZSTD    = $(PROD)/lib$(LIB_ZSTD).a
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -178,6 +188,20 @@ endif
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+# Zstandard compression.
+
+ifeq "$(NO_ZSTD)" ""
+AR_ZSTD_ = $(AR_ZSTD)                                   # Lib dependency
+LIB_OPT_ZSTD = -l$(LIB_ZSTD) #                          # Link options
+ ifeq "$(ZSTD_SFX)" ""
+CFEAT_ZSTD = -DZSTD_SUPPORT #                           # CC opts (norm)
+ else
+CFEAT_ZSTD = -DZSTD_SUPPORT -DZSTD_SFX #                # CC opts (sfx)
+ endif
+endif
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
 # PPMd compression.
 
 ifeq "$(NO_PPMD)" ""
@@ -208,7 +232,7 @@ endif
 
 CFEAT = -DNO_USER_PROGRESS \
  $(CFEAT_AES_WG) $(CFEAT_BZIP2) \
- $(CFEAT_ICONV_MAPPING) $(CFEAT_LZMA) $(CFEAT_PPMD) \
+ $(CFEAT_ICONV_MAPPING) $(CFEAT_LZMA) $(CFEAT_ZSTD) $(CFEAT_PPMD) \
  $(CFEAT_TRAD)
 
 #-----------------------------------------------------------------------
@@ -238,7 +262,7 @@ LF2     = -s
 # Optional object library link options.
 
 LIB_OPTS = -L$(PROD) $(LIB_OPT_AES_WG) $(LIB_OPT_BZIP2) \
- $(LIB_OPT_LZMA) $(LIB_OPT_PPMD) 
+ $(LIB_OPT_LZMA) $(LIB_OPT_ZSTD) $(LIB_OPT_PPMD)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -359,6 +383,33 @@ H_LZMA   = lzma/LzFind.h    \
            lzma/SzTypes.h   \
            lzma/SzVersion.h
 
+# C header files: Zstandard compression
+H_ZSTD   = zstd/zstd.h                     \
+           zstd/zstd_errors.h              \
+           zstd/zstd_internal.h            \
+           zstd/zstd_legacy.h              \
+           zstd/zstd_deps.h                \
+           zstd/zstd_trace.h               \
+           zstd/zstd_decompress_internal.h \
+           zstd/zstd_decompress_block.h    \
+           zstd/zstd_ddict.h               \
+           zstd/zstd_v05.h                 \
+           zstd/zstd_v06.h                 \
+           zstd/zstd_v07.h                 \
+           zstd/mem.h                      \
+           zstd/error_private.h            \
+           zstd/bitstream.h                \
+           zstd/bits.h                     \
+           zstd/bmi2.h                     \
+           zstd/fse.h                      \
+           zstd/huf.h                      \
+           zstd/xxhash.h                   \
+           zstd/compiler.h                 \
+           zstd/cpu.h                      \
+           zstd/portability_macros.h       \
+           zstd/debug.h                    \
+           zstd/allocations.h              \
+
 # C header files: PPMd compression
 H_PPMD   = ppmd/Ppmd.h      \
            ppmd/Ppmd8.h     \
@@ -478,6 +529,22 @@ O_AES_WG = $(PROD)/aescrypt.o \
 # object files: LZMA compression
 O_LZMA   = $(PROD)/LzFind.o  \
            $(PROD)/LzmaDec.o
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+# object files: Zstandard compression
+O_ZSTD   = $(PROD)/zstd_common.o           \
+           $(PROD)/zstd_decompress.o       \
+           $(PROD)/zstd_decompress_block.o \
+           $(PROD)/zstd_ddict.o            \
+           $(PROD)/huf_decompress.o        \
+           $(PROD)/error_private.o         \
+           $(PROD)/entropy_common.o        \
+           $(PROD)/fse_decompress.o        \
+           $(PROD)/xxhash.o                \
+           $(PROD)/zstd_v05.o              \
+           $(PROD)/zstd_v06.o              \
+           $(PROD)/zstd_v07.o
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -816,6 +883,46 @@ $(PROD)/LzmaDec.o:  lzma/LzmaDec.c    $(H_LZMA)
 
 #-----------------------------------------------------------------------
 
+# Compile Zstandard compression C files.
+
+$(PROD)/zstd_common.o:   zstd/zstd_common.c                    $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_common.c
+
+$(PROD)/zstd_decompress.o:  zstd/zstd_decompress.c             $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_decompress.c
+
+$(PROD)/zstd_decompress_block.o:  zstd/zstd_decompress_block.c $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_decompress_block.c
+
+$(PROD)/zstd_ddict.o:  zstd/zstd_ddict.c                       $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_ddict.c
+
+$(PROD)/huf_decompress.o:  zstd/huf_decompress.c               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/huf_decompress.c
+
+$(PROD)/error_private.o:  zstd/error_private.c                 $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/error_private.c
+
+$(PROD)/entropy_common.o:  zstd/entropy_common.c               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/entropy_common.c
+
+$(PROD)/fse_decompress.o:  zstd/fse_decompress.c               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/fse_decompress.c
+
+$(PROD)/xxhash.o:  zstd/xxhash.c                               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/xxhash.c
+
+$(PROD)/zstd_v05.o:  zstd/zstd_v05.c                           $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_v05.c
+
+$(PROD)/zstd_v06.o:  zstd/zstd_v06.c                           $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_v06.c
+
+$(PROD)/zstd_v07.o:  zstd/zstd_v07.c                           $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_v07.c
+
+#-----------------------------------------------------------------------
+
 # Compile PPMd compression C files.
 
 $(PROD)/Ppmd8.o:    ppmd/Ppmd8.c      $(H_PPMD)
@@ -858,6 +965,16 @@ $(AR_LZMA): $(O_LZMA)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+# Zstandard object library.
+
+$(AR_ZSTD): $(O_ZSTD)
+	@%echo 'Building/updating Zstandard object library...'
+	%IfThere $(AA_ZSTD) Then %remove $(AA_ZSTD)
+	$(AR) $@ $(O_ZSTD)
+	-$(RANLIB) $@
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
 # PPMd object library.
 
 $(AR_PPMD): $(O_PPMD)
@@ -870,11 +987,11 @@ $(AR_PPMD): $(O_PPMD)
 
 # UnZip object library.
 
-$(AR_UNZIP): $(O_UNZIPLR) $(O_UNZIPLN) $(O_AES_WG) $(O_LZMA) $(O_PPMD)
+$(AR_UNZIP): $(O_UNZIPLR) $(O_UNZIPLN) $(O_AES_WG) $(O_LZMA) $(O_ZSTD) $(O_PPMD)
 	@%echo 'Building/updating Callable UnZip object library...'
 	%IfThere $(AA_UNZIP) Then %remove $(AA_UNZIP)
 	$(AR) $@ $(O_UNZIPLR) $(O_UNZIPLN) \
-         $(O_AES_WG) $(O_LZMA) $(O_PPMD)
+         $(O_AES_WG) $(O_LZMA) $(O_ZSTD) $(O_PPMD)
 	-$(RANLIB) $@
 
 #-----------------------------------------------------------------------
@@ -891,7 +1008,7 @@ $(PPGM_FUNZIP): $(O_FUNZIP)
 # Link UnZip.
 
 $(PPGM_UNZIP): $(O_UNZIP) $(AR_AES_WG_) $(AR_BZIP2_) \
-               $(AR_LZMA_) $(AR_PPMD_)
+               $(AR_LZMA_) $(AR_ZSTD_) $(AR_PPMD_)
 	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_OPTS) $(LF2)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -899,7 +1016,7 @@ $(PPGM_UNZIP): $(O_UNZIP) $(AR_AES_WG_) $(AR_BZIP2_) \
 # Link UnZipSFX.
 
 $(PPGM_UNZIPSFX): $(O_SFX) $(AR_AES_WG_) $(AR_BZIP2_) \
-               $(AR_LZMA_) $(AR_PPMD_)
+               $(AR_LZMA_) $(AR_ZSTD_) $(AR_PPMD_)
 	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_OPTS) $(LF2)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

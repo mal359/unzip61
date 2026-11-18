@@ -46,6 +46,10 @@ $!     - Disable LZMA compression support: "NOLZMA"
 $!       By default, the SFX programs are built without LZMA support.
 $!       Add "LZMA_SFX=1" to the LOCAL_UNZIP C macros to enable it.
 $!       (See LOCAL_UNZIP, below.)
+$!     - Disable Zstandard compression support: "NOZSTD"
+$!       By default, the SFX programs are built without Zstandard
+$!       support. Add "LZMA_SFX=1" to the LOCAL_UNZIP C macros to enable
+$!       it. (See LOCAL_UNZIP, below.)
 $!     - Disable PPMd compression support: "NOPPMD"
 $!       By default, the SFX programs are built without PPMd support.
 $!       Add "PPMD_SFX=1" to the LOCAL_UNZIP C macros to enable it.
@@ -209,6 +213,7 @@ $ MAY_USE_GNUC = 0
 $ NOAES_WG = 0
 $ NOIZ_BZIP2 = 0
 $ NOLZMA = 0
+$ NOZSTD = 0
 $ NOPPMD = 0
 $ PROD = ""
 $ SLASHV = 0
@@ -349,6 +354,19 @@ $     if ((f$extract( 0, 6, curr_arg) .eqs. "NOLZMA") .or. -
        (f$extract( 0, 7, curr_arg) .eqs. "NO_LZMA"))
 $     then
 $         NOLZMA = 1
+$         goto argloop_end
+$     endif
+$!
+$     if (curr_arg .eqs. "NOMSG")
+$     then
+$         MAKE_MSG = 0
+$         goto argloop_end
+$     endif
+$!
+$     if ((f$extract( 0, 6, curr_arg) .eqs. "NOZSTD") .or. -
+       (f$extract( 0, 7, curr_arg) .eqs. "NO_ZSTD"))
+$     then
+$         NOZSTD = 1
 $         goto argloop_end
 $     endif
 $!
@@ -573,6 +591,17 @@ $     defs = defs+ ", LZMA_SUPPORT"
 $     if (arch .eqs. "VAX")
 $     then
 $         defs = defs+ ", _SZ_NO_INT_64"
+$     endif
+$ endif
+$!
+$! Set Zstandard-related data.
+$!
+$ if (NOLZMA .le. 0)
+$ then
+$     defs = defs+ ", ZSTD_SUPPORT"
+$     if (arch .eqs. "VAX")
+$     then
+$         defs = defs+ ", __VMS"
 $     endif
 $ endif
 $!
@@ -1142,6 +1171,23 @@ $             libr /object /replace 'lib_libunzip' -
                [.'dest']CPUARCH.OBJ
 $         endif
 $!
+$         if (NOZSTD .le. 0)
+$         then
+$             libr /object /replace 'lib_libunzip' -
+               [.'dest']ZSTD_COMMON.OBJ, -
+               [.'dest']ZSTD_DECOMPRESS.OBJ, -
+               [.'dest']ZSTD_DECOMPRESS_BLOCK.OBJ, -
+               [.'dest']ZSTD_DDICT.OBJ, -
+               [.'dest']HUF_DECOMPRESS.OBJ, -
+               [.'dest']ERROR_PRIVATE.OBJ, -
+               [.'dest']ENTROPY_COMMON.OBJ, -
+               [.'dest']FSE_DECOMPRESS.OBJ, -
+               [.'dest']XXHASH.OBJ, -
+               [.'dest']ZSTD_V05.OBJ, -
+               [.'dest']ZSTD_V06.OBJ, -
+               [.'dest']ZSTD_V07.OBJ
+$         endif
+$!
 $         if (NOPPMD .le. 0)
 $         then
 $             libr /object /replace 'lib_libunzip' -
@@ -1329,6 +1375,23 @@ $         libr /object /replace 'lib_unzipsfx' -
            [.'dest']LZFIND.OBJ, -
            [.'dest']LZMADEC.OBJ, -
            [.'dest']CPUARCH.OBJ
+$     endif
+$!
+$     if (NOZSTD .le. 0)
+$     then
+$         libr /object /replace 'lib_unzipsfx' -
+           [.'dest']ZSTD_COMMON.OBJ, -
+           [.'dest']ZSTD_DECOMPRESS.OBJ, -
+           [.'dest']ZSTD_DECOMPRESS_BLOCK.OBJ, -
+           [.'dest']ZSTD_DDICT.OBJ, -
+           [.'dest']HUF_DECOMPRESS.OBJ, -
+           [.'dest']ERROR_PRIVATE.OBJ, -
+           [.'dest']ENTROPY_COMMON.OBJ, -
+           [.'dest']FSE_DECOMPRESS.OBJ, -
+           [.'dest']XXHASH.OBJ, -
+           [.'dest']ZSTD_V05.OBJ, -
+           [.'dest']ZSTD_V06.OBJ, -
+           [.'dest']ZSTD_V07.OBJ
 $     endif
 $!
 $     if (NOPPMD .le. 0)

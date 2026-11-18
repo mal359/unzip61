@@ -162,6 +162,10 @@
 #  include "bzlib.h"
 # endif /* def BZIP2_SUPPORT */
 
+# ifdef ZSTD_SUPPORT
+#  include "zstd.h"
+# endif /* def ZSTD_SUPPORT */
+
 /*************/
 /*  Globals  */
 /*************/

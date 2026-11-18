@@ -65,9 +65,14 @@
 #   more information.  To disable LZMA compression support, set the
 #   "make" macro NO_LZMA to 1.
 #
+# Zstandard compression - See the files INSTALL and zstd/README_ZSTD.txt
+#   for more information.  To disable Zstandard compression support, set
+#   the "make" macro NO_ZSTD to 1.
+#
 # PPMd compression - See the files INSTALL and ppmd/README_PPMD.txt for
 #   more information.  To disable PPMd compression support, set the
 #   "make" macro NO_PPMD to 1.
+#
 #
 # Bzip2 compression - See the files INSTALL and bzip2/README_BZIP2.txt
 #   for more information.  To disable bzip2 compression support, set the
@@ -171,6 +176,7 @@ help:
 	@echo '    "LIST=1"          Generate C compiler and linker listing.'
 	@echo '    "LOCAL_UNZIP=opts" Add C compiler options, "opts".'
 	@echo '    "NO_LZMA=1"       Disable LZMA compression.'
+	@echo '    "NO_ZSTD=1"       Disable Zstandard compression.'
 	@echo '    "NO_PPMD=1"       Disable PPMd compression.'
 	@echo '    "PROD=subdir"     Build product files in "subdir", not ".".'
 	@echo ''
@@ -301,11 +307,13 @@ PROD = .
 #    AES_WG encryption
 #    BZIP2 compression
 #    LZMA compression
+#    ZSTD compression
 #    PPMd compression
 #    ZLIB compression
 LIB_AES_WG  =
 LIB_BZ      =
 LIB_LZMA    =
+LIB_ZSTD    =
 LIB_PPMD    =
 LIB_Z       =
 
@@ -430,7 +438,34 @@ H_LZMA   = lzma/LzFind.h    \
            lzma/LzHash.h    \
            lzma/LzmaDec.h   \
            lzma/SzTypes.h   \
-           lzma/SzVersion.h 
+           lzma/SzVersion.h
+
+# C header files: Zstandard compression
+H_ZSTD   = zstd/zstd.h                     \
+           zstd/zstd_errors.h              \
+           zstd/zstd_internal.h            \
+           zstd/zstd_legacy.h              \
+           zstd/zstd_deps.h                \
+           zstd/zstd_trace.h               \
+           zstd/zstd_decompress_internal.h \
+           zstd/zstd_decompress_block.h    \
+           zstd/zstd_ddict.h               \
+           zstd/zstd_v05.h                 \
+           zstd/zstd_v06.h                 \
+           zstd/zstd_v07.h                 \
+           zstd/mem.h                      \
+           zstd/error_private.h            \
+           zstd/bitstream.h                \
+           zstd/bits.h                     \
+           zstd/bmi2.h                     \
+           zstd/fse.h                      \
+           zstd/huf.h                      \
+           zstd/xxhash.h                   \
+           zstd/compiler.h                 \
+           zstd/cpu.h                      \
+           zstd/portability_macros.h       \
+           zstd/debug.h                    \
+           zstd/allocations.h              \
 
 # C header files: PPMd compression
 H_PPMD   = ppmd/Ppmd.h      \
@@ -555,6 +590,20 @@ O_LZMA   = $(PROD)/LzFind.o     \
            $(PROD)/LzmaDec.o    \
            $(PROD)/CpuArch.o
 
+# object files: Zstandard compression
+O_ZSTD   = $(PROD)/zstd_common.o           \
+           $(PROD)/zstd_decompress.o       \
+           $(PROD)/zstd_decompress_block.o \
+           $(PROD)/zstd_ddict.o            \
+           $(PROD)/huf_decompress.o        \
+           $(PROD)/error_private.o         \
+           $(PROD)/entropy_common.o        \
+           $(PROD)/fse_decompress.o        \
+           $(PROD)/xxhash.o                \
+           $(PROD)/zstd_v05.o              \
+           $(PROD)/zstd_v06.o              \
+           $(PROD)/zstd_v07.o
+
 # object files: PPMd compression
 O_PPMD   = $(PROD)/Ppmd8.o      \
            $(PROD)/Ppmd8Dec.o   \
@@ -575,6 +624,9 @@ AR_BZ    = bzip2/libbz2.a
 
 # object library: LZMA compression
 AR_LZMA  = $(PROD)/libiz_lzma.a
+
+# object library: Zstandard compression
+AR_ZSTD  = $(PROD)/libiz_zstd.a
 
 # object library: PPMd compression
 AR_PPMD  = $(PROD)/libiz_ppmd.a
@@ -1015,6 +1067,46 @@ $(PROD)/LzmaDec.o:  lzma/CpuArch.c    $(H_LZMA)
 
 #----------------------------------------------------------------------------
 
+# C Compile rules: Zstandard compression
+
+$(PROD)/zstd_common.o:   zstd/zstd_common.c                    $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_common.c
+
+$(PROD)/zstd_decompress.o:  zstd/zstd_decompress.c             $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_decompress.c
+
+$(PROD)/zstd_decompress_block.o:  zstd/zstd_decompress_block.c $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_decompress_block.c
+
+$(PROD)/zstd_ddict.o:  zstd/zstd_ddict.c                       $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_ddict.c
+
+$(PROD)/huf_decompress.o:  zstd/huf_decompress.c               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/huf_decompress.c
+
+$(PROD)/error_private.o:  zstd/error_private.c                 $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/error_private.c
+
+$(PROD)/entropy_common.o:  zstd/entropy_common.c               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/entropy_common.c
+
+$(PROD)/fse_decompress.o:  zstd/fse_decompress.c               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/fse_decompress.c
+
+$(PROD)/xxhash.o:  zstd/xxhash.c                               $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/xxhash.c
+
+$(PROD)/zstd_v05.o:  zstd/zstd_v05.c                           $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_v05.c
+
+$(PROD)/zstd_v06.o:  zstd/zstd_v06.c                           $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_v06.c
+
+$(PROD)/zstd_v07.o:  zstd/zstd_v07.c                           $(H_ZSTD)
+	$(CC) -c $(CF) -o $@ zstd/zstd_v07.c
+
+#----------------------------------------------------------------------------
+
 # C Compile rules: PPMd compression
 
 $(PROD)/Ppmd8.o:    ppmd/Ppmd8.c      $(H_PPMD)
@@ -1070,6 +1162,14 @@ $(AR_LZMA): $(O_LZMA)
 	$(AR) $@ $(O_LZMA)
 	-$(RANLIB) $@
 
+# Object library rule: Zstandard compression
+
+$(AR_ZSTD): $(O_ZSTD)
+	@echo 'Building/updating Zstandard object library...'
+	-$(RM) $@
+	$(AR) $@ $(O_ZSTD)
+	-$(RANLIB) $@
+
 # Object library rule: PPMd compression
 
 $(AR_PPMD): $(O_PPMD)
@@ -1106,10 +1206,10 @@ $(AR_Z):
 
 # Object library rule: Callable UnZip
 
-$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_PPMD)
+$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_ZSTD) $(LIB_PPMD)
 	@echo 'Building/updating Callable UnZip object library...'
 	sh unix/mlz.sh "$(AR_UNZIP)" "$(O_UNZIPL) $(O_UNZIPN)" \
-         $(LIB_AES_WG) $(LIB_LZMA) $(LIB_PPMD)
+         $(LIB_AES_WG) $(LIB_LZMA) $(LIB_ZSTD) $(LIB_PPMD)
 	-$(RANLIB) $@
 
 #----------------------------------------------------------------------------
@@ -1119,23 +1219,23 @@ $(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_PPMD)
 # Link rule: unzip
 
 $(PPGM_UNZIP): $(O_UNZIP) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-                $(LIB_PPMD) $(LIB_Z)
+                $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: unzipsfx
 
 $(PPGM_SFX): $(O_SFX) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_PPMD) $(LIB_Z)
+              $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: funzip
 
 $(PPGM_FUZ): $(O_FUZ) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_PPMD) $(LIB_Z)
+              $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_FUZ) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: zipinfo
 
@@ -1265,6 +1365,7 @@ $(PROD)/flags: unix/configure
          "IZ_BZIP2='$(IZ_BZIP2)'" \
          "NO_IZ_BZIP2='$(NO_IZ_BZIP2)'" \
          "NO_LZMA='$(NO_LZMA)'" \
+         "NO_ZSTD='$(NO_ZSTD)'" \
          "NO_PPMD='$(NO_PPMD)'" \
          "IZ_ZLIB='$(IZ_ZLIB)'"
 

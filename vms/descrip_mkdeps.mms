@@ -127,6 +127,9 @@ MODS_LIB_UNZIP_AES = $(FILTER-OUT *], \
 MODS_LIB_UNZIP_LZMA = $(FILTER-OUT *], \
  $(PATSUBST *]*.OBJ, *] [.LZMA]*, $(MODS_OBJS_LIB_UNZIP_LZMA)))
 
+MODS_LIB_UNZIP_ZSTD = $(FILTER-OUT *], \
+ $(PATSUBST *]*.OBJ, *] [.ZSTD]*, $(MODS_OBJS_LIB_UNZIP_ZSTD)))
+
 MODS_LIB_UNZIP_PPMD = $(FILTER-OUT *], \
  $(PATSUBST *]*.OBJ, *] [.PPMD]*, $(MODS_OBJS_LIB_UNZIP_PPMD)))
 
@@ -167,6 +170,7 @@ DEPS = $(FOREACH NAME, \
  $(MODS_LIB_UNZIP_N) $(MODS_LIB_UNZIP_V) \
  $(MODS_LIB_UNZIP_AES) \
  $(MODS_LIB_UNZIP_LZMA) \
+ $(MODS_LIB_UNZIP_ZSTD) \
  $(MODS_LIB_UNZIP_PPMD) \
  $(MODS_LIB_UNZIPCLI_N) $(MODS_LIB_UNZIPCLI_V) \
  $(MODS_LIB_UNZIPSFX_N) $(MODS_LIB_UNZIPSFX_V) \
@@ -193,8 +197,8 @@ $(DEPS_FILE) : $(DEPS) $(COMS)
 #
 	@$(COLLECT_DEPS) "UnZip for VMS" "$(MMS$TARGET)" -
          "[...]*.MMSD" "[.$ (DEST)]" $(MMSDESCRIPTION_FILE) -
-         "[.AES_WG/[.LZMA]/[.PPMD]" -
-         "AES_WG/LZMA/PPMD"
+         "[.AES_WG/[.LZMA]/[.ZSTD]/[.PPMD]" -
+         "AES_WG/LZMA/ZSTD/PPMD"
 	@ write sys$output -
          "Created a new dependency file: $(MMS$TARGET)"
 .IF DELETE_MMSD
@@ -250,6 +254,8 @@ CLEAN_ALL :
          delete /log [.aes_wg]*.MMSD;*
 	if (f$search( "[.lzma]*.MMSD") .nes. "") then -
          delete /log [.lzma]*.MMSD;*
+	if (f$search( "[.zstd]*.MMSD") .nes. "") then -
+         delete /log [.zstd]*.MMSD;*
 	if (f$search( "[.ppmd]*.MMSD") .nes. "") then -
          delete /log [.ppmd]*.MMSD;*
 	if (f$search( "[.VMS]*.MMSD") .nes. "") then -

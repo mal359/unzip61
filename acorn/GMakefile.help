@@ -13,6 +13,8 @@
     LOCAL_UNZIP=opts  Add C compiler options, "opts".
     NO_LZMA=1         Disable LZMA compression.
     LZMA_SFX=1        Enable LZMA compression in UnZipSFX.
+    NO_ZSTD=1         Disable Zstandard compression.
+    ZSTD_SFX=1        Enable Zstandard compression in UnZipSFX.
     NO_PPMD=1         Disable PPMd compression.
     PPMD_SFX=1        Enable PPMd compression in UnZipSFX.
     PROD=subdir       Build product files in "subdir", not ".".

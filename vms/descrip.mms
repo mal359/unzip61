@@ -94,6 +94,13 @@
 #                   support.  Add "LZMA_SFX=1" to the LOCAL_UNZIP C
 #                   macros to enable it.  (See LOCAL_UNZIP, above.)
 #
+#    NOZSTD=1       Disable Zstandard compression support, which is
+#                   enabled by default for the normal UnZip programs.
+#                   By default, the SFX programs are built without
+#                   Zstandard support.  Add "ZSTD_SFX=1" to the
+#                   LOCAL_UNZIP C macros to enable it.
+#                   (See LOCAL_UNZIP, above.)
+#
 #    NOPPMD=1       Disable PPMd compression support, which is enabled
 #                   by default for the normal UnZip programs.  By
 #                   default, the SFX programs are built without PPMd

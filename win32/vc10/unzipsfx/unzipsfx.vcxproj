@@ -84,7 +84,7 @@
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;SFX;DIAG_SFX;ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;SFX;DIAG_SFX;ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_ZSTD_SUPPORT;x_ZSTD_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -97,7 +97,7 @@
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;SFX;DIAG_SFX;x_ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;SFX;DIAG_SFX;x_ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_ZSTD_SUPPORT;x_ZSTD_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -113,7 +113,7 @@
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;SFX;ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;SFX;ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_ZSTD_SUPPORT;x_ZSTD_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -130,7 +130,7 @@
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;SFX;x_ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;SFX;x_ASM_CRC;x_BZIP2_SUPPORT;x_BZIP2_SFX;x_CHEAP_SFX_AUTORUN;x_CRYPT_AES_WG;x_CRYPT_AES_WG_SFX;x_CRYPT_TRAD_SFX;x_LZMA_SUPPORT;x_LZMA_SFX;x_ZSTD_SUPPORT;x_ZSTD_SFX;x_PPMD_SUPPORT;x_PPMD_SFX;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -172,6 +172,31 @@
     <ClInclude Include="..\..\..\lzma\SzTypes.h" />
     <ClInclude Include="..\..\..\lzma\SzVersion.h" />
     <ClInclude Include="..\..\..\lzma\SzWindows.h" />
+    <ClInclude Include="..\..\..\zstd\zstd.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_errors.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_internal.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_legacy.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_deps.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_trace.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_decompress_internal.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_decompress_block.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_ddict.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_v05.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_v06.h" />
+    <ClInclude Include="..\..\..\zstd\zstd_v07.h" />
+    <ClInclude Include="..\..\..\zstd\mem.h" />
+    <ClInclude Include="..\..\..\zstd\error_private.h" />
+    <ClInclude Include="..\..\..\zstd\bitstream.h" />
+    <ClInclude Include="..\..\..\zstd\fse.h" />
+    <ClInclude Include="..\..\..\zstd\huf.h" />
+    <ClInclude Include="..\..\..\zstd\xxhash.h" />
+    <ClInclude Include="..\..\..\zstd\compiler.h" />
+    <ClInclude Include="..\..\..\zstd\cpu.h" />
+    <ClInclude Include="..\..\..\zstd\portability_macros.h" />
+    <ClInclude Include="..\..\..\zstd\debug.h" />
+    <ClInclude Include="..\..\..\zstd\allocations.h" />
+    <ClInclude Include="..\..\..\zstd\bits.h" />
+    <ClInclude Include="..\..\..\zstd\bmi2.h" />
     <ClInclude Include="..\..\..\ppmd\Compiler.h" />
     <ClInclude Include="..\..\..\ppmd\CpuArch.h" />
     <ClInclude Include="..\..\..\ppmd\Ppmd.h" />
@@ -213,6 +238,18 @@
     <ClCompile Include="..\..\..\wrap\if_ppmd.c" />
     <ClCompile Include="..\..\..\wrap\LzFind.c" />
     <ClCompile Include="..\..\..\wrap\LzmaDec.c" />
+    <ClCompile Include="..\..\..\wrap\zstd_common.c" />
+    <ClCompile Include="..\..\..\wrap\zstd_decompress.c" />
+    <ClCompile Include="..\..\..\wrap\zstd_decompress_block.c" />
+    <ClCompile Include="..\..\..\wrap\zstd_ddict.c" />
+    <ClCompile Include="..\..\..\wrap\huf_decompress.c" />
+    <ClCompile Include="..\..\..\wrap\error_private.c" />
+    <ClCompile Include="..\..\..\wrap\entropy_common.c" />
+    <ClCompile Include="..\..\..\wrap\fse_decompress.c" />
+    <ClCompile Include="..\..\..\wrap\xxhash.c" />
+    <ClCompile Include="..\..\..\wrap\zstd_v05.c" />
+    <ClCompile Include="..\..\..\wrap\zstd_v06.c" />
+    <ClCompile Include="..\..\..\wrap\zstd_v07.c" />
     <ClCompile Include="..\..\..\wrap\Ppmd8.c" />
     <ClCompile Include="..\..\..\wrap\Ppmd8Dec.c" />
     <ClCompile Include="..\..\..\wrap\prng.c" />

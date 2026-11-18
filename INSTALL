@@ -280,6 +280,9 @@ control the corresponding optional features:
 
       NO_LZMA=1         Disable support for the LZMA compression method.
 
+      NO_ZSTD=1         Disable support for the Zstandard compression
+                        method.
+
       NO_PPMD=1         Disable support for the PPMd compression method.
 
       PROD=subdir       Use "subdir" as the destination directory for
@@ -1206,6 +1209,16 @@ WILD_STOP_AT_DIR
    consecutive multi-char wildcards ("**").  This modified behavior is
    like the pattern matching style used by the shells of some of UnZip's
    supported target OSs (for example, Acorn RISC OS).
+
+ZSTD_SFX
+   Enable Zstandard compression support in UnZipSFX (if it's enabled in
+   UnZip).  By default, to reduce the size of the UnZipSFX executable,
+   Zstandard compression support is disabled in UnZipSFX even when it's
+   enabled in UnZip itself.
+
+ZSTD_SUPPORT
+   Enable Zstandard compression support in UnZip.  Enabled by default on
+   Unix, VMS, and Windows.
 
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 

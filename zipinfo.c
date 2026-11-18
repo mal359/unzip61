@@ -222,8 +222,12 @@ static ZCONST char Far MthdDeflat64[] = "deflated (enhanced-64k)";
 static ZCONST char Far MthdDCLImplode[] = "imploded (PK DCL)";
 static ZCONST char Far MthdBZip2[] = "bzipped";
 static ZCONST char Far MthdLZMA[] = "LZMA-ed";
+static ZCONST char Far MthdCMPSC[] = "CMPSC-compressed (IBM)";
 static ZCONST char Far MthdTerse[] = "tersed (IBM)";
 static ZCONST char Far MthdLZ77[] = "LZ77-compressed (IBM)";
+static ZCONST char Far MthdZstandard[] = "Zstandardized";
+static ZCONST char Far MthdMP3[] = "MP3-ed";
+static ZCONST char Far MthdXZ[] = "XZ-ed";
 static ZCONST char Far MthdJPEG[] = "JPEG-ed";
 static ZCONST char Far MthdWavPack[] = "WavPacked";
 static ZCONST char Far MthdPPMd[] = "PPMd-ed";
@@ -468,8 +472,8 @@ static ZCONST char Far DecimalTime[] = "%04u%02u%02u.%02u%02u%02u";
 static ZCONST char Far *method[NUM_METHODS] = {
     MthdNone, MthdShrunk, MthdRedF1, MthdRedF2, MthdRedF3, MthdRedF4,
     MthdImplode, MthdToken, MthdDeflate, MthdDeflat64, MthdDCLImplode,
-    MthdBZip2, MthdLZMA, MthdTerse, MthdLZ77, MthdJPEG, MthdWavPack,
-    MthdPPMd, MthdAES_WG
+    MthdBZip2, MthdLZMA, MthdCMPSC, MthdTerse, MthdLZ77, MthdZstandard,
+    MthdMP3, MthdXZ, MthdJPEG, MthdWavPack, MthdPPMd, MthdAES_WG
 };
 
 
@@ -2602,8 +2606,8 @@ static int zi_short( __GX)
 #endif
     static ZCONST char Far method[NUM_METHODS+1][5] = {
         "stor", "shrk", "re:1", "re:2", "re:3", "re:4", "i#:#", "tokn",
-        "def#", "d64#", "dcli", "bzp2", "lzma", "ters", "lz77", "jpeg",
-        "wavp", "ppmd", "aesw", "u###"
+        "def#", "d64#", "dcli", "bzp2", "lzma", "cmps", "ters", "lz77",
+        "zstd", "mp3#", "xz##", "jpeg", "wavp", "ppmd", "aesw", "u###"
     };
 
 

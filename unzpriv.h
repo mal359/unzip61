@@ -145,6 +145,11 @@
 #  undef LZMA_SUPPORT
 # endif
 
+/* Disable Zstandard support for SFX stub, unless explicitly requested. */
+# if (defined(SFX) && !defined(ZSTD_SFX) && defined(ZSTD_SUPPORT))
+#  undef ZSTD_SUPPORT
+# endif
+
 /* Disable PPMd support for SFX stub, unless explicitly requested. */
 # if (defined(SFX) && !defined(PPMD_SFX) && defined(PPMD_SUPPORT))
 #  undef PPMD_SUPPORT
@@ -839,15 +844,15 @@ extern void izu_md_check( void);
 /*************/
 
 /* Version-Needed-to-Extract values by feature. */
-# define UNZIP_LZMA_PPMD_VERS   63  /* 6.3 for LZMA, PPMd, ... */
-# define UNZIP_BZIP2_VERS       46  /* 4.6 for bzip2. */
-# define UNZIP_ZIP64_VERS       45  /* 4.5 for ZIP64. */
+# define UNZIP_LZMA_ZSTD_PPMD_VERS   63  /* 6.3 for LZMA, Zstd, PPMd, ... */
+# define UNZIP_BZIP2_VERS            46  /* 4.6 for bzip2. */
+# define UNZIP_ZIP64_VERS            45  /* 4.5 for ZIP64. */
 
-# if defined( LZMA_SUPPORT) || defined( PPMD_SUPPORT)
+# if defined( LZMA_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT)
 #  ifndef UNZIP_VERSION
-#   define UNZIP_VERSION UNZIP_LZMA_PPMD_VERS
+#   define UNZIP_VERSION UNZIP_LZMA_ZSTD_PPMD_VERS
 #  endif
-# endif /* defined( LZMA_SUPPORT) || defined( PPMD_SUPPORT) */
+# endif /* defined( LZMA_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT) */
 
 # ifdef BZIP2_SUPPORT
 #  ifndef UNZIP_VERSION
@@ -2134,13 +2139,17 @@ struct file_list {
 # define DCLIMPLODED      10
 # define BZIPPED          12
 # define LZMAED           14
+# define IBMCMPSCED       16
 # define IBMTERSED        18
 # define IBMLZ77ED        19
+# define ZSTDED           93
+# define MP3ED            94
+# define XZED             95
 # define JPEGED           96
 # define WAVPACKED        97
 # define PPMDED           98
 # define AESENCRED        99
-# define NUM_METHODS      19     /* Number of known method IDs. */
+# define NUM_METHODS      23     /* Number of known method IDs. */
 /* Be sure to update list.c (list_files()), extract.c, and zipinfo.c
  * appropriately, if NUM_METHODS changes.
  */
@@ -3020,6 +3029,10 @@ int    huft_build                OF((__GPRO__ ZCONST unsigned *b, unsigned n,
 # ifdef BZIP2_SUPPORT
    void   bz_internal_error      OF((int bzerrcode));           /* ubz2err.c */
 # endif /* def BZIP2_SUPPORT */
+
+# ifdef ZSTD_SUPPORT
+   void   UZzstd                 OF((__GPRO));                  /* extract.c */
+# endif /* def ZSTD_SUPPORT */
 
 /*---------------------------------------------------------------------------
     Internal API functions (only included in DLL versions):
