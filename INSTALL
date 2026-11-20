@@ -280,6 +280,10 @@ control the corresponding optional features:
 
       NO_LZMA=1         Disable support for the LZMA compression method.
 
+      LZMA_ASM=1        Enable 7-zip's AArch64-optimized LZMA decoder.
+                        This requires a GNU as-compatible assembler
+                        and an AArch64 target.
+
       NO_TERSE=1        Disable support for the IBM Terse compression
                         method.
 

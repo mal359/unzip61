@@ -65,6 +65,9 @@
 #   more information.  To disable LZMA compression support, set the
 #   "make" macro NO_LZMA to 1.
 #
+#   Set LZMA_AARCH64=1 to build 7-zip's AArch64-optimized LZMA decoder.
+#   This requires a GNU as-compatible assembler and an AArch64 target.
+#
 # IBM Terse compression - See the files INSTALL and terse/README_TERSE.txt
 #   for more information.  To enable IBM Terse compression support, set
 #   the "make" macro IBM_TERSE to 1.  This requires a C++14 compiler.
@@ -72,6 +75,7 @@
 # Zstandard compression - See the files INSTALL and zstd/README_ZSTD.txt
 #   for more information.  To disable Zstandard compression support, set
 #   the "make" macro NO_ZSTD to 1.
+#
 #   Set ZSTD_AMD64=1 to build Zstandard's AMD64-optimized Huffman decoder.
 #   This requires a GNU as-compatible assembler and an AMD64 target.
 #
@@ -184,9 +188,11 @@ help:
 	@echo '    "IBM_TERSE=1"     Enable IBM Terse compression. Requires a'
 	@echo '                       C++14 compiler.'
 	@echo '    "NO_LZMA=1"       Disable LZMA compression.'
+	@echo '    "LZMA_AARCH64=1"  Use the AArch64-optimized LZMA decoder.'
+	@echo '                       This implies NO_LZMA=0'
 	@echo '    "NO_ZSTD=1"       Disable Zstandard compression.'
 	@echo '    "ZSTD_AMD64=1"    Use the AMD64-optimized Huffman decoder'
-	@echo '                      for Zstandard.  Implies NO_ZSTD=0.'
+	@echo '                       for Zstandard.  This implies NO_ZSTD=0.'
 	@echo '    "NO_PPMD=1"       Disable PPMd compression.'
 	@echo '    "PROD=subdir"     Build product files in "subdir", not ".".'
 	@echo ''
@@ -329,11 +335,14 @@ LIB_ZSTD    =
 LIB_PPMD    =
 LIB_Z       =
 
-#Zstandard Huffman decompressor for AMD64.
+# LZMA assembly-optimized decompressor for AArch64.
+LZMA_AARCH64     =
+LZMA_AARCH64_DEF = $(LZMA_AARCH64:1=-DZ7_LZMA_DEC_OPT)
+O_LZMA_AARCH64   = $(LZMA_AARCH64:1=$(PROD)/LzmaDecOpt.o)
+
+# Zstandard assembly-optimized Huffman decompressor for AMD64.
 ZSTD_AMD64    =
-ZSTD_AMD64_T  = $(ZSTD_AMD64)x
-ZSTD_AMD64_U  = $(ZSTD_AMD64_T:1x=)
-ZSTD_AMD64_DEF = $(ZSTD_AMD64_U:x=-DZSTD_DISABLE_AMD64)
+ZSTD_AMD64_DEF = $(ZSTD_AMD64:1=-DZSTD_ASM_SUPPORTED)
 O_ZSTD_AMD64  = $(ZSTD_AMD64:1=$(PROD)/huf_decompress_amd64.o)
 
 # Binaries build list (executables and/or object library).
@@ -416,7 +425,7 @@ AF      = $(LOCAL_UNZIP)
 # - To use "gcc", specify "make" macro, "CC=gcc", instead of editing here.
 LD      = $(CC)
 LF1     =
-LF2     = -s
+LF2     = -s $(IBM_TERSE:1=-lstdc++)
 
 # Other utility programs
 AR      = ar cq
@@ -622,7 +631,8 @@ O_AES    = $(PROD)/aescrypt.o   \
 # object files: LZMA compression
 O_LZMA   = $(PROD)/LzFind.o     \
            $(PROD)/LzmaDec.o    \
-           $(PROD)/CpuArch.o
+           $(PROD)/CpuArch.o    \
+           $(O_LZMA_AARCH64)
 
 # object files: IBM Terse compression
 O_TERSE  = $(PROD)/TerseHeader.o          \
@@ -1100,16 +1110,33 @@ $(PROD)/sha1.o:     aes_wg/sha1.c     $(H_AES)
 
 #----------------------------------------------------------------------------
 
-# C Compile rules: LZMA compression
+# C and ASM Compile rules: LZMA compression
 
 $(PROD)/LzFind.o:   lzma/LzFind.c     $(H_LZMA)
 	$(CC) -c $(CF) -o $@ lzma/LzFind.c
 
 $(PROD)/LzmaDec.o:  lzma/LzmaDec.c    $(H_LZMA)
-	$(CC) -c $(CF) -o $@ lzma/LzmaDec.c
+	@DEF='$(LZMA_AARCH64_DEF)'; \
+         if [ -n "$$DEF" ] && ! $(CC) $(CF_NOOPT) -E -dM -x c /dev/null \
+            2>/dev/null | grep '__aarch64__' > /dev/null; then \
+           echo 'Note:  LZMA_AARCH64 needs AArch64; using the C decoder'; \
+           DEF=; \
+         fi; \
+    echo "$(CC) -c $(CF) $$DEF -o $@ lzma/LzmaDec.c"; \
+    $(CC) -c $(CF) $$DEF -o $@ lzma/LzmaDec.c
 
-$(PROD)/LzmaDec.o:  lzma/CpuArch.c    $(H_LZMA)
+$(PROD)/CpuArch.o:  lzma/CpuArch.c    $(H_LZMA)
 	$(CC) -c $(CF) -o $@ lzma/CpuArch.c
+
+$(PROD)/LzmaDecOpt.o:  lzma/arm64/LzmaDecOpt.S  lzma/arm64/7zAsm.S
+	@if $(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null | \
+            grep '__aarch64__' > /dev/null; then \
+           echo "$(CC) -c $(CF) -o $@ lzma/arm64/LzmaDecOpt.S"; \
+           $(CC) -c $(CF) -o $@ lzma/arm64/LzmaDecOpt.S; \
+         else \
+           echo 'Not AArch64; making an empty LzmaDecOpt object'; \
+           echo 'typedef int iz_lzma_empty;' | $(CC) -c -x c -o $@ - ; \
+         fi
 
 #----------------------------------------------------------------------------
 
@@ -1135,7 +1162,7 @@ $(PROD)/UZterse.o:              terse/UZterse.cpp   $(H_TERSE) $(H_UNZIP)
 
 #----------------------------------------------------------------------------
 
-# C Compile rules: Zstandard compression
+# C and ASM Compile rules: Zstandard compression
 
 $(PROD)/zstd_common.o:   zstd/zstd_common.c                    $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/zstd_common.c
@@ -1153,7 +1180,14 @@ $(PROD)/huf_decompress.o:  zstd/huf_decompress.c               $(H_ZSTD)
 	$(CC) -c $(CF) $(ZSTD_AMD64_DEF) -o $@ zstd/huf_decompress.c
 
 $(PROD)/huf_decompress_amd64.o:  zstd/huf_decompress_amd64.S   $(H_ZSTD)
-	$(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S
+	@if $(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null | \
+            grep '__x86_64__|__amd64__' > /dev/null; then \
+           echo "$(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S"; \
+           $(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S; \
+         else \
+           echo 'Not AMD64; making an empty huf_decompress_amd64 object'; \
+           echo 'typedef int iz_zstd_empty;' | $(CC) -c -x c -o $@ - ; \
+         fi
 
 $(PROD)/error_private.o:  zstd/error_private.c                 $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/error_private.c
@@ -1433,7 +1467,13 @@ config_flags: $(PROD)/flags
 
 $(PROD)/flags: unix/configure
 	@echo "Running:  unix/configure"
-	@NZ='$(NO_ZSTD)'; \
+	@NL='$(NO_LZMA)'; @NZ='$(NO_ZSTD)'; \
+         if [ -n "$(LZMA_AARCH64)" ]; then \
+           if [ -n "$$NL" ] && [ "$$NL" != 0 ]; then \
+             echo 'Note:  LZMA_AARCH64=1 overrides NO_LZMA (LZMA enabled)'; \
+           fi; \
+           NL=; \
+         fi; \
          if [ -n "$(ZSTD_AMD64)" ]; then \
            if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
              echo 'Note:  ZSTD_AMD64=1 overrides NO_ZSTD (Zstandard enabled)'; \
