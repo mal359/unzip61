@@ -844,16 +844,16 @@ extern void izu_md_check( void);
 /*************/
 
 /* Version-Needed-to-Extract values by feature. */
-# define UNZIP_LZMA_ZSTD_PPMD_VERS   63  /* 6.3 for LZMA, Zstd, PPMd, ... */
+# define UNZIP_WINZIP_VERS           63  /* 6.3 for LZMA, WavPack, Zstd, PPMd, ... */
 # define UNZIP_TERSE_VERS            62  /* 6.2 for IBM Terse. */
 # define UNZIP_BZIP2_VERS            46  /* 4.6 for bzip2. */
 # define UNZIP_ZIP64_VERS            45  /* 4.5 for ZIP64. */
 
-# if defined( LZMA_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT)
+# if defined( LZMA_SUPPORT) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT)
 #  ifndef UNZIP_VERSION
-#   define UNZIP_VERSION UNZIP_LZMA_ZSTD_PPMD_VERS
+#   define UNZIP_VERSION UNZIP_WINZIP_VERS
 #  endif
-# endif /* defined( LZMA_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT) */
+# endif /* defined( LZMA_SUPPORT) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT) */
 
 # ifdef TERSE_SUPPORT
 #  ifndef UNZIP_VERSION
@@ -3038,11 +3038,15 @@ int    huft_build                OF((__GPRO__ ZCONST unsigned *b, unsigned n,
 # endif /* def BZIP2_SUPPORT */
 
 # ifdef TERSE_SUPPORT
-   void   UZTerse                OF((__GPRO));                  /* extract.c */
+   int    UZTerse                OF((__GPRO));                  /* extract.c */
 # endif /* def TERSE_SUPPORT */
 
+# ifdef WAVPACK_SUPPORT
+   int    UZWavPack              OF((__GPRO));                  /* extract.c */
+# endif /* def WAVPACK_SUPPORT */
+
 # ifdef ZSTD_SUPPORT
-   void   UZzstd                 OF((__GPRO));                  /* extract.c */
+   int    UZzstd                 OF((__GPRO));                  /* extract.c */
 # endif /* def ZSTD_SUPPORT */
 
 /*---------------------------------------------------------------------------

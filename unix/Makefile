@@ -190,6 +190,13 @@ help:
 	@echo '    "NO_LZMA=1"       Disable LZMA compression.'
 	@echo '    "LZMA_AARCH64=1"  Use the AArch64-optimized LZMA decoder.'
 	@echo '                       This implies NO_LZMA=0'
+	@echo '    "IZ_WAVPACK=1"    Disable LZMA compression.'
+	@echo '    "WAVPACK_AMD64=1" Use the AMD64-optimized WavPack decoder.'
+	@echo '                       This implies IZ_WAVPACK=1'
+	@echo '    "WAVPACK_ARM=1"   Use the ARMv7-optimized WavPack decoder.'
+	@echo '                       This implies IZ_WAVPACK=1'
+	@echo '    "WAVPACK_X86=1"   Use the i386-optimized WavPack decoder.'
+	@echo '                       This implies IZ_WAVPACK=1'
 	@echo '    "NO_ZSTD=1"       Disable Zstandard compression.'
 	@echo '    "ZSTD_AMD64=1"    Use the AMD64-optimized Huffman decoder'
 	@echo '                       for Zstandard.  This implies NO_ZSTD=0.'
@@ -332,6 +339,7 @@ LIB_BZ      =
 LIB_TERSE   =
 LIB_LZMA    =
 LIB_ZSTD    =
+LIB_WAVPACK =
 LIB_PPMD    =
 LIB_Z       =
 
@@ -339,6 +347,21 @@ LIB_Z       =
 LZMA_AARCH64     =
 LZMA_AARCH64_DEF = $(LZMA_AARCH64:1=-DZ7_LZMA_DEC_OPT)
 O_LZMA_AARCH64   = $(LZMA_AARCH64:1=$(PROD)/LzmaDecOpt.o)
+
+# WavPack assembly-optimized decompressor for AMD64.
+WAVPACK_AMD64     =
+WAVPACK_AMD64_DEF = $(WAVPACK_AMD64:1=-DOPT_ASM_X64)
+O_WAVPACK_AMD64   = $(WAVPACK_AMD64:1=$(PROD)/unpack_x64.o)
+
+# WavPack assembly-optimized decompressor for ARMv7.
+WAVPACK_ARM     =
+WAVPACK_ARM_DEF = $(WAVPACK_ARM:1=-DOPT_ASM_ARM)
+O_WAVPACK_ARM   = $(WAVPACK_ARM:1=$(PROD)/unpack_armv7.o)
+
+# WavPack assembly-optimized decompressor for i386.
+WAVPACK_X86     =
+WAVPACK_X86_DEF = $(WAVPACK_X86:1=-DOPT_ASM_X86)
+O_WAVPACK_X86   = $(WAVPACK_X86:1=$(PROD)/unpack_x86.o)
 
 # Zstandard assembly-optimized Huffman decompressor for AMD64.
 ZSTD_AMD64    =
@@ -482,6 +505,12 @@ H_TERSE  = terse/Constants.h            \
            terse/NonSpackDecompresser.h \
            terse/TerseInputBuf.h        \
            terse/TerseOutputBuf.h
+
+# C header files: WavPack compression
+H_WAVPACK  = wavpack/decorr_tables.h    \
+             wavpack/wavpack.h          \
+             wavpack/wavpack_local.h    \
+             wavpack/wavpack_version.h
 
 # C header files: Zstandard compression
 H_ZSTD   = zstd/zstd.h                     \
@@ -642,6 +671,20 @@ O_TERSE  = $(PROD)/TerseHeader.o          \
            $(PROD)/NonSpackDecompresser.o \
            $(PROD)/UZterse.o
 
+# object files: WavPack compression
+O_WAVPACK  = $(PROD)/common_utils.o  \
+             $(PROD)/decorr_utils.o  \
+             $(PROD)/entropy_utils.o \
+             $(PROD)/open_legacy.o   \
+             $(PROD)/open_utils.o    \
+             $(PROD)/read_words.o    \
+             $(PROD)/unpack.o        \
+             $(PROD)/unpack_floats.o \
+             $(PROD)/unpack_utils.o  \
+             $(O_WAVPACK_ARM)        \
+             $(O_WAVPACK_AMD64)      \
+             $(O_WAVPACK_X86)
+
 # object files: Zstandard compression
 O_ZSTD   = $(PROD)/zstd_common.o           \
            $(PROD)/zstd_decompress.o       \
@@ -680,6 +723,9 @@ AR_LZMA  = $(PROD)/libiz_lzma.a
 
 # object library: IBM Terse compression
 AR_TERSE = $(PROD)/libiz_terse.a
+
+# object library: IBM Terse compression
+AR_WAVPACK = $(PROD)/libiz_wavpack.a
 
 # object library: Zstandard compression
 AR_ZSTD  = $(PROD)/libiz_zstd.a
@@ -1162,6 +1208,95 @@ $(PROD)/UZterse.o:              terse/UZterse.cpp   $(H_TERSE) $(H_UNZIP)
 
 #----------------------------------------------------------------------------
 
+# C and ASM Compile rules: WavPack compression
+
+$(PROD)/common_utils.o:   wavpack/common_utils.c   $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/common_utils.c
+
+$(PROD)/decorr_utils.o:   wavpack/decorr_utils.c   $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/decorr_utils.c
+
+$(PROD)/entropy_utils.o:   wavpack/entropy_utils.c $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/entropy_utils.c
+
+$(PROD)/open_legacy.o:   wavpack/open_legacy.c     $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/open_legacy.c
+
+$(PROD)/open_utils.o:   wavpack/open_utils.c       $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/open_utils.c
+
+$(PROD)/read_words.o:   wavpack/read_words.c       $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/read_words.c
+
+$(PROD)/unpack.o: wavpack/unpack.c                 $(H_WAVPACK)
+	@DEF=''; \
+	MACROS="$$($(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null)"; \
+	if [ -n '$(WAVPACK_ARM_DEF)' ] \
+	   && printf '%s\n' "$$MACROS" | grep -E '^#define (__arm__|_M_ARM)( |$$)' > /dev/null; then \
+	  DEF=" $(WAVPACK_ARM_DEF)"; \
+	elif [ -n '$(WAVPACK_AMD64_DEF)' ] \
+	   && printf '%s\n' "$$MACROS" | grep -E '^#define (__amd64__|__amd64|__x86_64__)( |$$)' > /dev/null \
+	   && ! printf '%s\n' "$$MACROS" | grep -E '^#define __ILP32__( |$$)' > /dev/null; then \
+	  DEF=" $(WAVPACK_AMD64_DEF)"; \
+	elif [ -n '$(WAVPACK_X86_DEF)' ] \
+	   && printf '%s\n' "$$MACROS" | grep -E '^#define (__i386__|__i386|i386|__X86__|__THW_INTEL__|__INTEL__)( |$$)' > /dev/null \
+	   && ! printf '%s\n' "$$MACROS" | grep -E '^#define (__amd64__|__amd64|__x86_64__)( |$$)' > /dev/null; then \
+	  DEF=" $(WAVPACK_X86_DEF)"; \
+	else \
+	  if [ -n '$(WAVPACK_ARM_DEF)' ]; then \
+	    echo 'Note: WAVPACK_ARM needs ARMv7 - using the C decoder.'; \
+	  fi; \
+	  if [ -n '$(WAVPACK_AMD64_DEF)' ]; then \
+	    echo 'Note: WAVPACK_AMD64 needs AMD64 - using the C decoder.'; \
+	  fi; \
+	  if [ -n '$(WAVPACK_X86_DEF)' ]; then \
+	    echo 'Note: WAVPACK_X86 needs i386 - using the C decoder.'; \
+	  fi; \
+	fi; \
+	echo "$(CC) -c $(CF)$$DEF -o $@ wavpack/unpack.c"; \
+	$(CC) -c $(CF)$$DEF -o $@ wavpack/unpack.c
+
+$(PROD)/unpack_floats.o:   wavpack/unpack_floats.c $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/unpack_floats.c
+	
+
+$$(PROD)/unpack_utils.o:   wavpack/unpack_utils.c  $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/unpack_utils.c
+
+$(PROD)/unpack_armv7.o:  wavpack/unpack_armv7.S
+	@if $(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null | \
+	    grep -E '^#define (__arm__|_M_ARM)( |$$)' > /dev/null; then \
+	  echo "$(CC) -c $(CF) -o $@ wavpack/unpack_armv7.S"; \
+	  $(CC) -c $(CF) -o $@ wavpack/unpack_armv7.S; \
+	else \
+	  echo 'Not ARMv7 - making an empty unpack_armv7 object.'; \
+	  echo 'typedef int iz_wvarmv7_empty;' | $(CC) -c $(CF_NOOPT) -x c -o $@ -; \
+	fi
+
+$(PROD)/unpack_x64.o:  wavpack/unpack_x64.S
+	@MACROS="$$($(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null)"; \
+	if printf '%s\n' "$$MACROS" | grep -E '^#define (__amd64__|__amd64|__x86_64__)( |$$)' > /dev/null \
+	   && ! printf '%s\n' "$$MACROS" | grep -E '^#define __ILP32__( |$$)' > /dev/null; then \
+	  echo "$(CC) -c $(CF) -o $@ wavpack/unpack_x64.S"; \
+	  $(CC) -c $(CF) -o $@ wavpack/unpack_x64.S; \
+	else \
+	  echo 'Not AMD64 - making an empty unpack_x64 object.'; \
+	  echo 'typedef int iz_wvamd64_empty;' | $(CC) -c $(CF_NOOPT) -x c -o $@ -; \
+	fi
+
+$(PROD)/unpack_x86.o:  wavpack/unpack_x86.S
+	@MACROS="$$($(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null)"; \
+	if printf '%s\n' "$$MACROS" | grep -E '^#define (__i386__|__i386|i386|__X86__|__THW_INTEL__|__INTEL__)( |$$)' > /dev/null \
+	   && ! printf '%s\n' "$$MACROS" | grep -E '^#define (__amd64__|__amd64|__x86_64__)( |$$)' > /dev/null; then \
+	  echo "$(CC) -c $(CF) -o $@ wavpack/unpack_x86.S"; \
+	  $(CC) -c $(CF) -o $@ wavpack/unpack_x86.S; \
+	else \
+	  echo 'Not i386 - making an empty unpack_x86 object.'; \
+	  echo 'typedef int iz_wvi386_empty;' | $(CC) -c $(CF_NOOPT) -x c -o $@ -; \
+	fi
+
+#----------------------------------------------------------------------------
+
 # C and ASM Compile rules: Zstandard compression
 
 $(PROD)/zstd_common.o:   zstd/zstd_common.c                    $(H_ZSTD)
@@ -1180,14 +1315,15 @@ $(PROD)/huf_decompress.o:  zstd/huf_decompress.c               $(H_ZSTD)
 	$(CC) -c $(CF) $(ZSTD_AMD64_DEF) -o $@ zstd/huf_decompress.c
 
 $(PROD)/huf_decompress_amd64.o:  zstd/huf_decompress_amd64.S   $(H_ZSTD)
-	@if $(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null | \
-            grep '__x86_64__|__amd64__' > /dev/null; then \
-           echo "$(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S"; \
-           $(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S; \
-         else \
-           echo 'Not AMD64; making an empty huf_decompress_amd64 object'; \
-           echo 'typedef int iz_zstd_empty;' | $(CC) -c -x c -o $@ - ; \
-         fi
+	@MACROS="$$($(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null)"; \
+	if printf '%s\n' "$$MACROS" | grep -E '^#define (__x86_64__|__amd64__|__amd64)( |$$)' > /dev/null \
+	   && ! printf '%s\n' "$$MACROS" | grep -E '^#define __ILP32__( |$$)' > /dev/null; then \
+	  echo "$(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S"; \
+	  $(CC) -c $(CF) -o $@ zstd/huf_decompress_amd64.S; \
+	else \
+	  echo 'Not AMD64; making an empty huf_decompress_amd64 object'; \
+	  echo 'typedef int iz_zstd_empty;' | $(CC) -c $(CF_NOOPT) -x c -o $@ - ; \
+	fi
 
 $(PROD)/error_private.o:  zstd/error_private.c                 $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/error_private.c
@@ -1275,6 +1411,14 @@ $(AR_TERSE): $(O_TERSE)
 	$(AR) $@ $(O_TERSE)
 	-$(RANLIB) $@
 
+# Object library rule: WavPack compression
+
+$(AR_WAVPACK): $(O_WAVPACK)
+	@echo 'Building/updating WavPack object library...'
+	-$(RM) $@
+	$(AR) $@ $(O_WAVPACK)
+	-$(RANLIB) $@
+
 # Object library rule: Zstandard compression
 
 $(AR_ZSTD): $(O_ZSTD)
@@ -1319,10 +1463,10 @@ $(AR_Z):
 
 # Object library rule: Callable UnZip
 
-$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD)
+$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
 	@echo 'Building/updating Callable UnZip object library...'
 	sh unix/mlz.sh "$(AR_UNZIP)" "$(O_UNZIPL) $(O_UNZIPN)" \
-         $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD)
+         $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
 	-$(RANLIB) $@
 
 #----------------------------------------------------------------------------
@@ -1332,23 +1476,23 @@ $(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LI
 # Link rule: unzip
 
 $(PPGM_UNZIP): $(O_UNZIP) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-                $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
+                $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: unzipsfx
 
 $(PPGM_SFX): $(O_SFX) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
+              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: funzip
 
 $(PPGM_FUZ): $(O_FUZ) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
+              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z)
 	$(LD) -o $@ $(LF1) $(O_FUZ) $(LIB_AES_WG) $(LIB_LZMA) \
-         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
+         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: zipinfo
 
@@ -1474,9 +1618,27 @@ $(PROD)/flags: unix/configure
            fi; \
            NL=; \
          fi; \
+         if [ -n "$(WAVPACK_AMD64)" ]; then \
+           if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
+             echo 'Note:  WAVPACK_AMD64=1 overrides NO_WAVPACK (WavPack enabled)'; \
+           fi; \
+           NZ=; \
+         fi; \
+         if [ -n "$(WAVPACK_ARM)" ]; then \
+           if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
+             echo 'Note:  WAVPACK_ARM=1 overrides IZ_WAVPACK (WavPack enabled)'; \
+           fi; \
+           NZ=; \
+         fi; \
+         if [ -n "$(WAVPACK_X86)" ]; then \
+           if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
+             echo 'Note:  WAVPACK_X86=1 overrides IZ_WAVPACK (WavPack enabled)'; \
+           fi; \
+           NZ=; \
+         fi; \
          if [ -n "$(ZSTD_AMD64)" ]; then \
            if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
-             echo 'Note:  ZSTD_AMD64=1 overrides NO_ZSTD (Zstandard enabled)'; \
+             echo 'Note:  ZSTD_AMD64=1 overrides IZ_WAVPACK (Zstandard enabled)'; \
            fi; \
            NZ=; \
          fi; \
@@ -1492,6 +1654,7 @@ $(PROD)/flags: unix/configure
          "NO_IZ_BZIP2='$(NO_IZ_BZIP2)'" \
          "NO_LZMA='$(NO_LZMA)'" \
          "IBM_TERSE='$(IBM_TERSE)'" \
+         "IZ_WAVPACK='$(IZ_WAVPACK)'" \
          "NO_ZSTD='$(NO_ZSTD)'" \
          "NO_PPMD='$(NO_PPMD)'" \
          "IZ_ZLIB='$(IZ_ZLIB)'"

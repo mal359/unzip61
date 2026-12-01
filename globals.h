@@ -166,6 +166,10 @@
 #  include "TerseDecompresser.h"
 # endif /* def TERSE_SUPPORT */
 
+# ifdef WAVPACK_SUPPORT
+#  include "wavpack.h"
+# endif /* def WAVPACK_SUPPORT */
+
 # ifdef ZSTD_SUPPORT
 #  include "zstd.h"
 # endif /* def ZSTD_SUPPORT */

@@ -132,6 +132,7 @@
 #    NO_LZMA     - Disable LZMA compression.
 #    IBM_TERSE   - Enable IBM Terse compression.
 #                   Requires a C++14 compiler.
+#    IZ_WAVPACK  - Enable WavPack compression.
 #    NO_ZSTD     - Disable Zstandard compression.
 #    NO_PPMD     - Disable PPMd compression.
 #    IZ_ZLIB     - Use ZLIB for deflate compression.
@@ -166,6 +167,7 @@
 #  LIB_BZ      - BZIP2 compression build dependencies
 #  LIB_LZMA    - LZMA compression build dependencies
 #  LIB_TERSE   - IBM Terse compression build dependencies
+#  LIB_WAVPACK - WavPack compression build dependencies
 #  LIB_ZSTD    - Zstandard compression build dependencies
 #  LIB_PPMD    - PPMd compression build dependencies
 #  LIB_Z       - ZLIB compression build dependencies
@@ -208,7 +210,7 @@ echo '-'
 # Evaluate only variables in this list.  Complain about others, but continue.
 valid_v1='|AFLAGS|AS|CC|CC_BZ|CFLAGS|CFLAGS_OPT|CXX|CXXFLAGS|CPP|DLLEXT'
 valid_v2='|IZ_BZIP2|IZ_ZLIB|LD|LFLAGS1|LFLAGS2|LIST|LOCAL_UNZIP'
-valid_v3='|NO_AES_WG|NO_ICONV|NO_IZ_BZIP2|NO_LZMA|IBM_TERSE|NO_ZSTD|NO_PPMD'
+valid_v3='|NO_AES_WG|NO_ICONV|NO_IZ_BZIP2|NO_LZMA|IBM_TERSE|IZ_WAVPACK|NO_ZSTD|NO_PPMD'
 valid_v4='|OSDEP_H|OSDEP_OCF|OSDEP_OCS|OSDEP_OCU|OSDEP_OS'
 valid_v5='|PGMEXT|PROD|RANLIB|'
 valid_vars="${valid_v1}${valid_v2}${valid_v3}${valid_v4}${valid_v5}"
@@ -287,6 +289,7 @@ NO_IZ_BZIP2=${NO_IZ_BZIP2:-}               # BZIP2 compression (disable)
 NO_ICONV=${NO_ICONV:-}                     # ISO/OEM (iconv) conversion
 NO_LZMA=${NO_LZMA:-}                       # LZMA compression
 IBM_TERSE=${IBM_TERSE:-}                   # IBM Terse compression
+IZ_WAVPACK=${IZ_WAVPACK:-}                 # WavPack compression
 NO_ZSTD=${NO_ZSTD:-}                       # Zstandard compression
 NO_PPMD=${NO_PPMD:-}                       # PPMd compression
 IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
@@ -297,6 +300,7 @@ LIB_AES_WG=''                              # AES (WinZip/Gladman) encryption
 LIB_BZ=''                                  # BZIP2 compression
 LIB_LZMA=''                                # LZMA compression
 LIB_TERSE=''                               # IBM Terse compression
+LIB_WAVPACK=''                             # WavPack compression
 LIB_ZSTD=''                                # Zstandard compression
 LIB_PPMD=''                                # PPMd compression
 LIB_Z=''                                   # ZLIB compression
@@ -305,6 +309,7 @@ LIB_Z=''                                   # ZLIB compression
 L_AES_WG='iz_aes_wg'
 L_LZMA='iz_lzma'
 L_TERSE='iz_terse'
+L_WAVPACK='iz_wavpack'
 L_ZSTD='iz_zstd'
 L_PPMD='iz_ppmd'
 
@@ -1532,7 +1537,56 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F''') Configure optional IBM Terse compression library.
+# F''') Configure optional WavPack compression library.
+#------------------------------------------------------------------------------
+# WavPack compression.  (User may enable: IZ_WAVPACK=1.)
+if [ -z "${IZ_WAVPACK}" ]; then
+  echo "WavPack compression enabled."
+else
+  echon "Check WavPack compression support..."
+  if [ -d "${SRCDIR}/wavpack" ]; then
+    echo ''
+    echon "  Check for WavPack header file in ppmd/ directory..."
+    if [ -f "${SRCDIR}/wavpack/wavpack.h" ]; then
+      cat > conftest.c << _EOF_
+#include "wavpack/wavpack.h"
+int main()
+{
+   typedef int zoff_t;
+#ifndef WAVPACK_SUPPORT
+   forget it
+#endif
+   return 0;
+}
+_EOF_
+      $CC_TST $CFLAGS -I${SRCDIR} -DWAVPACK_SUPPORT -c conftest.c \
+       >/dev/null 2>/dev/null
+      status=$?
+      if [ $status -eq 0 ]; then
+        LIB_WAVPACK="${PROD}/lib${L_WAVPACK}.a"
+        CFLAGS_TST="${CFLAGS_TST} -DWAVPACK_SUPPORT"
+        echo '  Yes.'
+        echo "-- Including WavPack compression support."
+        echo "-- Building ${LIB_WAVPACK}."
+      else
+        echo '  No.'
+        echo "^^ WavPack test build failed.  Check wavpack/ directory."
+        echo "^^ Unable to include WavPack compression support."
+      fi
+    else
+      echo '  No.'
+      echo "^^ WavPack source code not found in wavpack/ directory."
+      echo "^^ Unable to include WavPack compression support."
+    fi
+  else
+    echo '  No.'
+    echo "^^ Directory wavpack/ not found."
+    echo "^^ Unable to include WavPack compression support."
+  fi
+fi
+
+#------------------------------------------------------------------------------
+# F'''') Configure optional IBM Terse compression library.
 #------------------------------------------------------------------------------
 # IBM Terse compression.  (User may enable: IBM_TERSE=1.)
 if [ -z "${IBM_TERSE}" ]; then
@@ -3069,6 +3123,7 @@ echo "CC=\"${CC}\" CF=\"${CFLAGS}\"" \
      "LIB_BZ=\"${LIB_BZ}\"" \
      "LIB_LZMA=\"${LIB_LZMA}\"" \
      "LIB_TERSE=\"${LIB_TERSE}\"" \
+     "LIB_WAVPACK=\"${LIB_WAVPACK}\"" \
      "LIB_ZSTD=\"${LIB_ZSTD}\"" \
      "LIB_PPMD=\"${LIB_PPMD}\"" \
      "LIB_Z=\"${LIB_Z}\"" \

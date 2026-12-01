@@ -714,7 +714,10 @@ static ZCONST char Far Terse_Sup[] =
 #  ifdef LZMA_SUPPORT
 static ZCONST char Far LZMA_Sup[] =
  "LZMA_SUPPORT         (PKZIP 6.3+, LZMA compression, ver. %s)";
-#  endif /* def LZMA_SUPPORT */
+#  endif /* def WAVPACK_SUPPORT */
+static ZCONST char Far WavPack_Sup[] =
+ "WAVPACK_SUPPORT      (PKZIP 6.3+, WavPack compression, ver. %s)";
+#  endif /* def WAVPACK_SUPPORT */
 #  ifdef ZSTD_SUPPORT
 static ZCONST char Far Zstd_Sup[] =
  "ZSTD_SUPPORT         (PKZIP 6.3+, Zstandard compression, ver. %s)";
@@ -4132,6 +4135,13 @@ void show_version_info( __GX)
 #  ifdef LZMA_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(LZMA_Sup),
          version_lzma());
+        Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
+         (char *)(slide+256)));
+        ++numopts;
+#  endif /* def WAVPACK_SUPPORT */
+#  ifdef WAVPACK_SUPPORT
+        sprintf((char *)(slide+256), LoadFarStringSmall(WavPak_Sup),
+         WavpackGetLibraryVersionString());
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
          (char *)(slide+256)));
         ++numopts;

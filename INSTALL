@@ -280,11 +280,11 @@ control the corresponding optional features:
 
       NO_LZMA=1         Disable support for the LZMA compression method.
 
-      LZMA_ASM=1        Enable 7-zip's AArch64-optimized LZMA decoder.
+      LZMA_AARCH64=1    Enable 7-zip's AArch64-optimized LZMA decoder.
                         This requires a GNU as-compatible assembler
                         and an AArch64 target.
 
-      NO_TERSE=1        Disable support for the IBM Terse compression
+      IBM_TERSE=1       Enable support for the IBM Terse compression
                         method.
 
       NO_ZSTD=1         Disable support for the Zstandard compression
@@ -293,6 +293,21 @@ control the corresponding optional features:
       ZSTD_AMD64=1      Enable Zstandard's AMD64-optimized Huffman
 	                    decoder. This requires a GNU as-compatible
                         assembler and an AMD64 target.
+
+      IZ_WAVPACK=1      Enable support for the WavPack compression
+                        method.
+
+      WAVPACK_AMD64=1   Enable WavPack's AMD64-optimized decoder.
+                        This requires a GNU as-compatible assembler
+                        and an AMD64 target.
+
+      WAVPACK_ARM=1     Enable WavPack's ARMv7-optimized decoder.
+                        This requires a GNU as-compatible assembler
+                        and an ARMv7 target.
+
+      WAVPACK_X86=1     Enable WavPack's i386-optimized decoder.
+                        This requires a GNU as-compatible assembler
+                        and an i386 target.
 
       NO_PPMD=1         Disable support for the PPMd compression method.
 
@@ -1229,6 +1244,15 @@ WILD_STOP_AT_DIR
    consecutive multi-char wildcards ("**").  This modified behavior is
    like the pattern matching style used by the shells of some of UnZip's
    supported target OSs (for example, Acorn RISC OS).
+
+WAVPACK_SFX
+   Enable WavPack compression support in UnZipSFX (if it's enabled in
+   UnZip).  By default, to reduce the size of the UnZipSFX executable,
+   WavPack compression support is disabled in UnZipSFX even when it's
+   enabled in UnZip itself.
+
+WAVPACK_SUPPORT
+   Enable WavPack compression support in UnZip.
 
 ZSTD_SFX
    Enable Zstandard compression support in UnZipSFX (if it's enabled in

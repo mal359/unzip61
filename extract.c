@@ -62,9 +62,10 @@
              UZbunzip2()                        (BZIP2_SUPPORT)
              UZTerse()                          (TERSE_SUPPORT)
              UZlzma()                           (LZMA_SUPPORT)
+             UZzstd()                           (ZSTD_SUPPORT)
+             UZWavPack()                        (WAVPACK_SUPPORT)
              ppmd_read_byte()                   (PPMD_SUPPORT)
              UZppmd()                           (PPMD_SUPPORT)
-             UZzstd()                           (ZSTD_SUPPORT)
 
   ---------------------------------------------------------------------------*/
 
@@ -97,12 +98,16 @@ extern int UZTerse OF((__GPRO));
 static int UZlzma OF((__GPRO));
 #endif
 
-#ifdef PPMD_SUPPORT
-static int UZppmd OF((__GPRO));
-#endif
-
 #ifdef ZSTD_SUPPORT
 static int UZzstd OF((__GPRO));
+#endif
+
+#ifdef WAVPACK_SUPPORT
+static int UZWavPack OF((__GPRO));
+#endif
+
+#ifdef PPMD_SUPPORT
+static int UZppmd OF((__GPRO));
 #endif
 
 #define GRRDUMP(buf,len) { \
@@ -178,7 +183,7 @@ static ZCONST char Far ComprMsgNum[] =
    static ZCONST char Far CmprZstd[]       = "Zstandard";
    static ZCONST char Far CmprMP3[]        = "MP3";
    static ZCONST char Far CmprXZ[]         = "XZ";
-   static ZCONST char Far CmprJPEG[]       = "WinZip JPEG";
+   static ZCONST char Far CmprJPEG[]       = "JPEG";
    static ZCONST char Far CmprWavPack[]    = "WavPack";
    static ZCONST char Far CmprPPMd[]       = "PPMd version I, Rev 1";
    static ZCONST char Far CmprAES[]        = "AES_WG (encryption)";
@@ -365,6 +370,12 @@ static ZCONST char Far Inflate[] = "inflate";
 #ifdef LZMA_SUPPORT
   static ZCONST char Far UnLZMA[] = "unLZMA";
 #endif
+#ifdef ZSTD_SUPPORT
+  static ZCONST char Far UnZstd[] = "unZstandardize";
+#endif
+#ifdef WAVPACK_SUPPORT
+  static ZCONST char Far WavUnpack[] = "WavUnpack";
+#endif
 #ifdef PPMD_SUPPORT
   static ZCONST char Far UnPPMd[] = "unPPMd";
 #endif
@@ -373,9 +384,6 @@ static ZCONST char Far Inflate[] = "inflate";
 #endif
 #ifndef LZW_CLEAN
    static ZCONST char Far Unshrink[] = "unshrink";
-#endif
-#ifdef ZSTD_SUPPORT
-  static ZCONST char Far UnZstd[] = "unZstandardize";
 #endif
 
 #if !defined(DELETE_IF_FULL) || !defined(HAVE_UNLINK)
@@ -438,6 +446,10 @@ static ZCONST char Far InfoInconsistentJavaCAFE[] =
 ZCONST char Far InfoMsgTerse[] =
   "\n     IBM Terse: version 0x%02x (%s), %s records of length %lu. ";
 #endif
+
+#ifdef WAVPACK_SUPPORT
+static ZCONST char Far UnsuppWavPack[] = "unsupported WavPack format to ";
+#endif /* def WAVPACK_SUPPORT */
 
 
 /*******************************************/
@@ -1455,7 +1467,7 @@ static int extract_dest_dir( __GX)
       if ((error = checkdirw(__G__ exdirw, ROOT)) > MPN_INF_SKIP)
       {
         /* Out of memory, or non-dir file already exists. */
-        (error == MPN_NOMEM) ? PK_MEM : PK_ERR;
+        error = ((error == MPN_NOMEM) ? PK_MEM : PK_ERR);
       }
       izu_free(exdirw);
     }
@@ -1533,28 +1545,16 @@ static int extract_dest_dir( __GX)
 # define UNKN_BZ2( mthd) TRUE           /* Bzip2 (12) unknown. */
 #endif
 
-#ifdef JPEG_SUPPORT
-# define UNKN_JPEG( mthd) (mthd != JPEGED)
-#else
-# define UNKN_JPEG( mthd) TRUE          /* JPEG (96) unknown */
-#endif
-
 #ifdef LZMA_SUPPORT
 # define UNKN_LZMA( mthd) (mthd != LZMAED)
 #else
 # define UNKN_LZMA( mthd) TRUE          /* LZMA (14) unknown */
 #endif
 
-#ifdef PPMD_SUPPORT
-# define UNKN_PPMD( mthd) (mthd != PPMDED)
+#ifdef TERSE_SUPPORT
+# define UNKN_TERSE( mthd) (mthd != IBMTERSED)
 #else
-# define UNKN_PPMD( mthd) TRUE          /* PPMd (98) unknown */
-#endif
-
-#ifdef WAVP_SUPPORT
-# define UNKN_WAVP( mthd) (mthd != WAVPACKED)
-#else
-# define UNKN_WAVP( mthd) TRUE          /* WavPack (97) unknown */
+# define UNKN_TERSE( mthd) TRUE          /* IBM Terse (18) unknown */
 #endif
 
 #ifdef ZSTD_SUPPORT
@@ -1563,10 +1563,22 @@ static int extract_dest_dir( __GX)
 # define UNKN_ZSTD( mthd) TRUE          /* Zstandard (93) unknown */
 #endif
 
-#ifdef TERSE_SUPPORT
-# define UNKN_TERSE( mthd) (mthd != IBMTERSED)
+#ifdef JPEG_SUPPORT
+# define UNKN_JPEG( mthd) (mthd != JPEGED)
 #else
-# define UNKN_TERSE( mthd) TRUE          /* IBM Terse (18) unknown */
+# define UNKN_JPEG( mthd) TRUE          /* JPEG (96) unknown */
+#endif
+
+#ifdef WAVPACK_SUPPORT
+# define UNKN_WAVP( mthd) (mthd != WAVPACKED)
+#else
+# define UNKN_WAVP( mthd) TRUE          /* WavPack (97) unknown */
+#endif
+
+#ifdef PPMD_SUPPORT
+# define UNKN_PPMD( mthd) (mthd != PPMDED)
+#else
+# define UNKN_PPMD( mthd) TRUE          /* PPMd (98) unknown */
 #endif
 
 
@@ -1615,9 +1627,9 @@ static int unkn_cmpr_mthd( __GX)
   sts = ((UNKN_DEFL( mthd) || UNKN_DEFL64( mthd) || UNKN_IMPL( mthd) ||
    UNKN_RED( mthd) || UNKN_SHR( mthd) || UNKN_TOKN( mthd)) || 
    ((mthd > ENHDEFLATED) &&
-   (UNKN_AES_WG( mthd) && UNKN_BZ2( mthd) && UNKN_JPEG( mthd) &&
-    UNKN_LZMA( mthd) && UNKN_TERSE( mthd) && UNKN_ZSTD( mthd) &&
-    UNKN_WAVP( mthd) UNKN_PPMD( mthd))));
+   (UNKN_BZ2( mthd) && UNKN_LZMA( mthd) && UNKN_TERSE( mthd) &&
+    UNKN_ZSTD( mthd) &&  UNKN_JPEG( mthd) && UNKN_WAVP( mthd) && 
+    UNKN_PPMD( mthd) && UNKN_AES_WG( mthd))));
 
   return sts;
 }
@@ -1625,9 +1637,15 @@ static int unkn_cmpr_mthd( __GX)
 
 /* UNZVERS_SUPPORT macro: Version Needed to Extract. */
 
-#if defined(BZIP2_SUPPORT) && (UNZIP_VERSION < UNZIP_BZIP2_VERS)
+#if ((defined(LZMA_SUPPORT) || defined(WAVPACK_SUPPORT) || \
+    defined(ZSTD_SUPPORT) || defined(PPMD_SUPPORT)) && \
+    (UNZIP_VERSION < UNZIP_WINZIP_VERS)) || \
+    (defined(TERSE_SUPPORT) && (UNZIP_VERSION < UNZIP_TERSE_VERS)) || \
+    (defined(BZIP2_SUPPORT) && (UNZIP_VERSION < UNZIP_BZIP2_VERS))
 #  define UNZVERS_SUPPORT( mthd) \
-     (UNKN_BZ2( mthd) ? UNZIP_VERSION : UNZIP_BZIP2_VERS)
+    (UNZVERS_WINZIP( mthd) != UNZIP_VERSION ? UNZVERS_WINZIP( mthd) : \
+    (UNZVERS_TERSE( mthd) != UNZIP_VERSION ? UNZVERS_TERSE( mthd) : \
+    UNZVERS_BZ2( mthd)))
 #else
 #  define UNZVERS_SUPPORT( mthd) UNZIP_VERSION
 #endif
@@ -1642,6 +1660,10 @@ static int store_info( __GX)
 #ifdef NO_PROTO
     __GDEF
 #endif /* def NO_PROTO */
+#ifdef IZ_CRYPT_AES_WG
+    ush mthd;                   /* Real compression method (see MTHD). */
+#endif /* def IZ_CRYPT_AES_WG */
+    int unkn_mthd;
 {
 /*---------------------------------------------------------------------------
     Check central directory info for version/compatibility requirements.
@@ -1665,22 +1687,30 @@ static int store_info( __GX)
             break;
     }
 
-    /* First, complain about an unsupported compression method. */
-    if (unkn_cmpr_mthd( __G))
-    {
-#ifdef IZ_CRYPT_AES_WG
-        ush mthd;
+    /* Check the compression method.  (For AES_WG, this also fills in
+     * G.pInfo->cmpr_mthd_aes, so it must precede the MTHD setup.)
+     */
+    unkn_mthd = unkn_cmpr_mthd( __G);
 
-        if (G.crec.compression_method == AESENCRED)
-          mthd = G.pInfo->cmpr_mthd_aes;
-        else
-          mthd = G.crec.compression_method;
+    /* MTHD is the real compression method, used by the unsupported-method
+     * message and by the version-needed check, below.  (It must be set up
+     * at function scope: both uses need it.)
+     */
+#ifdef IZ_CRYPT_AES_WG
+    if (G.crec.compression_method == AESENCRED)
+      mthd = G.pInfo->cmpr_mthd_aes;
+    else
+      mthd = G.crec.compression_method;
+
 
 # define MTHD mthd
 #else /* def IZ_CRYPT_AES_WG */
 # define MTHD G.crec.compression_method
 #endif /* def IZ_CRYPT_AES_WG [else] */
 
+    /* First, complain about an unsupported compression method. */
+    if (unkn_mthd)
+    {
         if (!((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))) {
 #ifndef SFX
             unsigned cmpridx;
@@ -2905,46 +2935,6 @@ static int extract_or_test_member( __GX)
             break;
 #endif /* def BZIP2_SUPPORT */
 
-#ifdef TERSE_SUPPORT
-        case IBMTERSED:
-            if (!uO.tflag)
-            {
-#ifdef ENABLE_USER_PROGRESS
-              G.action_msg_str = "rambl";
-#endif /* def ENABLE_USER_PROGRESS */
-              if (QCOND2)
-              {
-                action_msg( __G__ "rambl", 1);
-              }
-            }
-
-            if ((r = UZTerse(__G)) != 0)
-            {
-                if (r < PK_DISK)
-                {
-                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
-                    {
-                        Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
-                          LoadFarString(NotEnoughMem) :
-                          LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(Ramble),
-                          FnFilter1(G.filename)));
-                    }
-                    else
-                    {
-                        Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
-                          LoadFarString(NotEnoughMem) :
-                          LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(Ramble)));
-                    }
-                }
-                error = r;
-            }
-            break;
-#endif /* def TERSE_SUPPORT */
-
 #ifdef LZMA_SUPPORT
         case LZMAED:
             if (!uO.tflag)
@@ -2985,6 +2975,133 @@ static int extract_or_test_member( __GX)
             break;
 #endif /* LZMA_SUPPORT */
 
+#ifdef TERSE_SUPPORT
+        case IBMTERSED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "rambl";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "rambl", 1);
+              }
+            }
+
+            if ((r = UZTerse(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(Ramble),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(Ramble)));
+                    }
+                }
+                error = r;
+            }
+            break;
+#endif /* def TERSE_SUPPORT */
+
+#ifdef ZSTD_SUPPORT
+        case ZSTDED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "unZstd'";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "unZstd'", 1);
+              }
+			}
+
+            if ((r = UZzstd(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile), r == 3?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnZstd),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile), r == 3?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnZstd)));
+                    }
+                    error = ((r == 3) ? PK_MEM3 : PK_ERR);
+                }
+                else
+                {
+                    error = r;
+                }
+            }
+            break;
+#endif /* ZSTD_SUPPORT */
+
+#ifdef WAVPACK_SUPPORT
+        case WAVPACKED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "WvUnpack";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "WvUnpack", 1);
+              }
+            }
+
+            if ((r = UZWavPack(__G)) != 0)
+            {
+                if ((r < PK_DISK) || (r == UZWV_UNSUPP))
+                {
+                    ZCONST char Far *reason =
+                      (r == PK_MEM3)     ? NotEnoughMem :
+                      (r == UZWV_UNSUPP) ? UnsuppWavPack :
+                                           InvalidComprData;
+
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile),
+                          LoadFarString(reason),
+                          LoadFarStringSmall2(WavUnpack),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile),
+                          LoadFarString(reason),
+                          LoadFarStringSmall2(WavUnpack)));
+                    }
+                }
+                error = r;
+            }
+            break;
+#endif /* def WAVPACK_SUPPORT */
+
 #ifdef PPMD_SUPPORT
         case PPMDED:
             if (!uO.tflag)
@@ -3024,47 +3141,6 @@ static int extract_or_test_member( __GX)
             }
             break;
 #endif /* PPMD_SUPPORT */
-
-#ifdef ZSTD_SUPPORT
-        case ZSTDED:
-            if (!uO.tflag)
-            {
-#ifdef ENABLE_USER_PROGRESS
-              G.action_msg_str = "unZstd'";
-#endif /* def ENABLE_USER_PROGRESS */
-              if (QCOND2)
-              {
-                action_msg( __G__ "unZstd'", 1);
-              }
-			}
-
-            if ((r = UZzstd(__G)) != 0)
-            {
-                if (r < PK_DISK)
-                {
-                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
-                    {
-                        Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipFile), r == 3?
-                          LoadFarString(NotEnoughMem) :
-                          LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnZstd),
-                          FnFilter1(G.filename)));
-                    }
-                    else
-                    {
-                        Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipNoFile), r == 3?
-                          LoadFarString(NotEnoughMem) :
-                          LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnZstd)));
-                    error = ((r == 3) ? PK_MEM3 : PK_ERR);
-                    } else {
-                    error = r;
-                    }
-            }
-            break;
-#endif /* ZSTD_SUPPORT */
 
         default:        /* Should never get here.  Bad unkn_cmpr_mthd()? */
             Info(slide, 0x401, ((char *)slide,
@@ -4758,7 +4834,7 @@ int extract_or_test_stream( __GX)
   error_in_archive = extract_test_trailer( __G__ (ulg)members_processed,
    num_bad_pwd, num_skipped, error_in_archive);
 
-  return error;
+  return error_in_archive;
 } /* extract_or_test_stream(). */
 
 #endif /* def ARCHIVE_STDIN */
@@ -7358,9 +7434,9 @@ uzppmd_cleanup_exit:
 /**********************************/
 /*  Function UZzstd()  */
 /**********************************/
-/* decompress a zstd entry using the libzstd routines */
+/* Decompress a Zstandard-compressed entry using the zstd routines. */
 
-int UZzstd(__G)
+int UZzstd( __GX)
 #ifdef NO_PROTO
     __GDEF
 #endif /* def NO_PROTO */
@@ -7397,7 +7473,7 @@ int UZzstd(__G)
             err = ZSTD_decompressStream(dctx, &output , &input);
 
             if (ZSTD_isError(err)) {
-                Trace((stderr, "oops!  (zstd error = %d, %s\n", err, ZSTD_getErrorName(err)));
+                Trace((stderr, "oops!  (Zstandard error = %d, %s\n", err, ZSTD_getErrorName(err)));
                 retval = 2; goto uzzstd_cleanup_exit;
             }
 
@@ -7436,7 +7512,7 @@ int UZzstd(__G)
     while (err != ZSTD_STREAM_END) {
         err = ZSTD_decompressStream(dctx, &output , &input);
         if (ZSTD_isError(err)) {
-            Trace((stderr, "oops!  (zstd final loop, error = %d, %s\n", err, ZSTD_getErrorName(err)));
+            Trace((stderr, "oops! (Zstandard final loop, error = %d, %s\n", err, ZSTD_getErrorName(err)));
             retval = 2; goto uzzstd_cleanup_exit;
         }
         /* final flush of slide[] */
@@ -7452,10 +7528,897 @@ int UZzstd(__G)
     G.inptr += input.pos;
     G.incnt = (G.inbuf + INBUFSIZ) - G.inptr;  /* reset for other routines */
 
-uzzstd_cleanup_exit:
+    uzzstd_cleanup_exit:
     ZSTD_freeDCtx(dctx);
 
     return retval;
 } /* UZzstd(). */
 
 #endif /* ZSTD_SUPPORT */
+
+#ifdef WAVPACK_SUPPORT
+
+/***************************/
+/*  Function UZWavPack()   */
+/***************************/
+
+/* Map typed-unsupported features to the caller's unsupported status code.
+ * Override UZWV_UNSUPP before this section if extract_or_test_member()
+ * uses a tree-specific constant (for example, PK_UNSUPP).
+ */
+# ifndef UZWV_UNSUPP
+#  define UZWV_UNSUPP IZ_UNSUP
+# endif
+
+/* Number of samples (all channels) handled per libwavpack call. */
+# define UZWV_BUFSAMP 8192
+
+/* WavPack 4.x header flag bits and version bounds. */
+# define UZWV_MIN_VERS        0x0402U
+# define UZWV_MAX_VERS        0x0407U
+# define UZWV_MAX_CHANNELS    16
+
+# define UZWV_FLAG_BYTES_MASK 0x00000003UL
+# define UZWV_FLAG_HYBRID     0x00000008UL
+# define UZWV_FLAG_FLOAT      0x00000080UL
+# define UZWV_FLAG_INITIAL    0x00000800UL
+# define UZWV_FLAG_FINAL      0x00001000UL
+# define UZWV_FLAG_FALSE_ST   0x40000000UL
+# define UZWV_FLAG_DSD        0x80000000UL
+
+/* WavPack metadata IDs (lower 6 bits of sub-block header byte). */
+# define UZWV_ID_MASK         0x3fU
+# define UZWV_ID_ODD_SIZE     0x40U
+# define UZWV_ID_LARGE        0x80U
+
+# define UZWV_ID_DUMMY        0x00U
+# define UZWV_ID_DECORR_TERMS 0x02U
+# define UZWV_ID_DECORR_WGTS  0x03U
+# define UZWV_ID_DECORR_SMPS  0x04U
+# define UZWV_ID_ENTROPY_VARS 0x05U
+# define UZWV_ID_HYBRID_PROF  0x06U
+# define UZWV_ID_SHAPING_WGTS 0x07U
+# define UZWV_ID_FLOAT_INFO   0x08U
+# define UZWV_ID_INT32_INFO   0x09U
+# define UZWV_ID_WV_BITSTR    0x0aU
+# define UZWV_ID_WVC_BITSTR   0x0bU
+# define UZWV_ID_WVX_BITSTR   0x0cU
+# define UZWV_ID_CHAN_INFO    0x0dU
+# define UZWV_ID_DSD_BLOCK    0x0eU
+
+# define UZWV_ID_RIFF_HEADER  0x21U
+# define UZWV_ID_RIFF_TRAILER 0x22U
+# define UZWV_ID_ALT_HEADER   0x23U
+# define UZWV_ID_ALT_TRAILER  0x24U
+# define UZWV_ID_CONFIG_BLOCK 0x25U
+# define UZWV_ID_MD5_CHECKSUM 0x26U
+# define UZWV_ID_SAMPLE_RATE  0x27U
+
+/* Streaming WavPack block/sub-block parser states. */
+# define UZWV_ST_HDR          0
+# define UZWV_ST_SUB_ID       1
+# define UZWV_ST_SUB_SZ       2
+# define UZWV_ST_SUB_DATA     3
+
+static uint16_t uzwv_le16( ZCONST uch *p)
+{
+    return (uint16_t)((uint16_t)p[ 0] | ((uint16_t)p[ 1] << 8));
+}
+
+static uint32_t uzwv_le32( ZCONST uch *p)
+{
+    return ((uint32_t)p[ 0]) |
+           ((uint32_t)p[ 1] << 8) |
+           ((uint32_t)p[ 2] << 16) |
+           ((uint32_t)p[ 3] << 24);
+}
+
+/* Reader callback and streaming WavPack 4.x profile-validator context. */
+typedef struct {
+# ifdef REENTRANT
+    Uz_Globs *pG;
+# endif
+    uint32_t pos;               /* Bytes consumed so far (for get_pos). */
+    zusz_t rem;                 /* Remaining compressed bytes in entry. */
+    int pushed_back;            /* Single-byte pushback buffer. */
+    int has_pushed_back;
+
+    /* Streaming block-framing & metadata validator state. */
+    int scan_status;            /* 0 (OK), UZWV_UNSUPP, or PK_ERR. */
+    int st;                     /* UZWV_ST_* */
+    uch hdr[ 32];
+    unsigned hdr_pos;
+    uint32_t block_rem;         /* Remaining payload bytes in current block. */
+    unsigned sub_id;
+    int sub_odd;
+    int sub_large;
+    uch sub_sz[ 3];
+    unsigned sub_sz_pos;
+    uint32_t sub_rem;           /* Remaining padded bytes in current sub-block. */
+
+    /* Stream-wide block header consistency tracking. */
+    int have_first_block;
+    uint32_t decl_total_samples;
+    uint32_t exp_block_index;
+    uint32_t seg_block_index;
+    uint32_t seg_block_samples;
+    int in_audio_seg;
+    int saw_riff_header;
+    int saw_riff_trailer;
+    int hdr_locked;
+    ulg riff_hdr_bytes;
+} uzwv_in_t;
+
+static int uzwv_check_subblock( uzwv_in_t *in, unsigned id, uint32_t actual_len)
+{
+    switch (id)
+    {
+        case UZWV_ID_DUMMY:
+        case UZWV_ID_DECORR_TERMS:
+        case UZWV_ID_DECORR_WGTS:
+        case UZWV_ID_DECORR_SMPS:
+        case UZWV_ID_ENTROPY_VARS:
+        case UZWV_ID_FLOAT_INFO:
+        case UZWV_ID_INT32_INFO:
+        case UZWV_ID_WV_BITSTR:
+        case UZWV_ID_WVX_BITSTR:
+        case UZWV_ID_CONFIG_BLOCK:
+        case UZWV_ID_MD5_CHECKSUM:
+        case UZWV_ID_SAMPLE_RATE:
+            return 0;
+
+        case UZWV_ID_RIFF_HEADER:
+            if (in->hdr_locked || in->saw_riff_trailer ||
+             (in->seg_block_index > 0) ||
+             ((ulg)actual_len > (ulg)0xFFFFFFFFUL - in->riff_hdr_bytes))
+                return PK_ERR;
+             in->saw_riff_header = 1;
+            in->riff_hdr_bytes += (ulg)actual_len;
+            return 0;
+
+        case UZWV_ID_RIFF_TRAILER:
+            in->saw_riff_trailer = 1;
+            return 0;
+
+        case UZWV_ID_CHAN_INFO:
+            /* Admit 1..5-byte 4.x form and 6-byte 4.60+ stream-count form. */
+            if (actual_len == 0)
+                return PK_ERR;
+            if (actual_len > 6)
+                return UZWV_UNSUPP;
+            return 0;
+
+        case UZWV_ID_HYBRID_PROF:
+        case UZWV_ID_SHAPING_WGTS:
+        case UZWV_ID_WVC_BITSTR:
+        case UZWV_ID_DSD_BLOCK:
+        case UZWV_ID_ALT_HEADER:
+        case UZWV_ID_ALT_TRAILER:
+            return UZWV_UNSUPP;
+
+        default:
+            /* Any WavPack 5 / newer channel-layout / unknown metadata ID. */
+            return UZWV_UNSUPP;
+    }
+}
+
+static int uzwv_validate_block_hdr( uzwv_in_t *in)
+{
+    uint32_t ck_size;
+    uint16_t version;
+    uint32_t total_samples;
+    uint32_t block_index;
+    uint32_t block_samples;
+    uint32_t flags;
+
+    /* Exact block framing: every block must begin immediately with "wvpk". */
+    if (memcmp( in->hdr, "wvpk", 4) != 0)
+        return PK_ERR;
+
+    ck_size = uzwv_le32( in->hdr + 4);
+    if (ck_size < 24UL)
+        return PK_ERR;
+
+    version = uzwv_le16( in->hdr + 8);
+    if ((version < UZWV_MIN_VERS) || (version > UZWV_MAX_VERS))
+        return UZWV_UNSUPP;
+
+    /* WavPack 5 uses header bytes 10..11 as 40-bit high bytes; require 0. */
+    if ((in->hdr[ 10] != 0) || (in->hdr[ 11] != 0))
+        return UZWV_UNSUPP;
+
+    total_samples = uzwv_le32( in->hdr + 12);
+    block_index = uzwv_le32( in->hdr + 16);
+    block_samples = uzwv_le32( in->hdr + 20);
+    flags = uzwv_le32( in->hdr + 24);
+
+    if (total_samples == 0xFFFFFFFFUL)
+        return UZWV_UNSUPP;
+
+    /* Reject hybrid, mono-optimization/false-stereo, and DSD blocks. */
+    if (flags & (UZWV_FLAG_HYBRID | UZWV_FLAG_FALSE_ST | UZWV_FLAG_DSD))
+        return UZWV_UNSUPP;
+
+    /* 32-bit float samples must use 4 bytes per sample (BYTES_STORED == 3). */
+    if ((flags & UZWV_FLAG_FLOAT) &&
+     ((flags & UZWV_FLAG_BYTES_MASK) != 3UL))
+        return UZWV_UNSUPP;
+
+    if (!in->have_first_block)
+    {
+        in->have_first_block = 1;
+        in->decl_total_samples = total_samples;
+        in->exp_block_index = 0;
+    }
+    else if (total_samples != in->decl_total_samples)
+    {
+        return PK_ERR;
+    }
+
+    if (block_samples > 0)
+    {
+        if (flags & UZWV_FLAG_INITIAL)
+        {
+            if (in->in_audio_seg || (block_index != in->exp_block_index))
+                return PK_ERR;
+            in->seg_block_index = block_index;
+            in->seg_block_samples = block_samples;
+            in->in_audio_seg = 1;
+        }
+        else
+        {
+            if (!in->in_audio_seg ||
+             (block_index != in->seg_block_index) ||
+             (block_samples != in->seg_block_samples))
+                return PK_ERR;
+        }
+
+        if (flags & UZWV_FLAG_FINAL)
+        {
+            if (block_samples > in->decl_total_samples - in->exp_block_index)
+                return PK_ERR;
+            in->exp_block_index += block_samples;
+            in->in_audio_seg = 0;
+        }
+    }
+    else if (in->in_audio_seg)
+    {
+        return PK_ERR;
+    }
+
+    in->block_rem = ck_size - 24UL;
+    return 0;
+}
+
+static int uzwv_scan_bytes( uzwv_in_t *in, ZCONST uch *buf, int32_t len)
+{
+    int32_t i = 0;
+
+    while ((i < len) && (in->scan_status == 0))
+    {
+        if (in->st == UZWV_ST_HDR)
+        {
+            unsigned need = 32U - in->hdr_pos;
+            int32_t take = len - i;
+            if ((uint32_t)take > (uint32_t)need)
+                take = (int32_t)need;
+            memcpy( in->hdr + in->hdr_pos, buf + i, (size_t)take);
+            in->hdr_pos += (unsigned)take;
+            i += take;
+            if (in->hdr_pos == 32U)
+            {
+                in->scan_status = uzwv_validate_block_hdr( in);
+                if (in->scan_status != 0)
+                    break;
+                if (in->block_rem == 0)
+                {
+                    in->hdr_pos = 0;
+                    in->st = UZWV_ST_HDR;
+                }
+                else
+                {
+                    in->st = UZWV_ST_SUB_ID;
+                }
+            }
+        }
+        else if (in->st == UZWV_ST_SUB_ID)
+        {
+            uch m = buf[ i++];
+            unsigned sz_need;
+
+            in->block_rem--;
+            in->sub_id = (unsigned)(m & UZWV_ID_MASK);
+            in->sub_odd = (m & UZWV_ID_ODD_SIZE) != 0;
+            in->sub_large = (m & UZWV_ID_LARGE) != 0;
+            sz_need = in->sub_large ? 3U : 1U;
+            if (in->block_rem < (uint32_t)sz_need)
+            {
+                in->scan_status = PK_ERR;
+                break;
+            }
+            in->sub_sz_pos = 0;
+            in->st = UZWV_ST_SUB_SZ;
+        }
+        else if (in->st == UZWV_ST_SUB_SZ)
+        {
+            unsigned sz_need = in->sub_large ? 3U : 1U;
+
+            in->sub_sz[ in->sub_sz_pos++] = buf[ i++];
+            in->block_rem--;
+            if (in->sub_sz_pos == sz_need)
+            {
+                uint32_t words;
+                uint32_t padded;
+                uint32_t actual;
+
+                if (in->sub_large)
+                    words = ((uint32_t)in->sub_sz[ 0]) |
+                            ((uint32_t)in->sub_sz[ 1] << 8) |
+                            ((uint32_t)in->sub_sz[ 2] << 16);
+                else
+                    words = (uint32_t)in->sub_sz[ 0];
+
+                if (in->sub_odd && (words == 0))
+                {
+                    in->scan_status = PK_ERR;
+                    break;
+                }
+                padded = words * 2UL;
+                if (padded > in->block_rem)
+                {
+                    in->scan_status = PK_ERR;
+                    break;
+                }
+                actual = padded - (in->sub_odd ? 1UL : 0UL);
+                in->scan_status = uzwv_check_subblock( in, in->sub_id, actual);
+                if (in->scan_status != 0)
+                    break;
+
+                if (padded == 0)
+                {
+                    if (in->block_rem == 0)
+                    {
+                        in->hdr_pos = 0;
+                        in->st = UZWV_ST_HDR;
+                    }
+                    else
+                    {
+                        in->st = UZWV_ST_SUB_ID;
+                    }
+                }
+                else
+                {
+                    in->sub_rem = padded;
+                    in->st = UZWV_ST_SUB_DATA;
+                }
+            }
+        }
+        else /* UZWV_ST_SUB_DATA */
+        {
+            int32_t skip = len - i;
+            if ((uint32_t)skip > in->sub_rem)
+                skip = (int32_t)in->sub_rem;
+            in->sub_rem -= (uint32_t)skip;
+            in->block_rem -= (uint32_t)skip;
+            i += skip;
+            if (in->sub_rem == 0)
+            {
+                if (in->block_rem == 0)
+                {
+                    in->hdr_pos = 0;
+                    in->st = UZWV_ST_HDR;
+                }
+                else
+                {
+                    in->st = UZWV_ST_SUB_ID;
+                }
+            }
+        }
+    }
+    return in->scan_status;
+}
+
+static int32_t uzwv_read_bytes( void *id, void *data, int32_t bcount)
+{
+    uzwv_in_t *in = (uzwv_in_t *)id;
+# ifdef REENTRANT
+    Uz_Globs *pG = in->pG;
+# endif
+    uch *dst = (uch *)data;
+    int32_t n = 0;
+
+    if ((bcount <= 0) || (in->scan_status != 0))
+        return 0;
+
+    if (in->has_pushed_back)
+    {
+        dst[ n++] = (uch)in->pushed_back;
+        in->has_pushed_back = 0;
+        in->pos++;
+    }
+
+    while ((n < bcount) && (in->rem > 0))
+    {
+        int32_t avail;
+
+        if (G.incnt <= 0)
+        {
+            /* Never read beyond this entry's compressed data. */
+            if ((G.csize <= 0) || (fillinbuf( __G) <= 0))
+                break;
+        }
+        avail = G.incnt;
+        if ((zusz_t)avail > in->rem)
+            avail = (int32_t)in->rem;
+        if (avail > bcount - n)
+            avail = bcount - n;
+        if (uzwv_scan_bytes( in, G.inptr, avail) != 0)
+            return 0;
+        memcpy( dst + n, G.inptr, (size_t)avail);
+        G.inptr += avail;
+        G.incnt -= avail;
+        in->rem -= (zusz_t)avail;
+        in->pos += (uint32_t)avail;
+        n += avail;
+    }
+    return n;
+}
+
+static uint32_t uzwv_get_pos( void *id)
+{
+    return ((uzwv_in_t *)id)->pos;
+}
+
+static int uzwv_set_pos_abs( void *id, uint32_t pos)
+{
+    (void)id; (void)pos;
+    return -1;                  /* Not seekable. */
+}
+
+static int uzwv_set_pos_rel( void *id, int32_t delta, int mode)
+{
+    (void)id; (void)delta; (void)mode;
+    return -1;                  /* Not seekable. */
+}
+
+static int uzwv_push_back_byte( void *id, int c)
+{
+    uzwv_in_t *in = (uzwv_in_t *)id;
+
+    if ((c == EOF) || in->has_pushed_back)
+        return EOF;
+    in->pushed_back = c;
+    in->has_pushed_back = 1;
+    if (in->pos > 0)
+        in->pos--;
+    return c;
+}
+
+static uint32_t uzwv_get_length( void *id)
+{
+    (void)id;
+    return 0;                   /* Unknown. */
+}
+
+static int uzwv_can_seek( void *id)
+{
+    (void)id;
+    return 0;
+}
+
+/* Validate that the wrapper header is a standard RIFF/WAVE header whose
+ * fmt and data chunks match the WavPack stream parameters.
+ */
+static int uzwv_check_riff_hdr( ZCONST uch *wdata, ulg hdr_len, int num_chan,
+ int bps, int is_float, uint32_t total_frames, uint32_t *riff_size_out)
+{
+    static ZCONST uch guid_pcm[ 16] = {
+        0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
+        0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71
+    };
+    static ZCONST uch guid_flt[ 16] = {
+        0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
+        0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71
+    };
+    ulg off;
+    int seen_fmt = 0;
+    uint32_t frame_bytes;
+    uint32_t exp_data_size;
+
+    if ((wdata == NULL) || (hdr_len < 12UL))
+        return UZWV_UNSUPP;
+
+    /* Reject RF64 and any non-RIFF/WAVE container as unsupported. */
+    if ((memcmp( wdata, "RIFF", 4) != 0) ||
+     (memcmp( wdata + 8, "WAVE", 4) != 0))
+        return UZWV_UNSUPP;
+
+    *riff_size_out = uzwv_le32( wdata + 4);
+
+    frame_bytes = (uint32_t)num_chan * (uint32_t)bps;
+    if ((frame_bytes == 0) || (total_frames > 0xFFFFFFFFUL / frame_bytes))
+        return PK_ERR;
+    exp_data_size = total_frames * frame_bytes;
+
+    off = 12UL;
+    while (hdr_len - off >= 8UL)
+    {
+        ZCONST uch *ck = wdata + off;
+        uint32_t ck_sz = uzwv_le32( ck + 4);
+        ulg step;
+
+        off += 8UL;
+        if (memcmp( ck, "data", 4) == 0)
+        {
+            if (!seen_fmt || (off != hdr_len) || (ck_sz != exp_data_size))
+                return PK_ERR;
+            return 0;
+        }
+        if ((ulg)ck_sz > hdr_len - off)
+            return PK_ERR;
+
+        if (memcmp( ck, "fmt ", 4) == 0)
+        {
+            ZCONST uch *fmt = wdata + off;
+            uint16_t fmt_tag;
+            uint16_t fmt_chan;
+            uint16_t fmt_align;
+            uint16_t fmt_bits;
+
+            if (ck_sz < 16UL)
+                return PK_ERR;
+            fmt_tag = uzwv_le16( fmt);
+            fmt_chan = uzwv_le16( fmt + 2);
+            fmt_align = uzwv_le16( fmt + 12);
+            fmt_bits = uzwv_le16( fmt + 14);
+
+            if ((fmt_chan != (uint16_t)num_chan) ||
+             (fmt_bits != (uint16_t)(bps * 8)) ||
+             (fmt_align != (uint16_t)frame_bytes))
+                return PK_ERR;
+
+            if (fmt_tag == 1U)                  /* WAVE_FORMAT_PCM */
+            {
+                if (is_float)
+                    return PK_ERR;
+            }
+            else if (fmt_tag == 3U)             /* WAVE_FORMAT_IEEE_FLOAT */
+            {
+                if (!is_float || (bps != 4))
+                    return PK_ERR;
+            }
+            else if (fmt_tag == 0xFFFEU)        /* WAVE_FORMAT_EXTENSIBLE */
+            {
+                ZCONST uch *want_guid = is_float ? guid_flt : guid_pcm;
+                if (ck_sz < 40UL)
+                    return PK_ERR;
+                if (is_float && (bps != 4))
+                    return PK_ERR;
+                if (memcmp( fmt + 24, want_guid, 16) != 0)
+                    return UZWV_UNSUPP;
+            }
+            else
+            {
+                return UZWV_UNSUPP;
+            }
+            seen_fmt = 1;
+        }
+
+        step = (ulg)ck_sz;
+        if ((step & 1UL) && (step < hdr_len - off))
+            step++;
+        off += step;
+    }
+
+    return PK_ERR;
+}
+
+/* Append bytes to the output window (slide[]), flushing it when full,
+ * without exceeding the entry's declared uncompressed size (G.lrec.ucsize).
+ */
+static int uzwv_out( __GPRO__ ZCONST uch *src, ulg len, ulg *fillp,
+ zusz_t *outp)
+{
+    int sts;
+    ulg n;
+
+    if (((len > 0) && (src == NULL)) ||
+     (*outp > G.lrec.ucsize) ||
+     ((zusz_t)len > G.lrec.ucsize - *outp))
+        return PK_ERR;
+
+    while (len > 0)
+    {
+        n = (ulg)wsize - *fillp;
+        if (n > len)
+            n = len;
+        memcpy( redirSlide + *fillp, src, (size_t)n);
+        *fillp += n;
+        *outp += (zusz_t)n;
+        src += n;
+        len -= n;
+        if (*fillp >= (ulg)wsize)
+        {
+            if ((sts = FLUSH( *fillp)) != 0)
+                return sts;
+            if (G.disk_full)
+                return PK_DISK;
+            *fillp = 0;
+        }
+    }
+    return 0;
+}
+
+/* Convert decoded samples (one int32_t each) to little-endian PCM. */
+static void uzwv_pack( ZCONST int32_t *s, ulg count, int bps, uch *o)
+{
+    ulg i;
+    uint32_t u;
+
+    switch (bps)
+    {
+        case 1:                 /* WAV 8-bit PCM is unsigned. */
+            for (i = 0; i < count; i++)
+                *o++ = (uch)((uint32_t)s[ i] + 128U);
+            break;
+        case 2:
+            for (i = 0; i < count; i++)
+            {
+                u = (uint32_t)s[ i];
+                *o++ = (uch)u;
+                *o++ = (uch)(u >> 8);
+            }
+            break;
+        case 3:
+            for (i = 0; i < count; i++)
+            {
+                u = (uint32_t)s[ i];
+                *o++ = (uch)u;
+                *o++ = (uch)(u >> 8);
+                *o++ = (uch)(u >> 16);
+            }
+            break;
+        default:                /* 4: int32 or IEEE float bit patterns. */
+            for (i = 0; i < count; i++)
+            {
+                u = (uint32_t)s[ i];
+                *o++ = (uch)u;
+                *o++ = (uch)(u >> 8);
+                *o++ = (uch)(u >> 16);
+                *o++ = (uch)(u >> 24);
+            }
+            break;
+    }
+}
+
+int UZWavPack( __GX)
+#ifdef NO_PROTO
+    __GDEF
+#endif /* def NO_PROTO */
+{
+    int retval = PK_OK;
+    uzwv_in_t in;
+    WavpackStreamReader reader;
+    WavpackContext *wpc = NULL;
+    char wv_error[ 96];
+    int mode;
+    int version;
+    int num_chan;
+    int bps;
+    int is_float;
+    ulg frames;
+    ulg fill = 0;
+    zusz_t total_out = 0;
+    uint32_t total;
+    uint32_t done = 0;
+    uint32_t got;
+    uint32_t riff_size = 0;
+    ulg hdr_len;
+    ulg wrap_len;
+    ZCONST uch *wdata;
+    int32_t *sbuf = NULL;
+    uch *obuf = NULL;
+
+    /* Data sanity check. (Avoid infinite loop.) */
+    if ((G.incnt <= 0) && (G.csize <= 0))
+    {
+        Trace(( stderr, "UZWavPack(): Data sanity failure.\n"));
+        return PK_WARN;
+    }
+
+# if defined(DLL) && !defined(NO_SLIDE_REDIR)
+    if (G.redirect_slide)
+        wsize = G.redirect_size, redirSlide = G.redirect_buffer;
+    else
+        wsize = WSIZE, redirSlide = slide;
+# endif
+
+    memset( &reader, 0, sizeof( reader));
+    reader.read_bytes = uzwv_read_bytes;
+    reader.get_pos = uzwv_get_pos;
+    reader.set_pos_abs = uzwv_set_pos_abs;
+    reader.set_pos_rel = uzwv_set_pos_rel;
+    reader.push_back_byte = uzwv_push_back_byte;
+    reader.get_length = uzwv_get_length;
+    reader.can_seek = uzwv_can_seek;
+
+    memset( &in, 0, sizeof( in));
+# ifdef REENTRANT
+    in.pG = pG;
+# endif
+    in.rem = (zusz_t)(G.incnt > 0 ? G.incnt : 0) +
+             (zusz_t)(G.csize > 0 ? G.csize : 0);
+
+    /* OPEN_WRAPPER retrieves RIFF header/trailer; rolling CRCs remain active. */
+    wv_error[ 0] = '\0';
+    wpc = WavpackOpenFileInputEx( &reader, &in, NULL, wv_error,
+     OPEN_WRAPPER, 0);
+    if (wpc == NULL)
+    {
+        Trace(( stderr, "WavpackOpenFileInputEx(): %s\n", wv_error));
+        return (in.scan_status != 0) ? in.scan_status : PK_ERR;
+    }
+    if (in.scan_status != 0)
+    {
+        retval = in.scan_status;
+        goto uzwavpack_cleanup_exit;
+    }
+
+    version = WavpackGetVersion( wpc);
+    mode = WavpackGetMode( wpc);
+    num_chan = WavpackGetNumChannels( wpc);
+    bps = WavpackGetBytesPerSample( wpc);
+    total = WavpackGetNumSamples( wpc);
+    is_float = (mode & MODE_FLOAT) != 0;
+
+    if ((version < (int)UZWV_MIN_VERS) || (version > (int)UZWV_MAX_VERS) ||
+     ((mode & MODE_HYBRID) != 0) || ((mode & MODE_LOSSLESS) == 0) ||
+     (num_chan > UZWV_MAX_CHANNELS) ||
+     (total == 0xFFFFFFFFUL) ||
+     (is_float && (bps != 4)))
+    {
+        retval = UZWV_UNSUPP;
+        goto uzwavpack_cleanup_exit;
+    }
+
+    if ((num_chan <= 0) || (bps < 1) || (bps > 4) ||
+     (total != in.decl_total_samples) ||
+     ((size_t)num_chan > (size_t)-1 / sizeof( int32_t)) ||
+     ((ulg)num_chan > (ulg)-1 / (ulg)bps))
+    {
+        retval = PK_ERR;
+        goto uzwavpack_cleanup_exit;
+    }
+
+    /* Require a valid RIFF/WAVE wrapper header (reject headerless/RF64/etc.). */
+    in.hdr_locked = 1;
+    wrap_len = (ulg)WavpackGetWrapperBytes( wpc);
+    hdr_len = in.riff_hdr_bytes;
+    if (!in.saw_riff_header || (hdr_len == 0))
+    {
+        retval = UZWV_UNSUPP;
+        goto uzwavpack_cleanup_exit;
+    }
+    if (wrap_len < hdr_len)
+    {
+        retval = PK_ERR;
+        goto uzwavpack_cleanup_exit;
+    }
+    wdata = WavpackGetWrapperData( wpc);
+    if ((retval = uzwv_check_riff_hdr( wdata, hdr_len, num_chan, bps,
+     is_float, total, &riff_size)) != 0)
+        goto uzwavpack_cleanup_exit;
+
+    frames = UZWV_BUFSAMP / (ulg)num_chan;
+    if (frames < 1)
+        frames = 1;
+    sbuf = (int32_t *)malloc( (size_t)frames * (size_t)num_chan * sizeof( int32_t));
+    obuf = (uch *)malloc( (size_t)frames * (size_t)num_chan * (size_t)bps);
+    if ((sbuf == NULL) || (obuf == NULL))
+    {
+        retval = PK_MEM3;
+        goto uzwavpack_cleanup_exit;
+    }
+
+    /* Emit the RIFF/WAVE header. */
+    if ((retval = uzwv_out( __G__ wdata, hdr_len, &fill, &total_out)) != 0)
+        goto uzwavpack_cleanup_exit;
+
+    /* Decode and emit PCM/IEEE-float samples across all blocks. */
+    while ((got = WavpackUnpackSamples( wpc, sbuf, (uint32_t)frames)) > 0)
+    {
+        ulg nsamp;
+
+        if (in.scan_status != 0)
+        {
+            retval = in.scan_status;
+            goto uzwavpack_cleanup_exit;
+        }
+        if ((WavpackGetNumErrors( wpc) > 0) ||
+         (got > (uint32_t)frames) ||
+         (got > total - done))
+        {
+            retval = PK_ERR;
+            goto uzwavpack_cleanup_exit;
+        }
+        nsamp = (ulg)got * (ulg)num_chan;
+
+        uzwv_pack( sbuf, nsamp, bps, obuf);
+        if ((retval = uzwv_out( __G__ obuf, nsamp * (ulg)bps, &fill,
+         &total_out)) != 0)
+            goto uzwavpack_cleanup_exit;
+        done += got;
+    }
+    Trace(( stderr, "UZWavPack(): %lu of %lu frames.\n",
+     (unsigned long)done, (unsigned long)total));
+
+    /* Fail on any mid/late-stream profile violation (e.g., trailing block). */
+    if (in.scan_status != 0)
+    {
+        retval = in.scan_status;
+        goto uzwavpack_cleanup_exit;
+    }
+
+    /* Require exact sample count, clean rolling CRCs, and exact block
+     * consumption through the final compressed byte of the ZIP entry.
+     */
+    if ((done != total) ||
+     (WavpackGetNumErrors( wpc) > 0) ||
+     (in.rem != 0) ||
+     in.has_pushed_back ||
+     !in.have_first_block ||
+     in.in_audio_seg ||
+     (in.st != UZWV_ST_HDR) ||
+     (in.hdr_pos != 0) ||
+     (in.exp_block_index != total))
+    {
+        retval = PK_ERR;
+        goto uzwavpack_cleanup_exit;
+    }
+
+    /* Emit trailing RIFF chunks (if any). */
+    wrap_len = (ulg)WavpackGetWrapperBytes( wpc);
+    if (wrap_len < hdr_len)
+    {
+        retval = PK_ERR;
+        goto uzwavpack_cleanup_exit;
+    }
+    if (wrap_len > hdr_len)
+    {
+        wdata = WavpackGetWrapperData( wpc);
+        if (wdata == NULL)
+        {
+            retval = PK_ERR;
+            goto uzwavpack_cleanup_exit;
+        }
+        if ((retval = uzwv_out( __G__ wdata + hdr_len,
+         wrap_len - hdr_len, &fill, &total_out)) != 0)
+            goto uzwavpack_cleanup_exit;
+    }
+
+    /* Final flush of slide[]. */
+    if (fill > 0)
+    {
+        retval = FLUSH( fill);
+        if ((retval == 0) && G.disk_full)
+            retval = PK_DISK;
+    }
+
+    /* Verify both reconstructed RIFF size (riff_size + 8) and ZIP ucsize. */
+    if ((retval == PK_OK) &&
+     ((total_out != (zusz_t)riff_size + 8) || (total_out != G.lrec.ucsize)))
+        retval = PK_ERR;
+
+uzwavpack_cleanup_exit:
+
+    if (sbuf != NULL)
+        free( sbuf);
+    if (obuf != NULL)
+        free( obuf);
+    if (wpc != NULL)
+        WavpackCloseFile( wpc);
+
+    return retval;
+} /* UZWavPack(). */
+
+#endif /* def WAVPACK_SUPPORT */
