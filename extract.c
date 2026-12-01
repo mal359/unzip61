@@ -453,6 +453,8 @@ static ZCONST char Far InfoInconsistentJavaCAFE[] =
 #ifdef TERSE_SUPPORT
 ZCONST char Far InfoMsgTerse[] =
   "\n     IBM Terse: version 0x%02x (%s), %s records of length %lu. ";
+ZCONST char Far InfoMsgTerseNative[] =
+  "\n     IBM Terse: version 0x%02x (native). ";
 #endif
 
 #ifdef WAVPACK_SUPPORT

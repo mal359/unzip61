@@ -11,14 +11,17 @@
 
 #include "TerseDecompresser.h"
 
+#ifdef TERSE_SUPPORT
+
 extern "C" {
 extern ZCONST char Far InfoMsgTerse[];
+extern ZCONST char Far InfoMsgTerseNative[];
 }
 
-extern "C" int UZTerse(__G)
+extern "C" int UZTerse(__GPRO)
 {
     uch *buf_ptr;
-    int  buf_size;
+    std::size_t buf_size;
 
 #if defined(DLL) && !defined(NO_SLIDE_REDIR)
     if (G.redirect_slide) {
@@ -29,10 +32,10 @@ extern "C" int UZTerse(__G)
         redirSlide = slide;
     }
     buf_ptr  = redirSlide;
-    buf_size = G._wsize;
+    buf_size = static_cast<std::size_t>(G._wsize);
 #else
     buf_ptr  = slide;
-    buf_size = WSIZE;
+    buf_size = static_cast<std::size_t>(WSIZE);
 #endif
 
     DecompresserOptions opts;
@@ -40,12 +43,10 @@ extern "C" int UZTerse(__G)
 
 #ifdef REENTRANT
     TerseInputBuf  inbuf(pG);
-    TerseOutputBuf outbuf(pG, reinterpret_cast<char *>(buf_ptr),
-                          static_cast<std::size_t>(buf_size));
+    TerseOutputBuf outbuf(pG, reinterpret_cast<char *>(buf_ptr), buf_size);
 #else
     TerseInputBuf  inbuf;
-    TerseOutputBuf outbuf(reinterpret_cast<char *>(buf_ptr),
-                          static_cast<std::size_t>(buf_size));
+    TerseOutputBuf outbuf(reinterpret_cast<char *>(buf_ptr), buf_size);
 #endif
     std::istream in(&inbuf);
     std::ostream out(&outbuf);
@@ -55,20 +56,41 @@ extern "C" int UZTerse(__G)
 
         if (uO.tflag && uO.vflag) {
             const TerseHeader &h = dec->header();
-            Info(slide, 0, ((char *)slide, LoadFarString(InfoMsgTerse),
-             (unsigned)h.versionFlag,
-             (h.versionFlag == 0x01) ? "native"
-                                     : (h.spackFlag ? "SPACK" : "PACK"),
-             h.variableFlag ? "variable" : "fixed",
-             (unsigned long)h.recordLength));
+            unsigned ver = static_cast<unsigned>(
+                static_cast<unsigned char>(h.versionFlag));
+
+            if (ver == 0x01) {
+                Info(slide, 0, ((char *)slide, LoadFarString(InfoMsgTerseNative),
+                 ver));
+            } else {
+                Info(slide, 0, ((char *)slide, LoadFarString(InfoMsgTerse),
+                 ver,
+                 h.spackFlag ? "SPACK" : "PACK",
+                 h.variableFlag ? "variable" : "fixed",
+                 static_cast<unsigned long>(h.recordLength)));
+            }
         }
 
         dec->decode();
+        out.flush();
     } catch (const std::bad_alloc &) {
         return PK_MEM3;
     } catch (const std::exception &) {
+        if (outbuf.flushError() != 0)
+            return outbuf.flushError();
+        return PK_ERR;
+    } catch (...) {
         return PK_ERR;
     }
 
+    if (outbuf.flushError() != 0)
+        return outbuf.flushError();
+    if (!out)
+        return PK_DISK;
+    if (in.bad())
+        return PK_ERR;
+
     return PK_OK;
 }
+
+#endif /* def TERSE_SUPPORT */

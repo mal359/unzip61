@@ -38,9 +38,12 @@ TerseDecompresser::TerseDecompresser(std::istream &in, std::ostream &out, const 
 
 void TerseDecompresser::putChar(int x)
 {
-  if (x == 0 && options_.textMode && header_.variableFlag == true)
+  if (x == 0)
   {
-      endRecord();
+    if (options_.textMode && header_.variableFlag)
+    {
+       endRecord();
+    }
   }
   else if (x == Tersedecompress::RECORDMARK)
   {
