@@ -2657,6 +2657,13 @@ int getUnicodeData( __GX__ OFT( ZCONST uch *) ef_buf, OFT( long) ef_len)
         eb_id = makeword(EB_ID + ef_buf);
         eb_len = makeword(EB_LEN + ef_buf);
 
+        if (eb_len < 5) {
+            /* discovered some extra field inconsistency! */
+            Trace((stderr,
+             "getUnicodeData: block length %ld < 5\n", eb_len));
+            break;
+        }
+
         if (eb_len > (ef_len - EB_HEADSIZE)) {
             /* discovered some extra field inconsistency! */
             Trace((stderr,

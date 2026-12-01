@@ -2527,6 +2527,9 @@ void handler( OFT( int) signal)
 
 # if !(defined(SIGBUS) || defined(SIGSEGV))     /* add a newline if not at */
     (*G.message)((zvoid *)&G, slide, 0L, 0x41); /*  start of line (to stderr; */
+#elif defined(SIGINT)
+    if (signal == SIGINT)
+        (*G.message)((zvoid *)&G, slide, 0L, 0x41);
 # endif                                         /*  slide[] should be safe) */
 
     /* Restore the original terminal echo setting. */
