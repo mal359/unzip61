@@ -259,6 +259,9 @@ control the corresponding optional features:
                         (options: -I, -O), if it's normallty supported
                         on this system type.
 
+      NO_PKDCL=1        Disable support for the PKWARE Data Compression Library
+                        (DCL) Implode compression method.
+
       NO_IZ_BZIP2=1     Disable support for the bzip2 compression
                         method.  See also IZ_BZIP2.
 

@@ -59,6 +59,7 @@
   (ext)      extract_izvms_block()              (VMS or VMS_TEXT_CONV)
   (ext)      fnfilter()
   (ext)      fnfilterw()                        (WIN32_WIDE)
+             UZblast()                          (PKDCL_SUPPORT)
              UZbunzip2()                        (BZIP2_SUPPORT)
              UZTerse()                          (TERSE_SUPPORT)
              UZlzma()                           (LZMA_SUPPORT)
@@ -85,6 +86,10 @@
 #endif
 #include "crc32.h"
 #include "crypt.h"
+
+#ifdef PKDCL_SUPPORT
+static int UZblast OF((__GPRO));
+#endif
 
 #ifdef BZIP2_SUPPORT
 static int UZbunzip2 OF((__GPRO));
@@ -168,13 +173,13 @@ static ZCONST char Far ComprMsgNum[] =
    static ZCONST char Far ComprMsgName[] =
      "   skipping: %-22s   unsupported compression method: %s\n";
    static ZCONST char Far CmprNone[]       = "store";
-   static ZCONST char Far CmprShrink[]     = "shrink";
-   static ZCONST char Far CmprReduce[]     = "reduce";
-   static ZCONST char Far CmprImplode[]    = "implode";
-   static ZCONST char Far CmprTokenize[]   = "tokenize";
-   static ZCONST char Far CmprDeflate[]    = "deflate";
-   static ZCONST char Far CmprDeflat64[]   = "deflate64";
-   static ZCONST char Far CmprDCLImplode[] = "DCL Implode";
+   static ZCONST char Far CmprShrink[]     = "Shrink";
+   static ZCONST char Far CmprReduce[]     = "Reduce";
+   static ZCONST char Far CmprImplode[]    = "Implode";
+   static ZCONST char Far CmprTokenize[]   = "Tokenize";
+   static ZCONST char Far CmprDeflate[]    = "Deflate";
+   static ZCONST char Far CmprDeflat64[]   = "Deflate64(tm)";
+   static ZCONST char Far CmprDCLImplode[] = "PKWARE DCL Implode";
    static ZCONST char Far CmprBzip[]       = "bzip2";
    static ZCONST char Far CmprLZMA[]       = "LZMA";
    static ZCONST char Far CmprIBMCMPSC[]   = "IBM CMPSC";
@@ -185,7 +190,7 @@ static ZCONST char Far ComprMsgNum[] =
    static ZCONST char Far CmprXZ[]         = "XZ";
    static ZCONST char Far CmprJPEG[]       = "JPEG";
    static ZCONST char Far CmprWavPack[]    = "WavPack";
-   static ZCONST char Far CmprPPMd[]       = "PPMd version I, Rev 1";
+   static ZCONST char Far CmprPPMd[]       = "PPMd+";
    static ZCONST char Far CmprAES[]        = "AES_WG (encryption)";
    static ZCONST char Far *ComprNames[NUM_METHODS] = {
      CmprNone, CmprShrink, CmprReduce, CmprReduce, CmprReduce, CmprReduce,
@@ -359,7 +364,10 @@ static ZCONST char Far ErrUnzipNoFile[] = "ERROR:  %s%s\n";
 static ZCONST char Far NotEnoughMem[] = "not enough memory to ";
 static ZCONST char Far InvalidComprData[] = "invalid compressed data to ";
 #ifdef DEFLATE_SUPPORT
-static ZCONST char Far Inflate[] = "inflate";
+  static ZCONST char Far Inflate[] = "inflate";
+#endif
+#ifdef PKDCL_SUPPORT
+  static ZCONST char Far DCLImplode[] = "blast";
 #endif
 #ifdef BZIP2_SUPPORT
   static ZCONST char Far BUnzip[] = "bunzip";
@@ -1539,6 +1547,12 @@ static int extract_dest_dir( __GX)
 # define UNKN_AES_WG( mthd) TRUE        /* AES_WG (99) unknown. */
 #endif
 
+#ifdef PKDCL_SUPPORT
+# define UNKN_DCL( mthd) (mthd != DCLIMPLODED)
+#else
+# define UNKN_DCL( mthd) TRUE           /* PKWARE DCL Implode (10) unknown. */
+#endif
+
 #ifdef BZIP2_SUPPORT
 # define UNKN_BZ2( mthd) (mthd != BZIPPED)
 #else
@@ -1627,9 +1641,9 @@ static int unkn_cmpr_mthd( __GX)
   sts = ((UNKN_DEFL( mthd) || UNKN_DEFL64( mthd) || UNKN_IMPL( mthd) ||
    UNKN_RED( mthd) || UNKN_SHR( mthd) || UNKN_TOKN( mthd)) || 
    ((mthd > ENHDEFLATED) &&
-   (UNKN_BZ2( mthd) && UNKN_LZMA( mthd) && UNKN_TERSE( mthd) &&
-    UNKN_ZSTD( mthd) &&  UNKN_JPEG( mthd) && UNKN_WAVP( mthd) && 
-    UNKN_PPMD( mthd) && UNKN_AES_WG( mthd))));
+   (UNKN_DCL( mthd) && UNKN_BZ2( mthd) && UNKN_LZMA( mthd) &&
+    UNKN_TERSE( mthd) && UNKN_ZSTD( mthd) &&  UNKN_JPEG( mthd) &&
+    UNKN_WAVP( mthd) && UNKN_PPMD( mthd) && UNKN_AES_WG( mthd))));
 
   return sts;
 }
@@ -1641,11 +1655,20 @@ static int unkn_cmpr_mthd( __GX)
     defined(ZSTD_SUPPORT) || defined(PPMD_SUPPORT)) && \
     (UNZIP_VERSION < UNZIP_WINZIP_VERS)) || \
     (defined(TERSE_SUPPORT) && (UNZIP_VERSION < UNZIP_TERSE_VERS)) || \
-    (defined(BZIP2_SUPPORT) && (UNZIP_VERSION < UNZIP_BZIP2_VERS))
-#  define UNZVERS_SUPPORT( mthd) \
-    (UNZVERS_WINZIP( mthd) != UNZIP_VERSION ? UNZVERS_WINZIP( mthd) : \
-    (UNZVERS_TERSE( mthd) != UNZIP_VERSION ? UNZVERS_TERSE( mthd) : \
-    UNZVERS_BZ2( mthd)))
+    (defined(BZIP2_SUPPORT) && (UNZIP_VERSION < UNZIP_BZIP2_VERS)) || \
+    (defined(PKDCL_SUPPORT) && (UNZIP_VERSION < UNZIP_DCLIMPLODE_VERS))
+#  if defined(PKDCL_SUPPORT) && (UNZIP_VERSION < UNZIP_DCLIMPLODE_VERS)
+#    define UNZVERS_SUPPORT( mthd) \
+      (UNZVERS_WINZIP( mthd) != UNZIP_VERSION ? UNZVERS_WINZIP( mthd) : \
+      (UNZVERS_TERSE( mthd) != UNZIP_VERSION ? UNZVERS_TERSE( mthd) : \
+      (UNZVERS_BZ2( mthd) != UNZIP_VERSION ? UNZVERS_BZ2( mthd) : \
+      ((mthd) == DCLIMPLODED ? UNZIP_DCLIMPLODE_VERS : UNZIP_VERSION))))
+#  else
+#    define UNZVERS_SUPPORT( mthd) \
+      (UNZVERS_WINZIP( mthd) != UNZIP_VERSION ? UNZVERS_WINZIP( mthd) : \
+      (UNZVERS_TERSE( mthd) != UNZIP_VERSION ? UNZVERS_TERSE( mthd) : \
+      UNZVERS_BZ2( mthd)))
+#  endif
 #else
 #  define UNZVERS_SUPPORT( mthd) UNZIP_VERSION
 #endif
@@ -2780,11 +2803,11 @@ static int extract_or_test_member( __GX)
             if (!uO.tflag)
             {
 #ifdef ENABLE_USER_PROGRESS
-              G.action_msg_str = "unreduc";
+              G.action_msg_str = "expand";
 #endif /* def ENABLE_USER_PROGRESS */
               if (QCOND2)
               {
-                action_msg( __G__ "unreduc", 1);
+                action_msg( __G__ "expand", 1);
               }
             }
             if ((r = unreduce(__G)) != PK_COOL) {
@@ -2894,6 +2917,44 @@ static int extract_or_test_member( __GX)
             }
             break;
 #endif
+
+#ifdef PKDCL_SUPPORT
+        case DCLIMPLODED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "blast";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "blast", 1);
+              }
+            }
+
+            if ((r = UZblast(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile),
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(DCLImplode),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile),
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(DCLImplode)));
+                    }
+                }
+                error = r;
+            }
+            break;
+#endif /* def PKDCL_SUPPORT */
 
 #ifdef BZIP2_SUPPORT
         case BZIPPED:
@@ -6871,6 +6932,128 @@ wchar_t *fnfilterw( OFT( ZCONST wchar_t *) src,
 } /* fnfilterw(). */
 
 #endif /* defined( UNICODE_SUPPORT) && defined( _MBCS) */
+
+
+#ifdef PKDCL_SUPPORT
+
+struct uz_blast_ctx {
+#ifdef REENTRANT
+    Uz_Globs *pG;
+#endif
+    int flush_err;
+};
+
+static unsigned blast_in_cb(void *how, unsigned char **buf)
+{
+    struct uz_blast_ctx *ctx = (struct uz_blast_ctx *)how;
+#ifdef REENTRANT
+    Uz_Globs *pG = ctx->pG;
+#endif
+    unsigned n;
+
+    if (G.incnt <= 0) {
+        if (G.csize <= 0L || fillinbuf(__G) <= 0)
+            return 0;
+    }
+
+    n = (unsigned)G.incnt;
+    *buf = G.inptr;
+    G.inptr += n;
+    G.incnt = 0;
+    return n;
+}
+
+static int blast_out_cb(void *how, unsigned char *buf, unsigned len)
+{
+    struct uz_blast_ctx *ctx = (struct uz_blast_ctx *)how;
+#ifdef REENTRANT
+    Uz_Globs *pG = ctx->pG;
+#endif
+    int err;
+
+    if (len == 0)
+        return 0;
+
+    /* flush() updates G.crc32val and handles -t, -p, -a, and G.mem_mode */
+    err = flush(__G__ (uch *)buf, (ulg)len, 0);
+    if (err != 0) {
+        ctx->flush_err = err;
+        return 1;
+    }
+    return 0;
+}
+
+/**************************/
+/*  Function UZblast()    */
+/**************************/
+/* decompress a DCL Imploded entry using the blast routines */
+
+/*
+ * Return values match extract_or_test_member() conventions:
+ *   PK_OK   (0) : success
+ *   PK_DISK     : output/write error from flush() (or other flush() status)
+ *   PK_ERR  (2) : premature EOF or corrupt DCL stream
+ */
+int UZblast( __GX)
+#ifdef NO_PROTO
+    __GDEF
+#endif /* def NO_PROTO */
+{
+    struct uz_blast_ctx ctx;
+    unsigned left = 0;
+    unsigned char *in = NULL;
+    int err;
+
+#ifdef REENTRANT
+    ctx.pG = pG;
+#endif
+    ctx.flush_err = 0;
+
+    /* Clamp and decrypt bytes already sitting in G.inbuf before fillinbuf() */
+    defer_leftover_input(__G);
+
+#ifdef IZ_CRYPT_ANY
+    if (G.pInfo->encrypted && G.incnt > 0) {
+# ifdef IZ_CRYPT_AES_WG
+        if (G.lrec.compression_method == AESENCRED) {
+            int n;
+
+            n = IZ_MIN( G.incnt, (long)G.ucsize_aes);
+            fcrypt_decrypt( G.inptr, n, G.zcx);
+            G.ucsize_aes -= n;
+        }
+        else
+# endif /* def IZ_CRYPT_AES_WG */
+        {
+# ifdef IZ_CRYPT_TRAD
+            uch *p;
+            int n;
+
+            for (n = G.incnt, p = G.inptr;  n--;  p++)
+                zdecode(*p);
+# endif /* def IZ_CRYPT_TRAD */
+        }
+    }
+#endif /* def IZ_CRYPT_ANY */
+
+    err = blast(blast_in_cb, &ctx, blast_out_cb, &ctx, &left, &in);
+
+    /* Push any unused tail bytes back into G.inbuf, then restore deferred bytes */
+    if (left > 0) {
+        G.inptr -= left;
+        G.incnt += (int)left;
+    }
+    undefer_input(__G);
+
+    if (err == 0)
+        return PK_OK;
+    if (err == 1)
+        return ctx.flush_err ? ctx.flush_err : PK_DISK;
+
+    /* err == 2 (out of input) or err < 0 (-1/-2/-3 corrupt DCL data) */
+    return PK_ERR;
+}
+#endif /* def PKDCL_SUPPORT */
 
 
 #ifdef BZIP2_SUPPORT

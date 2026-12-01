@@ -184,7 +184,7 @@ static ZCONST char Far ZipfileStats2b[] =
   "Directories: %lu, Files/links: %lu\n";
 #endif /* def SYMLINKS [else] */
 /* zi_long() strings */
-static ZCONST char Far OS_FAT[] = "MS-DOS, OS/2 or NT FAT";
+static ZCONST char Far OS_FAT[] = "MS-DOS, OS/2, or NT FAT";
 static ZCONST char Far OS_Amiga[] = "Amiga";
 static ZCONST char Far OS_VMS[] = "VMS";
 static ZCONST char Far OS_Unix[] = "Unix";
@@ -219,19 +219,19 @@ static ZCONST char Far MthdImplode[] = "imploded";
 static ZCONST char Far MthdToken[] = "tokenized";
 static ZCONST char Far MthdDeflate[] = "deflated";
 static ZCONST char Far MthdDeflat64[] = "deflated (enhanced-64k)";
-static ZCONST char Far MthdDCLImplode[] = "imploded (PK DCL)";
+static ZCONST char Far MthdDCLImplode[] = "imploded (PKWARE DCL)";
 static ZCONST char Far MthdBZip2[] = "bzipped";
-static ZCONST char Far MthdLZMA[] = "LZMA-ed";
+static ZCONST char Far MthdLZMA[] = "LZMA'd";
 static ZCONST char Far MthdCMPSC[] = "CMPSC-compressed (IBM)";
 static ZCONST char Far MthdTerse[] = "tersed (IBM)";
 static ZCONST char Far MthdLZ77[] = "LZ77-compressed (IBM)";
 static ZCONST char Far MthdZstandard[] = "Zstandardized";
-static ZCONST char Far MthdMP3[] = "MP3-ed";
-static ZCONST char Far MthdXZ[] = "XZ-ed";
-static ZCONST char Far MthdJPEG[] = "JPEG-ed";
+static ZCONST char Far MthdMP3[] = "MP3'd";
+static ZCONST char Far MthdXZ[] = "XZ'd";
+static ZCONST char Far MthdJPEG[] = "JPEG'd";
 static ZCONST char Far MthdWavPack[] = "WavPacked";
-static ZCONST char Far MthdPPMd[] = "PPMd-ed";
-static ZCONST char Far MthdAES_WG[] = "AES_WG-ed";
+static ZCONST char Far MthdPPMd[] = "PPMd'd";
+static ZCONST char Far MthdAES_WG[] = "AES_WG'd";
 
 static ZCONST char Far DeflNorm[] = "normal";
 static ZCONST char Far DeflMax[] = "maximum";

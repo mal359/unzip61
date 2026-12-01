@@ -135,6 +135,11 @@
 #  endif /* def CRYPT_AES_WG */
 # endif /* def NO_CRYPT [else] */
 
+/* Disable DCL Implode support for SFX stub, unless explicitly requested. */
+# if (defined(SFX) && !defined(DCLIMPLODE_SFX) && defined(PKDCL_SUPPORT))
+#  undef PKDCL_SUPPORT
+# endif
+
 /* Disable bzip2 support for SFX stub, unless explicitly requested. */
 # if (defined(SFX) && !defined(BZIP2_SFX) && defined(BZIP2_SUPPORT))
 #  undef BZIP2_SUPPORT
@@ -143,6 +148,16 @@
 /* Disable LZMA support for SFX stub, unless explicitly requested. */
 # if (defined(SFX) && !defined(LZMA_SFX) && defined(LZMA_SUPPORT))
 #  undef LZMA_SUPPORT
+# endif
+
+/* Disable IBM Terse support for SFX stub, unless explicitly requested. */
+# if (defined(SFX) && !defined(TERSE_SFX) && defined(TERSE_SUPPORT))
+#  undef TERSE_SUPPORT
+# endif
+
+/* Disable WavPack support for SFX stub, unless explicitly requested. */
+# if (defined(SFX) && !defined(WAVPACK_SFX) && defined(WAVPACK_SUPPORT))
+#  undef WAVPACK_SUPPORT
 # endif
 
 /* Disable Zstandard support for SFX stub, unless explicitly requested. */
@@ -848,6 +863,7 @@ extern void izu_md_check( void);
 # define UNZIP_TERSE_VERS            62  /* 6.2 for IBM Terse. */
 # define UNZIP_BZIP2_VERS            46  /* 4.6 for bzip2. */
 # define UNZIP_ZIP64_VERS            45  /* 4.5 for ZIP64. */
+# define UNZIP_DCLIMPLODE_VERS       25  /* 2.5 for PKWARE DCL Implode */
 
 # if defined( LZMA_SUPPORT) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT)
 #  ifndef UNZIP_VERSION
@@ -870,6 +886,12 @@ extern void izu_md_check( void);
 # ifdef ZIP64_SUPPORT
 #  ifndef UNZIP_VERSION
 #   define UNZIP_VERSION UNZIP_ZIP64_VERS
+#  endif
+# endif
+
+# ifdef PKDCL_SUPPORT
+#  ifndef UNZIP_VERSION
+#   define UNZIP_VERSION UNZIP_DCLIMPLODE_VERS
 #  endif
 # endif
 
@@ -3032,6 +3054,10 @@ int    huft_build                OF((__GPRO__ ZCONST unsigned *b, unsigned n,
 #  endif /* ndef LZW_CLEAN */
 
 # endif /* !SFX && !FUNZIP */
+
+# ifdef PKDCL_SUPPORT
+   int    UZblast                OF((__GPRO));                  /* extract.c */
+# endif /* def PKDCL_SUPPORT */
 
 # ifdef BZIP2_SUPPORT
    void   bz_internal_error      OF((int bzerrcode));           /* ubz2err.c */

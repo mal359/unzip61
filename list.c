@@ -125,9 +125,9 @@ int list_files( __GX)
     static ZCONST char dtype[]="NXFS";  /* see zi_short() */
     static ZCONST char Far method[NUM_METHODS+1][8] =
         {"Stored", "Shrunk", "Reduce1", "Reduce2", "Reduce3", "Reduce4",
-         "Implode", "Token", "Defl:#", "Def64#", "ImplDCL", "BZip2",
+         "Implode", "Token", "Defl:#", "Def64#", "DCLImpl", "BZip2",
          "LZMA", "CMPSC", "Terse", "IBMLZ77", "zstd", "MP3", "XZ", "JPEG",
-         "WavPack", "PPMd", "AES_WG", "Unk:###"};
+         "WavPack", "PPMd+", "AES_WG", "Unk:###"};
 
 
 

@@ -126,6 +126,8 @@
 #
 #   UnZip optional feature configuration:
 #    NO_AES_WG   - Disable AES encryption (WinZip/Gladman).
+#    NO_PKDCL    - Disable PKWARE Data Compression Library (DCL) Implode
+#                   compression.
 #    IZ_BZIP2    - Enable/direct BZIP2 compression.
 #    NO_IZ_BZIP2 - Disable BZIP2 compression.
 #    NO_ICONV    - Disable ISO/OEM character conversion using iconv.
@@ -164,6 +166,7 @@
 #  IZ_BZIP2    - BZIP2 compression build directory
 #  IZ_ZLIB     - ZLIB compression build directory
 #  LIB_AES_WG  - AES (WinZip/Gladman) encryption build dependencies
+#  LIB_PKDCL   - PKWARE DCL Implode compression build dependencies
 #  LIB_BZ      - BZIP2 compression build dependencies
 #  LIB_LZMA    - LZMA compression build dependencies
 #  LIB_TERSE   - IBM Terse compression build dependencies
@@ -210,7 +213,7 @@ echo '-'
 # Evaluate only variables in this list.  Complain about others, but continue.
 valid_v1='|AFLAGS|AS|CC|CC_BZ|CFLAGS|CFLAGS_OPT|CXX|CXXFLAGS|CPP|DLLEXT'
 valid_v2='|IZ_BZIP2|IZ_ZLIB|LD|LFLAGS1|LFLAGS2|LIST|LOCAL_UNZIP'
-valid_v3='|NO_AES_WG|NO_ICONV|NO_IZ_BZIP2|NO_LZMA|IBM_TERSE|IZ_WAVPACK|NO_ZSTD|NO_PPMD'
+valid_v3='|NO_AES_WG|NO_ICONV|NO_PKDCL|NO_IZ_BZIP2|NO_LZMA|IBM_TERSE|IZ_WAVPACK|NO_ZSTD|NO_PPMD'
 valid_v4='|OSDEP_H|OSDEP_OCF|OSDEP_OCS|OSDEP_OCU|OSDEP_OS'
 valid_v5='|PGMEXT|PROD|RANLIB|'
 valid_vars="${valid_v1}${valid_v2}${valid_v3}${valid_v4}${valid_v5}"
@@ -284,6 +287,7 @@ PORT_SPEC=''                               # Port specification method
                                            #   Implicit ('I') via config test
 
 NO_AES_WG=${NO_AES_WG:-}                   # AES (WinZip/Gladman) encryption
+NO_PKDCL=${NO_PKDCL:-}                     # PKWARE DCL Implode compression
 IZ_BZIP2=${IZ_BZIP2:-}                     # BZIP2 compression (directory)
 NO_IZ_BZIP2=${NO_IZ_BZIP2:-}               # BZIP2 compression (disable)
 NO_ICONV=${NO_ICONV:-}                     # ISO/OEM (iconv) conversion
@@ -297,6 +301,7 @@ IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
 # Generated Build Dependencies for "make".
 # These are set to an object library name, if the feature is enabled.
 LIB_AES_WG=''                              # AES (WinZip/Gladman) encryption
+LIB_PKDCL=''                               # PKWARE DCL Implode compression
 LIB_BZ=''                                  # BZIP2 compression
 LIB_LZMA=''                                # LZMA compression
 LIB_TERSE=''                               # IBM Terse compression
@@ -307,6 +312,7 @@ LIB_Z=''                                   # ZLIB compression
 
 # Private object library base names.
 L_AES_WG='iz_aes_wg'
+L_PKDCL='iz_pkdcl'
 L_LZMA='iz_lzma'
 L_TERSE='iz_terse'
 L_WAVPACK='iz_wavpack'
@@ -1390,7 +1396,56 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F) Configure optional LZMA compression library.
+# F) Configure optional PKWARE Data Compression Library (DCL) Implode compression.
+#------------------------------------------------------------------------------
+# PKWARE DCL Implode compression.  (User may disable: NO_PKDCL=1.)
+if [ -n "${NO_PKDCL}" ]; then
+  echo "PKWARE DCL Implode compression disabled."
+else
+  echon "Check PKWARE DCL Implode compression support..."
+  if [ -d "${SRCDIR}/blast" ]; then
+    echo ''
+    echon "  Check for PKWARE DCL Implode header file in blast/ directory..."
+    if [ -f "${SRCDIR}/blast/blast.h" ]; then
+      cat > conftest.c << _EOF_
+#include "blast/blast.h"
+int main()
+{
+   typedef int zoff_t;
+#ifndef PKDCL_SUPPORT
+   forget it
+#endif
+   return 0;
+}
+_EOF_
+      $CC_TST $CFLAGS -I${SRCDIR} -DPKDCL_SUPPORT -c conftest.c \
+       >/dev/null 2>/dev/null
+      status=$?
+      if [ $status -eq 0 ]; then
+        LIB_PKDCL="${PROD}/lib${L_PKDCL}.a"
+        CFLAGS_TST="${CFLAGS_TST} -DPKDCL_SUPPORT"
+        echo '  Yes.'
+        echo "-- Including PKWARE DCL Implode compression support."
+        echo "-- Building ${LIB_PKDCL}."
+      else
+        echo '  No.'
+        echo "^^ PKWARE DCL Implode test build failed. Check blast/ directory."
+        echo "^^ Unable to include PKWARE DCL Implode compression support."
+      fi
+    else
+      echo '  No.'
+      echo "^^ PKWARE DCL Implode source code not found in blast/ directory."
+      echo "^^ Unable to include PKWARE DCL Implode compression support."
+    fi
+  else
+    echo '  No.'
+    echo "^^ Directory blast/ not found."
+    echo "^^ Unable to include PKWARE DCL Implode compression support."
+  fi
+fi
+
+#------------------------------------------------------------------------------
+# F') Configure optional LZMA compression library.
 #------------------------------------------------------------------------------
 # LZMA compression.  (User may disable: NO_LZMA=1.)
 if [ -n "${NO_LZMA}" ]; then
@@ -1439,7 +1494,7 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F') Configure optional Zstandard compression library.
+# F'') Configure optional Zstandard compression library.
 #------------------------------------------------------------------------------
 # Zstandard compression.  (User may disable: NO_ZSTD=1.)
 if [ -n "${NO_ZSTD}" ]; then
@@ -1488,16 +1543,16 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F'') Configure optional PPMd compression library.
+# F''') Configure optional PPMd+ compression library.
 #------------------------------------------------------------------------------
-# PPMd compression.  (User may disable: NO_PPMD=1.)
+# PPMd+ compression.  (User may disable: NO_PPMD=1.)
 if [ -n "${NO_PPMD}" ]; then
-  echo "PPMd compression disabled."
+  echo "PPMd+ compression disabled."
 else
-  echon "Check PPMd compression support..."
+  echon "Check PPMd+ compression support..."
   if [ -d "${SRCDIR}/ppmd" ]; then
     echo ''
-    echon "  Check for PPMd header file in ppmd/ directory..."
+    echon "  Check for PPMd+ header file in ppmd/ directory..."
     if [ -f "${SRCDIR}/ppmd/Ppmd.h" ]; then
       cat > conftest.c << _EOF_
 #include "ppmd/Ppmd.h"
@@ -1517,27 +1572,27 @@ _EOF_
         LIB_PPMD="${PROD}/lib${L_PPMD}.a"
         CFLAGS_TST="${CFLAGS_TST} -DPPMD_SUPPORT"
         echo '  Yes.'
-        echo "-- Including PPMd compression support."
+        echo "-- Including PPMd+ compression support."
         echo "-- Building ${LIB_PPMD}."
       else
         echo '  No.'
-        echo "^^ PPMd test build failed.  Check ppmd/ directory."
-        echo "^^ Unable to include PPMd compression support."
+        echo "^^ PPMd+ test build failed.  Check ppmd/ directory."
+        echo "^^ Unable to include PPMd+ compression support."
       fi
     else
       echo '  No.'
-      echo "^^ PPMd source code not found in ppmd/ directory."
-      echo "^^ Unable to include PPMd compression support."
+      echo "^^ PPMd+ source code not found in ppmd/ directory."
+      echo "^^ Unable to include PPMd+ compression support."
     fi
   else
     echo '  No.'
     echo "^^ Directory ppmd/ not found."
-    echo "^^ Unable to include PPMd compression support."
+    echo "^^ Unable to include PPMd+ compression support."
   fi
 fi
 
 #------------------------------------------------------------------------------
-# F''') Configure optional WavPack compression library.
+# F'''') Configure optional WavPack compression library.
 #------------------------------------------------------------------------------
 # WavPack compression.  (User may enable: IZ_WAVPACK=1.)
 if [ -z "${IZ_WAVPACK}" ]; then
@@ -1546,7 +1601,7 @@ else
   echon "Check WavPack compression support..."
   if [ -d "${SRCDIR}/wavpack" ]; then
     echo ''
-    echon "  Check for WavPack header file in ppmd/ directory..."
+    echon "  Check for WavPack header file in wavpack/ directory..."
     if [ -f "${SRCDIR}/wavpack/wavpack.h" ]; then
       cat > conftest.c << _EOF_
 #include "wavpack/wavpack.h"
@@ -1586,7 +1641,7 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F'''') Configure optional IBM Terse compression library.
+# F''''') Configure optional IBM Terse compression library.
 #------------------------------------------------------------------------------
 # IBM Terse compression.  (User may enable: IBM_TERSE=1.)
 if [ -z "${IBM_TERSE}" ]; then
@@ -3120,6 +3175,7 @@ echo "CC=\"${CC}\" CF=\"${CFLAGS}\"" \
      "PROD=\"${PROD}\"" \
      "PORT=\"${PORT}\"" \
      "LIB_AES_WG=\"${LIB_AES_WG}\"" \
+     "LIB_PKDCL=\"${LIB_PKDCL}\"" \
      "LIB_BZ=\"${LIB_BZ}\"" \
      "LIB_LZMA=\"${LIB_LZMA}\"" \
      "LIB_TERSE=\"${LIB_TERSE}\"" \

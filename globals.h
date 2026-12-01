@@ -158,20 +158,24 @@
 #  include "aes_wg/fileenc.h"
 # endif
 
+# ifdef PKDCL_SUPPORT
+#  include "blast/blast.h"
+# endif /* def PKDCL_SUPPORT */
+
 # ifdef BZIP2_SUPPORT
 #  include "bzlib.h"
 # endif /* def BZIP2_SUPPORT */
 
 # ifdef TERSE_SUPPORT
-#  include "TerseDecompresser.h"
+#  include "terse/TerseDecompresser.h"
 # endif /* def TERSE_SUPPORT */
 
 # ifdef WAVPACK_SUPPORT
-#  include "wavpack.h"
+#  include "wavpack/wavpack.h"
 # endif /* def WAVPACK_SUPPORT */
 
 # ifdef ZSTD_SUPPORT
-#  include "zstd.h"
+#  include "zstd/zstd.h"
 # endif /* def ZSTD_SUPPORT */
 
 /*************/

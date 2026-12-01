@@ -546,7 +546,7 @@ static ZCONST char Far DebugTime[] = "DEBUG_TIME";
 #  endif
 #  ifdef DEFLATE64_SUPPORT
 static ZCONST char Far Deflate64_Sup[] =
- "DEFLATE64_SUPPORT    (PKZIP 4.x Deflate64(tm) compression)";
+ "DEFLATE64_SUPPORT    (PKZIP 2.1 Deflate64(tm) compression)";
 #  endif
 #  ifdef DLL
 static ZCONST char Far Dll[] =
@@ -570,7 +570,7 @@ static ZCONST char Far ux_Uid_Gid[] =
 #  endif
 #  ifdef LZW_CLEAN
 static ZCONST char Far LZW_Clean[] =
- "LZW_CLEAN            (PKZIP/Zip 1.x Shrink compression not supported)";
+ "LZW_CLEAN            (PKZIP 0.8 Shrink compression not supported)";
 #  endif
 #  ifndef MORE
 static ZCONST char Far No_More[] =
@@ -637,15 +637,15 @@ static ZCONST char Far Use_EF_UT_time[] =
 #  endif
 #  ifndef LZW_CLEAN
 static ZCONST char Far Unshrink_Sup[] =
- "UNSHRINK_SUPPORT     (PKZIP/Zip 1.x Shrink compression)";
+ "UNSHRINK_SUPPORT     (PKZIP 0.8 Shrink compression)";
 #  endif
 #  ifdef USE_UNREDUCE_PUBLIC
 static ZCONST char Far Use_Unreduce[] =
- "USE_UNREDUCE_PUBLIC  (PKZIP 0.9x Reduce compression, public-domain)";
+ "USE_UNREDUCE_PUBLIC  (PKZIP 0.8 Reduce compression, public-domain)";
 #  else
 #   ifdef USE_UNREDUCE_SMITH
 static ZCONST char Far Use_Unreduce[] =
- "USE_UNREDUCE_SMITH   (PKZIP 0.9x Reduce compression, proprietary)";
+ "USE_UNREDUCE_SMITH   (PKZIP 0.8 Reduce compression, proprietary)";
 static ZCONST char Far Use_UnreduceSc[] =
  "                     (UnReduce copyright (c) 1989 by S. H. Smith.)";
 #   endif
@@ -705,26 +705,29 @@ static ZCONST char Far UseZlib[] =
  "USE_ZLIB             (Using ZLIB, build ver. %s, run-time %s)";
 #  endif /* def USE_ZLIB */
 #  ifdef BZIP2_SUPPORT
+static ZCONST char Far DCLImplode_Sup[] =
+ "PKDCL_SUPPORT        (PKZIP 2.5 PKWARE DCL Implode compression)";
+#  endif /* def BZIP2_SUPPORT */
 static ZCONST char Far BZip2_Sup[] =
- "BZIP2_SUPPORT        (PKZIP 4.6+, bzip2 compression, ver. %s)";
+ "BZIP2_SUPPORT        (PKZIP 4.6 bzip2 compression, ver. %s)";
 #  endif /* def BZIP2_SUPPORT */
 static ZCONST char Far Terse_Sup[] =
- "TERSE_SUPPORT        (PKZIP 6.2+, IBM Terse compression, ver. 5.1)";
+ "TERSE_SUPPORT        (PKZIP 6.2 IBM Terse compression)";
 #  endif /* def TERSE_SUPPORT */
 #  ifdef LZMA_SUPPORT
 static ZCONST char Far LZMA_Sup[] =
- "LZMA_SUPPORT         (PKZIP 6.3+, LZMA compression, ver. %s)";
+ "LZMA_SUPPORT         (PKZIP 6.3 LZMA compression, ver. %s)";
 #  endif /* def WAVPACK_SUPPORT */
 static ZCONST char Far WavPack_Sup[] =
- "WAVPACK_SUPPORT      (PKZIP 6.3+, WavPack compression, ver. %s)";
+ "WAVPACK_SUPPORT      (PKZIP 6.3 WavPack compression, ver. %s)";
 #  endif /* def WAVPACK_SUPPORT */
 #  ifdef ZSTD_SUPPORT
 static ZCONST char Far Zstd_Sup[] =
- "ZSTD_SUPPORT         (PKZIP 6.3+, Zstandard compression, ver. %s)";
+ "ZSTD_SUPPORT         (PKZIP 6.3 Zstandard compression, ver. %s)";
 #  endif /* def ZSTD_SUPPORT */
 #  ifdef PPMD_SUPPORT
 static ZCONST char Far PPMD_Sup[] =
- "PPMD_SUPPORT         (PKZIP 6.3+, PPMd compression, ver. %s)";
+ "PPMD_SUPPORT         (PKZIP 6.3 PPMd+ compression, ver. %s)";
 #  endif /* def PPMD_SUPPORT */
 #  ifdef VMS_TEXT_CONV
 static ZCONST char Far VmsTextConv[] =
@@ -4120,6 +4123,12 @@ void show_version_info( __GX)
           (char *)(slide+256)));
         ++numopts;
 #  endif
+#  ifdef PKDCL_SUPPORT
+        Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
+          LoadFarStringSmall(DCLImplode_Sup)));
+        ++numopts;
+#  endif /* def PKDCL_SUPPORT */
+
 #  ifdef BZIP2_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(BZip2_Sup),
           BZ2_bzlibVersion());

@@ -61,6 +61,11 @@
 #   (when the source kit is present), set the "make" macro NO_AES_WG to
 #   1.
 #
+# PKWARE Data Compression Library (DCL) Implode compression - See the files
+#   INSTALL and blast/blast.c for more information.  To disable PKWARE
+#   Data Compression Library (DCL) Implode compression support, set the 
+#   "make" macro NO_PKDCL to 1.
+#
 # LZMA compression - See the files INSTALL and lzma/README_LZMA.txt for
 #   more information.  To disable LZMA compression support, set the
 #   "make" macro NO_LZMA to 1.
@@ -182,6 +187,8 @@ help:
 	@echo '    "NO_ICONV=1"      Disable ISO/OEM (iconv) conversion.'
 	@echo '    "IZ_BZIP2=bz2dir" Use bzip2 compression from dir "bz2dir".'
 	@echo '    "NO_IZ_BZIP2=1"   Disable bzip2 compression.'
+	@echo '    "NO_PKDCL=1"      Disable PKWARE Data Compression Library'
+    @echo '                      (DCL) Implode compression.'
 	@echo '    "IZ_ZLIB=zdir"    Use zlib from dir "zdir" for Deflate.'
 	@echo '    "LIST=1"          Generate C compiler and linker listing.'
 	@echo '    "LOCAL_UNZIP=opts" Add C compiler options, "opts".'
@@ -328,6 +335,7 @@ PROD = .
 # Build Dependencies for "make"
 # - Optional object library names
 #    AES_WG encryption
+#    PKWARE DCL Implode compression
 #    BZIP2 compression
 #    IBM TERSE compression
 #    LZMA compression
@@ -335,6 +343,7 @@ PROD = .
 #    PPMd compression
 #    ZLIB compression
 LIB_AES_WG  =
+LIB_PKDCL   =
 LIB_BZ      =
 LIB_TERSE   =
 LIB_LZMA    =
@@ -472,78 +481,81 @@ ACONF_DEP =
 # OSDEP_H is port-dependent and can be updated by unix/configure
 
 # C header files: unzip
-H_UNZIP  = unzip.h          \
-           unzpriv.h        \
-           globals.h        \
-           $(OSDEP_H)       \
-           $(ACONF_DEP)
+H_UNZIP   = unzip.h          \
+            unzpriv.h        \
+            globals.h        \
+            $(OSDEP_H)       \
+            $(ACONF_DEP)
 
-H_UNZIPL = api.h $(H_UNZIP)
+H_UNZIPL  = api.h $(H_UNZIP)
 
 # C header files: AES_WG encryption
-H_AES    = aes_wg/aes.h     \
-           aes_wg/aesopt.h  \
-           aes_wg/fileenc.h \
-           aes_wg/hmac.h    \
-           aes_wg/prng.h    \
-           aes_wg/pwd2key.h \
-           aes_wg/sha1.h
+H_AES     = aes_wg/aes.h     \
+            aes_wg/aesopt.h  \
+            aes_wg/fileenc.h \
+            aes_wg/hmac.h    \
+            aes_wg/prng.h    \
+            aes_wg/pwd2key.h \
+            aes_wg/sha1.h
+
+# C header files: PKWARE DCL Implode encryption
+H_PKDCL   = blast/blast.h
 
 # C header files: LZMA compression
-H_LZMA   = lzma/LzFind.h    \
-           lzma/LzHash.h    \
-           lzma/LzmaDec.h   \
-           lzma/SzTypes.h   \
-           lzma/SzVersion.h
+H_LZMA    = lzma/LzFind.h    \
+            lzma/LzHash.h    \
+            lzma/LzmaDec.h   \
+            lzma/SzTypes.h   \
+            lzma/SzVersion.h
 
 # C++ header files: IBM Terse compression
-H_TERSE  = terse/Constants.h            \
-           terse/TerseHeader.h          \
-           terse/TerseBlockReader.h     \
-           terse/TerseDecompresser.h    \
-           terse/SpackDecompresser.h    \
-           terse/NonSpackDecompresser.h \
-           terse/TerseInputBuf.h        \
-           terse/TerseOutputBuf.h
+H_TERSE   = terse/Constants.h            \
+            terse/TerseHeader.h          \
+            terse/TerseBlockReader.h     \
+            terse/TerseDecompresser.h    \
+            terse/SpackDecompresser.h    \
+            terse/NonSpackDecompresser.h \
+            terse/TerseInputBuf.h        \
+            terse/TerseOutputBuf.h
 
 # C header files: WavPack compression
-H_WAVPACK  = wavpack/decorr_tables.h    \
-             wavpack/wavpack.h          \
-             wavpack/wavpack_local.h    \
-             wavpack/wavpack_version.h
+H_WAVPACK = wavpack/decorr_tables.h    \
+            wavpack/wavpack.h          \
+            wavpack/wavpack_local.h    \
+            wavpack/wavpack_version.h
 
 # C header files: Zstandard compression
-H_ZSTD   = zstd/zstd.h                     \
-           zstd/zstd_errors.h              \
-           zstd/zstd_internal.h            \
-           zstd/zstd_legacy.h              \
-           zstd/zstd_deps.h                \
-           zstd/zstd_trace.h               \
-           zstd/zstd_decompress_internal.h \
-           zstd/zstd_decompress_block.h    \
-           zstd/zstd_ddict.h               \
-           zstd/zstd_v05.h                 \
-           zstd/zstd_v06.h                 \
-           zstd/zstd_v07.h                 \
-           zstd/mem.h                      \
-           zstd/error_private.h            \
-           zstd/bitstream.h                \
-           zstd/bits.h                     \
-           zstd/bmi2.h                     \
-           zstd/fse.h                      \
-           zstd/huf.h                      \
-           zstd/xxhash.h                   \
-           zstd/compiler.h                 \
-           zstd/cpu.h                      \
-           zstd/portability_macros.h       \
-           zstd/debug.h                    \
-           zstd/allocations.h              \
+H_ZSTD    = zstd/zstd.h                     \
+            zstd/zstd_errors.h              \
+            zstd/zstd_internal.h            \
+            zstd/zstd_legacy.h              \
+            zstd/zstd_deps.h                \
+            zstd/zstd_trace.h               \
+            zstd/zstd_decompress_internal.h \
+            zstd/zstd_decompress_block.h    \
+            zstd/zstd_ddict.h               \
+            zstd/zstd_v05.h                 \
+            zstd/zstd_v06.h                 \
+            zstd/zstd_v07.h                 \
+            zstd/mem.h                      \
+            zstd/error_private.h            \
+            zstd/bitstream.h                \
+            zstd/bits.h                     \
+            zstd/bmi2.h                     \
+            zstd/fse.h                      \
+            zstd/huf.h                      \
+            zstd/xxhash.h                   \
+            zstd/compiler.h                 \
+            zstd/cpu.h                      \
+            zstd/portability_macros.h       \
+            zstd/debug.h                    \
+            zstd/allocations.h              \
 
 # C header files: PPMd compression
-H_PPMD   = ppmd/Ppmd.h      \
-           ppmd/Ppmd8.h     \
-           ppmd/SzTypes.h   \
-           ppmd/SzVersion.h
+H_PPMD    = ppmd/Ppmd.h      \
+            ppmd/Ppmd8.h     \
+            ppmd/SzTypes.h   \
+            ppmd/SzVersion.h
 
 #----------------------------------------------------------------------------
 #  Build configuration:  object files
@@ -552,158 +564,161 @@ H_PPMD   = ppmd/Ppmd.h      \
 # OSDEP_* are port-dependent and can be updated by unix/configure.
 
 # object files: unzip
-O_UNZIP  = $(PROD)/unzip.o      \
-           $(PROD)/crc32.o      \
-           $(PROD)/crypt.o      \
-           $(PROD)/envargs.o    \
-           $(PROD)/explode.o    \
-           $(PROD)/extract.o    \
-           $(PROD)/fileio.o     \
-           $(PROD)/globals.o    \
-           $(PROD)/iconv_map.o  \
-           $(PROD)/if_lzma.o    \
-           $(PROD)/if_ppmd.o    \
-           $(PROD)/inflate.o    \
-           $(PROD)/list.o       \
-           $(PROD)/match.o      \
-           $(PROD)/process.o    \
-           $(PROD)/ttyio.o      \
-           $(PROD)/ubz2err.o    \
-           $(PROD)/unreduce.o   \
-           $(PROD)/unshrink.o   \
-           $(PROD)/zipinfo.o    \
-           $(OSDEP_OCU)         \
-           $(OSDEP_OS)
+O_UNZIP   = $(PROD)/unzip.o      \
+            $(PROD)/crc32.o      \
+            $(PROD)/crypt.o      \
+            $(PROD)/envargs.o    \
+            $(PROD)/explode.o    \
+            $(PROD)/extract.o    \
+            $(PROD)/fileio.o     \
+            $(PROD)/globals.o    \
+            $(PROD)/iconv_map.o  \
+            $(PROD)/if_lzma.o    \
+            $(PROD)/if_ppmd.o    \
+            $(PROD)/inflate.o    \
+            $(PROD)/list.o       \
+            $(PROD)/match.o      \
+            $(PROD)/process.o    \
+            $(PROD)/ttyio.o      \
+            $(PROD)/ubz2err.o    \
+            $(PROD)/unreduce.o   \
+            $(PROD)/unshrink.o   \
+            $(PROD)/zipinfo.o    \
+            $(OSDEP_OCU)         \
+            $(OSDEP_OS)
 
 # object files: UnZip object library.  Modules sensitive to DLL/REENTRANT.
-O_UNZIPL = $(PROD)/api_l.o       \
-           $(PROD)/apihelp_l.o   \
-           $(PROD)/crypt_l.o     \
-           $(PROD)/explode_l.o   \
-           $(PROD)/extract_l.o   \
-           $(PROD)/fileio_l.o    \
-           $(PROD)/globals_l.o   \
-           $(PROD)/iconv_map_l.o \
-           $(PROD)/if_lzma_l.o   \
-           $(PROD)/if_ppmd_l.o   \
-           $(PROD)/inflate_l.o   \
-           $(PROD)/list_l.o      \
-           $(PROD)/process_l.o   \
-           $(PROD)/ttyio_l.o     \
-           $(PROD)/ubz2err_l.o   \
-           $(PROD)/unshrink_l.o  \
-           $(PROD)/unzip_l.o     \
-           $(PROD)/zipinfo_l.o   \
-           $(OSDEP_OCU:.o=_l.o)
+O_UNZIPL  = $(PROD)/api_l.o       \
+            $(PROD)/apihelp_l.o   \
+            $(PROD)/crypt_l.o     \
+            $(PROD)/explode_l.o   \
+            $(PROD)/extract_l.o   \
+            $(PROD)/fileio_l.o    \
+            $(PROD)/globals_l.o   \
+            $(PROD)/iconv_map_l.o \
+            $(PROD)/if_lzma_l.o   \
+            $(PROD)/if_ppmd_l.o   \
+            $(PROD)/inflate_l.o   \
+            $(PROD)/list_l.o      \
+            $(PROD)/process_l.o   \
+            $(PROD)/ttyio_l.o     \
+            $(PROD)/ubz2err_l.o   \
+            $(PROD)/unshrink_l.o  \
+            $(PROD)/unzip_l.o     \
+            $(PROD)/zipinfo_l.o   \
+            $(OSDEP_OCU:.o=_l.o)
 
 # object files: UnZip object library.  Modules insensitive to DLL/REENTRANT.
-O_UNZIPN = $(PROD)/crc32.o      \
-           $(PROD)/envargs.o    \
-           $(PROD)/match.o      \
-           $(PROD)/unreduce.o   \
-           $(OSDEP_OS)
+O_UNZIPN  = $(PROD)/crc32.o      \
+            $(PROD)/envargs.o    \
+            $(PROD)/match.o      \
+            $(PROD)/unreduce.o   \
+            $(OSDEP_OS)
 
 # object files: UnZip DLL
-O_DLL    = $(O_UNZIP)           \
-           $(PROD)/api.o        \
-           $(PROD)/apihelp.o
+O_DLL     = $(O_UNZIP)           \
+            $(PROD)/api.o        \
+            $(PROD)/apihelp.o
 
-O_STUB   = $(PROD)/unzipstb.o
+O_STUB    = $(PROD)/unzipstb.o
 
 # object files: unzipsfx
-O_SFX    = $(PROD)/unzipsfx.o    \
-           $(PROD)/crc32_s.o     \
-           $(PROD)/crypt_s.o     \
-           $(PROD)/extract_s.o   \
-           $(PROD)/fileio_s.o    \
-           $(PROD)/globals_s.o   \
-           $(PROD)/iconv_map_s.o \
-           $(PROD)/if_lzma_s.o   \
-           $(PROD)/if_ppmd_s.o   \
-           $(PROD)/inflate_s.o   \
-           $(PROD)/match_s.o     \
-           $(PROD)/process_s.o   \
-           $(PROD)/ttyio_s.o     \
-           $(PROD)/ubz2err_s.o   \
-           $(OSDEP_OCS:.o=_s.o)  \
-           $(OSDEP_OS)
+O_SFX     = $(PROD)/unzipsfx.o    \
+            $(PROD)/crc32_s.o     \
+            $(PROD)/crypt_s.o     \
+            $(PROD)/extract_s.o   \
+            $(PROD)/fileio_s.o    \
+            $(PROD)/globals_s.o   \
+            $(PROD)/iconv_map_s.o \
+            $(PROD)/if_lzma_s.o   \
+            $(PROD)/if_ppmd_s.o   \
+            $(PROD)/inflate_s.o   \
+            $(PROD)/match_s.o     \
+            $(PROD)/process_s.o   \
+            $(PROD)/ttyio_s.o     \
+            $(PROD)/ubz2err_s.o   \
+            $(OSDEP_OCS:.o=_s.o)  \
+            $(OSDEP_OS)
 
 # object files: funzip
-O_FUZ    = $(PROD)/funzip.o     \
-           $(PROD)/crc32_f.o    \
-           $(PROD)/crypt_f.o    \
-           $(PROD)/globals_f.o  \
-           $(PROD)/inflate_f.o  \
-           $(PROD)/ttyio_f.o    \
-           $(OSDEP_OCF:.o=_f.o) \
-           $(OSDEP_OS)
+O_FUZ     = $(PROD)/funzip.o     \
+            $(PROD)/crc32_f.o    \
+            $(PROD)/crypt_f.o    \
+            $(PROD)/globals_f.o  \
+            $(PROD)/inflate_f.o  \
+            $(PROD)/ttyio_f.o    \
+            $(OSDEP_OCF:.o=_f.o) \
+            $(OSDEP_OS)
 
 # object files: Assembler CRC (Source: msdos/crc_i86.S)
 # - All OS-dependent, by unix/configure based on PORT
-O_CRC_I  = $(PROD)/crc_i86.o
+O_CRC_I   = $(PROD)/crc_i86.o
 
 # object files: Assembler CRC (Source: crc_i386.S)
 # - All OS-dependent, by unix/configure based on PORT
-O_CRC_G  = $(PROD)/crc_gcc.o
-O_CRC_SV = $(PROD)/crc_sysv.o
+O_CRC_G   = $(PROD)/crc_gcc.o
+O_CRC_SV  = $(PROD)/crc_sysv.o
 
 # object files: AES_WG encryption
-O_AES    = $(PROD)/aescrypt.o   \
-           $(PROD)/aeskey.o     \
-           $(PROD)/aestab.o     \
-           $(PROD)/fileenc.o    \
-           $(PROD)/hmac.o       \
-           $(PROD)/prng.o       \
-           $(PROD)/pwd2key.o    \
-           $(PROD)/sha1.o
+O_AES     = $(PROD)/aescrypt.o   \
+            $(PROD)/aeskey.o     \
+            $(PROD)/aestab.o     \
+            $(PROD)/fileenc.o    \
+            $(PROD)/hmac.o       \
+            $(PROD)/prng.o       \
+            $(PROD)/pwd2key.o    \
+            $(PROD)/sha1.o
+
+# object files: PKWARE DCL Implode compression
+O_PKDCL   = $(PROD)/blast.o
 
 # object files: LZMA compression
-O_LZMA   = $(PROD)/LzFind.o     \
-           $(PROD)/LzmaDec.o    \
-           $(PROD)/CpuArch.o    \
-           $(O_LZMA_AARCH64)
+O_LZMA    = $(PROD)/LzFind.o     \
+            $(PROD)/LzmaDec.o    \
+            $(PROD)/CpuArch.o    \
+            $(O_LZMA_AARCH64)
 
 # object files: IBM Terse compression
-O_TERSE  = $(PROD)/TerseHeader.o          \
-           $(PROD)/TerseBlockReader.o     \
-           $(PROD)/TerseDecompresser.o    \
-           $(PROD)/SpackDecompresser.o    \
-           $(PROD)/NonSpackDecompresser.o \
-           $(PROD)/UZterse.o
+O_TERSE   = $(PROD)/TerseHeader.o          \
+            $(PROD)/TerseBlockReader.o     \
+            $(PROD)/TerseDecompresser.o    \
+            $(PROD)/SpackDecompresser.o    \
+            $(PROD)/NonSpackDecompresser.o \
+            $(PROD)/UZterse.o
 
 # object files: WavPack compression
-O_WAVPACK  = $(PROD)/common_utils.o  \
-             $(PROD)/decorr_utils.o  \
-             $(PROD)/entropy_utils.o \
-             $(PROD)/open_legacy.o   \
-             $(PROD)/open_utils.o    \
-             $(PROD)/read_words.o    \
-             $(PROD)/unpack.o        \
-             $(PROD)/unpack_floats.o \
-             $(PROD)/unpack_utils.o  \
-             $(O_WAVPACK_ARM)        \
-             $(O_WAVPACK_AMD64)      \
-             $(O_WAVPACK_X86)
+O_WAVPACK = $(PROD)/common_utils.o  \
+            $(PROD)/decorr_utils.o  \
+            $(PROD)/entropy_utils.o \
+            $(PROD)/open_legacy.o   \
+            $(PROD)/open_utils.o    \
+            $(PROD)/read_words.o    \
+            $(PROD)/unpack.o        \
+            $(PROD)/unpack_floats.o \
+            $(PROD)/unpack_utils.o  \
+            $(O_WAVPACK_ARM)        \
+            $(O_WAVPACK_AMD64)      \
+            $(O_WAVPACK_X86)
 
 # object files: Zstandard compression
-O_ZSTD   = $(PROD)/zstd_common.o           \
-           $(PROD)/zstd_decompress.o       \
-           $(PROD)/zstd_decompress_block.o \
-           $(PROD)/zstd_ddict.o            \
-           $(PROD)/huf_decompress.o        \
-           $(PROD)/error_private.o         \
-           $(PROD)/entropy_common.o        \
-           $(PROD)/fse_decompress.o        \
-           $(PROD)/xxhash.o                \
-           $(PROD)/zstd_v05.o              \
-           $(PROD)/zstd_v06.o              \
-           $(PROD)/zstd_v07.o              \
-           $(O_ZSTD_AMD64)
+O_ZSTD    = $(PROD)/zstd_common.o           \
+            $(PROD)/zstd_decompress.o       \
+            $(PROD)/zstd_decompress_block.o \
+            $(PROD)/zstd_ddict.o            \
+            $(PROD)/huf_decompress.o        \
+            $(PROD)/error_private.o         \
+            $(PROD)/entropy_common.o        \
+            $(PROD)/fse_decompress.o        \
+            $(PROD)/xxhash.o                \
+            $(PROD)/zstd_v05.o              \
+            $(PROD)/zstd_v06.o              \
+            $(PROD)/zstd_v07.o              \
+            $(O_ZSTD_AMD64)
 
 # object files: PPMd compression
-O_PPMD   = $(PROD)/Ppmd8.o      \
-           $(PROD)/Ppmd8Dec.o   \
-           $(PROD)/CpuArchP.o
+O_PPMD    = $(PROD)/Ppmd8.o      \
+            $(PROD)/Ppmd8Dec.o   \
+            $(PROD)/CpuArchP.o
 
 # object files: ZLIB compression
 # - N/A.  ZLIB is not built as part of UnZip.
@@ -713,31 +728,34 @@ O_PPMD   = $(PROD)/Ppmd8.o      \
 #----------------------------------------------------------------------------
 
 # object library: AES_WG encryption
-AR_AES   = $(PROD)/libiz_aes_wg.a
+AR_AES     = $(PROD)/libiz_aes_wg.a
+
+# object library: PKWARE DCL Implode compression
+AR_PKDCL   = $(PROD)/libiz_pkdcl.a
 
 # object library: BZIP2 compression
-AR_BZ    = bzip2/libbz2.a
+AR_BZ      = bzip2/libbz2.a
 
 # object library: LZMA compression
-AR_LZMA  = $(PROD)/libiz_lzma.a
+AR_LZMA    = $(PROD)/libiz_lzma.a
 
 # object library: IBM Terse compression
-AR_TERSE = $(PROD)/libiz_terse.a
+AR_TERSE   = $(PROD)/libiz_terse.a
 
 # object library: IBM Terse compression
 AR_WAVPACK = $(PROD)/libiz_wavpack.a
 
 # object library: Zstandard compression
-AR_ZSTD  = $(PROD)/libiz_zstd.a
+AR_ZSTD    = $(PROD)/libiz_zstd.a
 
 # object library: PPMd compression
-AR_PPMD  = $(PROD)/libiz_ppmd.a
+AR_PPMD    = $(PROD)/libiz_ppmd.a
 
 # object library: Callable UnZip
-AR_UNZIP = $(PROD)/libizunzip.a
+AR_UNZIP   = $(PROD)/libizunzip.a
 
 # object library: ZLIB compression
-AR_Z     = zlib/libz.a
+AR_Z       = zlib/libz.a
 
 #----------------------------------------------------------------------------
 #  Build configuration:  Executable programs
@@ -1156,6 +1174,13 @@ $(PROD)/sha1.o:     aes_wg/sha1.c     $(H_AES)
 
 #----------------------------------------------------------------------------
 
+# C Compile rules: PKWARE DCL Implode compression
+
+$(PROD)/blast.o: blast/blast.c $(H_PKDCL)
+	$(CC) -c $(CF) -o $@ blast/blast.c
+
+#----------------------------------------------------------------------------
+
 # C and ASM Compile rules: LZMA compression
 
 $(PROD)/LzFind.o:   lzma/LzFind.c     $(H_LZMA)
@@ -1395,6 +1420,14 @@ $(AR_AES): $(O_AES)
 	$(AR) $@ $(O_AES)
 	-$(RANLIB) $@
 
+# Object library rule: PKWARE DCL Implode compression
+
+$(AR_PKDCL): $(O_PKDCL)
+	@echo 'Building/updating PKWARE DCL Implode object library...'
+	-$(RM) $@
+	$(AR) $@ $(O_PKDCL)
+	-$(RANLIB) $@
+
 # Object library rule: LZMA compression
 
 $(AR_LZMA): $(O_LZMA)
@@ -1463,10 +1496,10 @@ $(AR_Z):
 
 # Object library rule: Callable UnZip
 
-$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
+$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
 	@echo 'Building/updating Callable UnZip object library...'
 	sh unix/mlz.sh "$(AR_UNZIP)" "$(O_UNZIPL) $(O_UNZIPN)" \
-         $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
+         $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
 	-$(RANLIB) $@
 
 #----------------------------------------------------------------------------
@@ -1475,23 +1508,23 @@ $(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_LZMA) $(LIB_TERSE) $(LI
 
 # Link rule: unzip
 
-$(PPGM_UNZIP): $(O_UNZIP) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
+$(PPGM_UNZIP): $(O_UNZIP) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_LZMA) \
                 $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
-	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_AES_WG) $(LIB_LZMA) \
+	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) \
          $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: unzipsfx
 
-$(PPGM_SFX): $(O_SFX) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
+$(PPGM_SFX): $(O_SFX) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_LZMA) \
               $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z)
-	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_AES_WG) $(LIB_LZMA) \
+	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) \
          $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: funzip
 
-$(PPGM_FUZ): $(O_FUZ) $(LIB_AES_WG) $(LIB_BZ) $(LIB_LZMA) \
+$(PPGM_FUZ): $(O_FUZ) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_LZMA) \
               $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z)
-	$(LD) -o $@ $(LF1) $(O_FUZ) $(LIB_AES_WG) $(LIB_LZMA) \
+	$(LD) -o $@ $(LF1) $(O_FUZ) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) \
          $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z) $(LF2)
 
 # Link rule: zipinfo
@@ -1650,6 +1683,7 @@ $(PROD)/flags: unix/configure
          "LFLAGS1='$(LFLAGS1)'" \
          "LFLAGS2='$(LFLAGS2)'" \
          "NO_AES_WG='$(NO_AES_WG)'" \
+         "NO_PKDCL='$(NO_PKDCL)'" \
          "IZ_BZIP2='$(IZ_BZIP2)'" \
          "NO_IZ_BZIP2='$(NO_IZ_BZIP2)'" \
          "NO_LZMA='$(NO_LZMA)'" \
