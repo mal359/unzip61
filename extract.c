@@ -67,6 +67,7 @@
              UZlzma()                           (IZ_7ZIP)
              ppmd_read_byte()                   (IZ_7ZIP)
              UZppmd()                           (IZ_7ZIP)
+             UZjpeg()                           (JPEG_SUPPORT)
 
   ---------------------------------------------------------------------------*/
 
@@ -107,6 +108,10 @@ static int UZxz OF((__GPRO));
 
 #ifdef ZSTD_SUPPORT
 static int UZzstd OF((__GPRO));
+#endif
+
+#ifdef JPEG_SUPPORT
+static int UZjpeg OF((__GPRO));
 #endif
 
 #ifdef WAVPACK_SUPPORT
@@ -381,6 +386,9 @@ static ZCONST char Far InvalidComprData[] = "invalid compressed data to ";
 #ifdef ZSTD_SUPPORT
   static ZCONST char Far UnZstd[] = "unZstandardize";
 #endif
+#ifdef JPEG_SUPPORT
+  static ZCONST char Far UnJPEG[] = "UnJPEG";
+#endif
 #ifdef WAVPACK_SUPPORT
   static ZCONST char Far WavUnpack[] = "WavUnpack";
 #endif
@@ -449,7 +457,7 @@ static ZCONST char Far InfoMsgXZEmpty[] =
 
 /* Inconsistent Java "CAFE" extra fields (local v. central dir.). */
 static ZCONST char Far InfoInconsistentJavaCAFE[] =
-     "Inconsistent cantral-local Java CAFE.  Expect name warnings/problems.\n";
+     "Inconsistent central-local Java CAFE.  Expect name warnings/problems.\n";
 
 #ifdef TERSE_SUPPORT
 ZCONST char Far InfoMsgTerse[] =
@@ -461,6 +469,12 @@ ZCONST char Far InfoMsgTerseNative[] =
 #ifdef WAVPACK_SUPPORT
 static ZCONST char Far UnsuppWavPack[] = "unsupported WavPack format to ";
 #endif /* def WAVPACK_SUPPORT */
+
+#ifdef JPEG_SUPPORT
+static ZCONST char Far InfoMsgJPEG[] =
+  "\n     JPEG: %ux%u pixels, %u bits, %u comp, "
+  "%ux%u MCU, slice = %u. ";
+#endif
 
 
 /*******************************************/
@@ -1653,8 +1667,8 @@ static int unkn_cmpr_mthd( __GX)
 
 /* UNZVERS_SUPPORT macro: Version Needed to Extract. */
 
-#if ((defined(IZ_7ZIP) || defined(WAVPACK_SUPPORT) || defined(ZSTD_SUPPORT)) && \
-    (UNZIP_VERSION < UNZIP_WINZIP_VERS)) || \
+#if ((defined(IZ_7ZIP) || defined(JPEG_SUPPORT) || defined(WAVPACK_SUPPORT) || \
+    defined(ZSTD_SUPPORT)) && (UNZIP_VERSION < UNZIP_WINZIP_VERS)) || \
     (defined(TERSE_SUPPORT) && (UNZIP_VERSION < UNZIP_TERSE_VERS)) || \
     (defined(BZIP2_SUPPORT) && (UNZIP_VERSION < UNZIP_BZIP2_VERS)) || \
     (defined(PKDCL_SUPPORT) && (UNZIP_VERSION < UNZIP_DCLIMPLODE_VERS))
@@ -3174,7 +3188,7 @@ static int extract_or_test_member( __GX)
                           LoadFarStringSmall(ErrUnzipFile), r == 3?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnZstd),
+                          LoadFarStringSmall2(UnJPEG),
                           FnFilter1(G.filename)));
                     }
                     else
@@ -3183,7 +3197,7 @@ static int extract_or_test_member( __GX)
                           LoadFarStringSmall(ErrUnzipNoFile), r == 3?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnZstd)));
+                          LoadFarStringSmall2(UnJPEG)));
                     }
                     error = ((r == 3) ? PK_MEM3 : PK_ERR);
                 }
@@ -3194,6 +3208,50 @@ static int extract_or_test_member( __GX)
             }
             break;
 #endif /* ZSTD_SUPPORT */
+
+#ifdef JPEG_SUPPORT
+        case JPEGED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "unJPEG'";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "unJPEG'", 1);
+              }
+			}
+
+            if ((r = UZjpeg(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile), r == 3?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnJPEG),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile), r == 3?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnJPEG)));
+                    }
+                    error = ((r == 3) ? PK_MEM3 : PK_ERR);
+                }
+                else
+                {
+                    error = r;
+                }
+            }
+            break;
+#endif /* JPEG_SUPPORT */
 
 #ifdef WAVPACK_SUPPORT
         case WAVPACKED:
@@ -8143,6 +8201,203 @@ int UZzstd( __GX)
 } /* UZzstd(). */
 
 #endif /* ZSTD_SUPPORT */
+
+#ifdef JPEG_SUPPORT
+
+/***************************/
+/*  Function UZjpeg()      */
+/***************************/
+/* Decompress a JPEG-compressed entry using XADMaster's routines. */
+
+static size_t UZjpeg_Read( void *context, uint8_t *buffer, size_t length)
+{
+# ifdef REENTRANT
+    Uz_Globs *pG = (Uz_Globs *)context;
+# else
+    (void)context;
+# endif
+    size_t total = 0;
+
+    while (total < length)
+    {
+        if (G.incnt > 0)
+        {
+            size_t n = length - total;
+            if (n > (size_t)G.incnt)
+                n = (size_t)G.incnt;
+            memcpy( buffer + total, G.inptr, n);
+            G.inptr += n;
+            G.incnt -= (int)n;
+            total   += n;
+            continue;
+        }
+
+        /* No more input for this member: hard stop.  Prevents reading
+         * across into the next ZIP entry on a malformed/truncated stream.
+         * Mirrors uzwv_read_bytes() in UZWavPack().
+         */
+        if ((G.csize <= 0) || (fillinbuf( __G) <= 0))
+            break;
+    }
+    return total;
+}
+
+static int UZjpeg_Status( int err)
+{
+    switch (err)
+    {
+        case WinZipJPEGNoError:            return 0;
+        case WinZipJPEGOutOfMemoryError:   return 3;   /* caller -> PK_MEM3 */
+        default:                           return 2;   /* caller -> PK_ERR  */
+    }
+}
+
+int UZjpeg( __GX)
+#ifdef NO_PROTO
+    __GDEF
+#endif /* def NO_PROTO */
+{
+    int retval = 0;
+    int err;
+    int info_emitted = 0;
+    WinZipJPEGDecompressor *wj;
+    ulg fill = 0;
+
+    Trace(( stderr, "UZjpeg()\n"));
+
+#if defined(DLL) && !defined(NO_SLIDE_REDIR)
+    if (G.redirect_slide)
+        wsize = G.redirect_size, redirSlide = G.redirect_buffer;
+    else
+        wsize = WSIZE, redirSlide = slide;
+#endif
+
+    wj = AllocWinZipJPEGDecompressor( UZjpeg_Read,
+# ifdef REENTRANT
+     (void *)pG
+# else
+     NULL
+# endif
+    );
+    if (wj == NULL)
+        return 3;
+
+    err = ReadWinZipJPEGHeader( wj);
+    if (err != WinZipJPEGNoError)
+    {
+        retval = UZjpeg_Status( err);
+        goto uzzjpeg_cleanup_exit;
+    }
+
+    while (!IsFinalWinZipJPEGBundle( wj))
+    {
+        err = ReadNextWinZipJPEGBundle( wj);
+        if (err != WinZipJPEGNoError)
+        {
+            retval = UZjpeg_Status( err);
+            goto uzzjpeg_cleanup_exit;
+        }
+
+        if (!info_emitted && uO.tflag && uO.vflag)
+        {
+            Info( slide, 0, ((char *)slide, LoadFarString( InfoMsgJPEG),
+             wj->jpeg.width, wj->jpeg.height,
+             wj->jpeg.bits,
+             wj->jpeg.numcomponents,
+             wj->jpeg.horizontalmcus, wj->jpeg.verticalmcus,
+             wj->slicevalue));
+            info_emitted = 1;
+        }
+
+        /* Emit this bundle's metadata (SOI, APPn, DQT, SOF, SOS, ...).
+         * The final bundle's metadata ends with EOI; we emit it too, then
+         * break below. */
+        {
+            uint8_t *md  = WinZipJPEGBundleMetadataBytes( wj);
+            ulg      mdn = (ulg)WinZipJPEGBundleMetadataLength( wj);
+
+            while (mdn > 0)
+            {
+                ulg avail = (ulg)wsize - fill;
+                ulg n     = (mdn < avail) ? mdn : avail;
+
+                if (avail == 0)
+                {
+                    if ((retval = FLUSH( fill)) != 0)
+                        goto uzzjpeg_cleanup_exit;
+                    if (G.disk_full)
+                    {
+                        retval = PK_DISK;
+                        goto uzzjpeg_cleanup_exit;
+                    }
+                    fill  = 0;
+                    avail = (ulg)wsize;
+                }
+
+                n = (mdn < avail) ? mdn : avail;
+                memcpy( redirSlide + fill, md, (size_t)n);
+                fill += n;
+                md   += n;
+                mdn  -= n;
+            }
+        }
+
+        if (IsFinalWinZipJPEGBundle( wj))
+            break;
+
+        /* One or more slices of arithmetic-coded MCU data. */
+        while (AreMoreWinZipJPEGSlicesAvailable( wj))
+        {
+            err = ReadNextWinZipJPEGSlice( wj);
+            if (err != WinZipJPEGNoError)
+            {
+                retval = UZjpeg_Status( err);
+                goto uzzjpeg_cleanup_exit;
+            }
+
+            while (AreMoreWinZipJPEGBytesAvailable( wj))
+            {
+                ulg avail = (ulg)wsize - fill;
+                size_t n;
+
+                if (avail == 0)
+                {
+                    if ((retval = FLUSH( fill)) != 0)
+                        goto uzzjpeg_cleanup_exit;
+                    if (G.disk_full)
+                    {
+                        retval = PK_DISK;
+                        goto uzzjpeg_cleanup_exit;
+                    }
+                    fill  = 0;
+                    avail = (ulg)wsize;
+                }
+
+                n = EncodeWinZipJPEGBlocksToBuffer( wj,
+                 redirSlide + fill, (size_t)avail);
+                if (n == 0)
+                    break;          /* encoder has nothing left */
+                fill += (ulg)n;
+            }
+        }
+    }
+
+    /* Final flush of slide[]. */
+    if (fill > 0)
+    {
+        if ((retval = FLUSH( fill)) != 0)
+            goto uzzjpeg_cleanup_exit;
+        if (G.disk_full)
+            retval = PK_DISK;
+    }
+
+uzzjpeg_cleanup_exit:
+    if (wj != NULL)
+        FreeWinZipJPEGDecompressor( wj);
+    return retval;
+} /* UZjpeg(). */
+
+#endif /* def JPEG_SUPPORT */
 
 #ifdef WAVPACK_SUPPORT
 

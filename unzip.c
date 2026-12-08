@@ -637,13 +637,20 @@ static ZCONST char Far Unshrink_Sup[] =
 #  endif
 #  ifdef USE_UNREDUCE_PUBLIC
 static ZCONST char Far Use_Unreduce[] =
- "USE_UNREDUCE_PUBLIC  (PKZIP 0.8 Reduce compression, public-domain)";
+ "USE_UNREDUCE_PUBLIC  (PKZIP 0.8 Reduce compression)";
 #  else
 #   ifdef USE_UNREDUCE_SMITH
 static ZCONST char Far Use_Unreduce[] =
- "USE_UNREDUCE_SMITH   (PKZIP 0.8 Reduce compression, proprietary)";
+ "USE_UNREDUCE_SMITH   (PKZIP 0.8 Reduce compression)";
+#    if defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT) || defined(IZ_7ZIP_ARM)
 static ZCONST char Far Use_UnreduceSc[] =
- "                     (UnReduce copyright (c) 1989 by S. H. Smith.)";
+ "                     (UnReduce copyright (c) 1989 by S. H. Smith.)\n"
+ "                     (THIS BINARY MAY NOT BE REDISTRIBUTED!)";
+#    else
+static ZCONST char Far Use_UnreduceSc[] =
+ "                     (UnReduce copyright (c) 1989 by S. H. Smith.)\n"
+ "                     (For non-commercial use only.)";
+#    endif
 #   endif
 #  endif
 #  ifdef UNICODE_SUPPORT
@@ -700,10 +707,10 @@ static ZCONST char Far Use_VFAT_support[] = "USE_VFAT";
 static ZCONST char Far UseZlib[] =
  "USE_ZLIB             (Using ZLIB, build ver. %s, run-time %s)";
 #  endif /* def USE_ZLIB */
-#  ifdef BZIP2_SUPPORT
+#  ifdef PKDCL_SUPPORT
 static ZCONST char Far DCLImplode_Sup[] =
  "PKDCL_SUPPORT        (PKZIP 2.5 PKWARE DCL Implode compression)";
-#  endif /* def BZIP2_SUPPORT */
+#  endif /* def PKDCL_SUPPORT */
 static ZCONST char Far BZip2_Sup[] =
  "BZIP2_SUPPORT        (PKZIP 4.6 bzip2 compression, v. %s)";
 #  endif /* def BZIP2_SUPPORT */
@@ -712,7 +719,11 @@ static ZCONST char Far Terse_Sup[] =
 #  endif /* def TERSE_SUPPORT */
 #  ifdef IZ_7ZIP
 static ZCONST char Far 7Zip_Sup[] =
- "IZ_7ZIP         (PKZIP 6.3 LZMA, XZ, and PPMd+ compression, v. %s)";
+ "IZ_7ZIP              (PKZIP 6.3 LZMA, XZ, and PPMd+ compression, v. %s)";
+#  endif /* def IZ_7ZIP */
+#  ifdef IZ_7ZIP
+static ZCONST char Far JPEG_Sup[] =
+ "JPEG_SUPPORT         (PKZIP 6.3 JPEG compression)";
 #  endif /* def IZ_7ZIP */
 static ZCONST char Far WavPack_Sup[] =
  "WAVPACK_SUPPORT      (PKZIP 6.3 WavPack compression, v. %s)";
@@ -787,13 +798,27 @@ static ZCONST char Far EnvGO32TMP[] = "GO32TMP";
 # ifndef SFX
 #  ifdef VMSCLI
 /* Used in vms/cmdline.c, so not static in VMS CLI.  "/lic" v. "--lic". */
+#   if defined(USE_UNREDUCE_SMITH) && if (defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT))
+ZCONST char Far UnzipUsageLine1[] = "\
+Info-ZIP UnZip %s (%s)%s\n\
+ Copyright (c) 1990-2026 Info-ZIP.  License: unzip /license\n\
+ THIS BINARY MAY NOT BE REDISTRIBUTED!\n";
+#   else
 ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\
  Copyright (c) 1990-2026 Info-ZIP.  License: unzip /license\n";
+#   endif
 #  else /* def VMSCLI */
+#   if defined(USE_UNREDUCE_SMITH) && if (defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT) || defined(IZ_7ZIP_ARM))
+static ZCONST char Far UnzipUsageLine1[] = "\
+Info-ZIP UnZip %s (%s)%s\n\
+ Copyright (c) 1990-2026 Info-ZIP.  License: unzip --license\n\
+ THIS BINARY MAY NOT BE REDISTRIBUTED!\n";
+#   else
 static ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\
  Copyright (c) 1990-2026 Info-ZIP.  License: unzip --license\n";
+#   endif
 #  endif /* def VMSCLI [else] */
 
 static ZCONST char Far UnzipVersionLine[] = "\
@@ -4135,11 +4160,16 @@ void show_version_info( __GX)
 #  endif /* def TERSE_SUPPORT */
 #  ifdef IZ_7ZIP
         sprintf((char *)(slide+256), LoadFarStringSmall(7Zip_Sup),
-         version_lzma());
+         version_7zip());
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
          (char *)(slide+256)));
         ++numopts;
 #  endif /* def IZ_7ZIP */
+#  ifdef JPEG_SUPPORT
+        Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
+          LoadFarStringSmall(JPEG_Sup)));
+        ++numopts;
+#  endif /* def JPEG_SUPPORT */
 #  ifdef WAVPACK_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(WavPak_Sup),
          WavpackGetLibraryVersionString());

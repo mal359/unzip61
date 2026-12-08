@@ -102,6 +102,12 @@
 # include "szip/Xz.h"
 # include "szip/XzCrc64.h"
 
+/* Return 7-Zip SDK version string. */
+char *version_7zip()
+{
+  return MY_VERSION;
+}
+
 /****************************************************************************
  *
  * LZMA interface
@@ -247,14 +253,6 @@ int g_lzma_props_decode( __GPRO__ unsigned char *lzma_props)
 zvoid *g_lzma_state_lzma_pf( __GPRO)
 {
   return (&G_LZMA_P->state_lzma);
-}
-
-
-/* Return value of LZMA MY_VERSION.
- */
-char *version_lzma()
-{
-  return MY_VERSION;
 }
 
 /****************************************************************************
@@ -457,14 +455,6 @@ zvoid ppmd8_consts( unsigned *max, unsigned *min, int *sz_err_dat)
 SRes sz_error_data_ppmd_f()
 {
   return SZ_ERROR_DATA;
-}
-
-
-/* Return value of PPMd MY_VERSION.
- */
-char *version_ppmd()
-{
-  return MY_VERSION;
 }
 
 /****************************************************************************
@@ -920,13 +910,6 @@ zvoid xz_consts( int *sz_err_mem, int *sz_err_dat,
     *sz_err_unsup = SZ_ERROR_UNSUPPORTED;
   if (sz_err_crc != NULL)
     *sz_err_crc = SZ_ERROR_CRC;
-}
-
-
-/* Return XZ (7-Zip SDK) version string. */
-char *version_xz()
-{
-  return MY_VERSION;
 }
 
 #else /* def IZ_7ZIP */

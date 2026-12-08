@@ -170,6 +170,10 @@
 #  include "terse/TerseDecompresser.h"
 # endif /* def TERSE_SUPPORT */
 
+# ifdef JPEG_SUPPORT
+#  include "jpeg/Decompressor.h"
+# endif /* def JPEG_SUPPORT */
+
 # ifdef WAVPACK_SUPPORT
 #  include "wavpack/wavpack.h"
 # endif /* def WAVPACK_SUPPORT */

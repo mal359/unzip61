@@ -854,17 +854,18 @@ extern void izu_md_check( void);
 /*************/
 
 /* Version-Needed-to-Extract values by feature. */
-# define UNZIP_WINZIP_VERS           63  /* 6.3 for LZMA, XZ, WavPack, Zstd, PPMd, ... */
+# define UNZIP_WINZIP_VERS           63  /* 6.3 for LZMA, XZ, JPEG, WavPack, Zstd, PPMd+, ... */
 # define UNZIP_TERSE_VERS            62  /* 6.2 for IBM Terse. */
 # define UNZIP_BZIP2_VERS            46  /* 4.6 for bzip2. */
 # define UNZIP_ZIP64_VERS            45  /* 4.5 for ZIP64. */
 # define UNZIP_DCLIMPLODE_VERS       25  /* 2.5 for PKWARE DCL Implode */
 
-# if defined( IZ_7ZIP) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT)
+# if defined( IZ_7ZIP) || defined( JPEG_SUPPORT) || defined( WAVPACK_SUPPORT) || \
+  defined( ZSTD_SUPPORT)
 #  ifndef UNZIP_VERSION
 #   define UNZIP_VERSION UNZIP_WINZIP_VERS
 #  endif
-# endif /* defined( IZ_7ZIP) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) */
+# endif /* defined( IZ_7ZIP) || defined( JPEG_SUPPORT) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) */
 
 # ifdef TERSE_SUPPORT
 #  ifndef UNZIP_VERSION
@@ -3061,6 +3062,10 @@ int    huft_build                OF((__GPRO__ ZCONST unsigned *b, unsigned n,
 # ifdef TERSE_SUPPORT
    int    UZTerse                OF((__GPRO));                  /* extract.c */
 # endif /* def TERSE_SUPPORT */
+
+# ifdef JPEG_SUPPORT
+   int    UZjpeg                 OF((__GPRO));                  /* extract.c */
+# endif /* def JPEG_SUPPORT */
 
 # ifdef WAVPACK_SUPPORT
    int    UZWavPack              OF((__GPRO));                  /* extract.c */
