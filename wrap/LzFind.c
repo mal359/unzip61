@@ -8,9 +8,9 @@
 */
 
 /*
- * Wrapper for "lzma/LzFind.c".
+ * Wrapper for "szip/LzFind.c".
  */
 
-#ifdef LZMA_SUPPORT
-# include "../lzma/LzFind.c"
+#ifdef IZ_7ZIP
+# include "../szip/LzFind.c"
 #endif

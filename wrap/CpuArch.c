@@ -8,9 +8,9 @@
 */
 
 /*
- * Wrapper for "lzma/CpuArch.c". MAL 2025
+ * Wrapper for "szip/CpuArch.c". MAL 2026
  */
 
-#ifdef LZMA_SUPPORT
-# include "../lzma/CpuArch.c"
+#ifdef IZ_7ZIP
+# include "../szip/CpuArch.c"
 #endif

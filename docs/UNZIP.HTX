@@ -255,7 +255,7 @@ UNZIP
         error message is emitted if a CRC mismatch is detected.
 
         Adding -v to -t adds some diagnostic information to the  report  for
-        archive members with LZMA or PPMd compression.
+        archive members with LZMA, XZ, or PPMd compression.
 
 
 UNZIP
@@ -2271,8 +2271,12 @@ UNZIP
          10  dcli  PKWARE Data Compression Library Imploding - IBM TERSE (old)
          12  bzp2  bzip2
          14  lzma  LZMA
+         16  cmps  IBM z/OS CMPSC
          18  ters  IBM TERSE (new)
          19  lz77  IBM LZ77 z Architecture (PFS)
+         93  zstd  Zstandard
+         94  mp3#  MP3
+         95  xz##  XZ
          96  jpeg  JPEG
          97  wavp  WavPack
          98  ppmd  PPMd version I, Rev 1

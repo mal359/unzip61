@@ -62,11 +62,11 @@
              UZblast()                          (PKDCL_SUPPORT)
              UZbunzip2()                        (BZIP2_SUPPORT)
              UZTerse()                          (TERSE_SUPPORT)
-             UZlzma()                           (LZMA_SUPPORT)
              UZzstd()                           (ZSTD_SUPPORT)
              UZWavPack()                        (WAVPACK_SUPPORT)
-             ppmd_read_byte()                   (PPMD_SUPPORT)
-             UZppmd()                           (PPMD_SUPPORT)
+             UZlzma()                           (IZ_7ZIP)
+             ppmd_read_byte()                   (IZ_7ZIP)
+             UZppmd()                           (IZ_7ZIP)
 
   ---------------------------------------------------------------------------*/
 
@@ -99,8 +99,10 @@ static int UZbunzip2 OF((__GPRO));
 extern int UZTerse OF((__GPRO));
 #endif
 
-#ifdef LZMA_SUPPORT
+#ifdef IZ_7ZIP
 static int UZlzma OF((__GPRO));
+static int UZppmd OF((__GPRO));
+static int UZxz OF((__GPRO));
 #endif
 
 #ifdef ZSTD_SUPPORT
@@ -109,10 +111,6 @@ static int UZzstd OF((__GPRO));
 
 #ifdef WAVPACK_SUPPORT
 static int UZWavPack OF((__GPRO));
-#endif
-
-#ifdef PPMD_SUPPORT
-static int UZppmd OF((__GPRO));
 #endif
 
 #define GRRDUMP(buf,len) { \
@@ -375,17 +373,16 @@ static ZCONST char Far InvalidComprData[] = "invalid compressed data to ";
 #ifdef TERSE_SUPPORT
   static ZCONST char Far Ramble[] = "ramble";
 #endif
-#ifdef LZMA_SUPPORT
+#ifdef IZ_7ZIP
   static ZCONST char Far UnLZMA[] = "unLZMA";
+  static ZCONST char Far UnXZ[] = "unXZ";
+  static ZCONST char Far UnPPMd[] = "unPPMd";
 #endif
 #ifdef ZSTD_SUPPORT
   static ZCONST char Far UnZstd[] = "unZstandardize";
 #endif
 #ifdef WAVPACK_SUPPORT
   static ZCONST char Far WavUnpack[] = "WavUnpack";
-#endif
-#ifdef PPMD_SUPPORT
-  static ZCONST char Far UnPPMd[] = "unPPMd";
 #endif
 #ifndef SFX
    static ZCONST char Far Explode[] = "explode";
@@ -445,6 +442,10 @@ static ZCONST char Far InfoMsgLZMA[] =
   "\n     LZMA: dicSize = %u, lc = %u, lp = %u, pb = %u. ";
 static ZCONST char Far InfoMsgPPMd[] =
   "\n     PPMd: flags = 0x%04x.  Order = %d, Mem = %dMB, Restore = %d. ";
+static ZCONST char Far InfoMsgXZ[] =
+  "\n     XZ: check = %s, blocks = %lu, filters = %s (dicSize = %lu). ";
+static ZCONST char Far InfoMsgXZEmpty[] =
+  "\n     XZ: check = %s, blocks = 0. ";
 
 /* Inconsistent Java "CAFE" extra fields (local v. central dir.). */
 static ZCONST char Far InfoInconsistentJavaCAFE[] =
@@ -1561,40 +1562,38 @@ static int extract_dest_dir( __GX)
 # define UNKN_BZ2( mthd) TRUE           /* Bzip2 (12) unknown. */
 #endif
 
-#ifdef LZMA_SUPPORT
+#ifdef IZ_7ZIP
 # define UNKN_LZMA( mthd) (mthd != LZMAED)
+# define UNKN_XZ( mthd)   (mthd != XZED)
+# define UNKN_PPMD( mthd) (mthd != PPMDED)
 #else
-# define UNKN_LZMA( mthd) TRUE          /* LZMA (14) unknown */
+# define UNKN_LZMA( mthd) TRUE          /* LZMA (14) unknown. */
+# define UNKN_XZ( mthd)   TRUE          /* XZ (95) unknown. */
+# define UNKN_PPMD( mthd) TRUE          /* PPMd (98) unknown. */
 #endif
 
 #ifdef TERSE_SUPPORT
 # define UNKN_TERSE( mthd) (mthd != IBMTERSED)
 #else
-# define UNKN_TERSE( mthd) TRUE          /* IBM Terse (18) unknown */
+# define UNKN_TERSE( mthd) TRUE          /* IBM Terse (18) unknown. */
 #endif
 
 #ifdef ZSTD_SUPPORT
 # define UNKN_ZSTD( mthd) (mthd != ZSTDED)
 #else
-# define UNKN_ZSTD( mthd) TRUE          /* Zstandard (93) unknown */
+# define UNKN_ZSTD( mthd) TRUE          /* Zstandard (93) unknown. */
 #endif
 
 #ifdef JPEG_SUPPORT
 # define UNKN_JPEG( mthd) (mthd != JPEGED)
 #else
-# define UNKN_JPEG( mthd) TRUE          /* JPEG (96) unknown */
+# define UNKN_JPEG( mthd) TRUE          /* JPEG (96) unknown. */
 #endif
 
 #ifdef WAVPACK_SUPPORT
 # define UNKN_WAVP( mthd) (mthd != WAVPACKED)
 #else
-# define UNKN_WAVP( mthd) TRUE          /* WavPack (97) unknown */
-#endif
-
-#ifdef PPMD_SUPPORT
-# define UNKN_PPMD( mthd) (mthd != PPMDED)
-#else
-# define UNKN_PPMD( mthd) TRUE          /* PPMd (98) unknown */
+# define UNKN_WAVP( mthd) TRUE          /* WavPack (97) unknown. */
 #endif
 
 
@@ -1645,7 +1644,8 @@ static int unkn_cmpr_mthd( __GX)
    ((mthd > ENHDEFLATED) &&
    (UNKN_DCL( mthd) && UNKN_BZ2( mthd) && UNKN_LZMA( mthd) &&
     UNKN_TERSE( mthd) && UNKN_ZSTD( mthd) &&  UNKN_JPEG( mthd) &&
-    UNKN_WAVP( mthd) && UNKN_PPMD( mthd) && UNKN_AES_WG( mthd))));
+    UNKN_XZ( mthd) && UNKN_WAVP( mthd) && UNKN_PPMD( mthd) &&
+    UNKN_AES_WG( mthd))));
 
   return sts;
 }
@@ -1653,8 +1653,7 @@ static int unkn_cmpr_mthd( __GX)
 
 /* UNZVERS_SUPPORT macro: Version Needed to Extract. */
 
-#if ((defined(LZMA_SUPPORT) || defined(WAVPACK_SUPPORT) || \
-    defined(ZSTD_SUPPORT) || defined(PPMD_SUPPORT)) && \
+#if ((defined(IZ_7ZIP) || defined(WAVPACK_SUPPORT) || defined(ZSTD_SUPPORT)) && \
     (UNZIP_VERSION < UNZIP_WINZIP_VERS)) || \
     (defined(TERSE_SUPPORT) && (UNZIP_VERSION < UNZIP_TERSE_VERS)) || \
     (defined(BZIP2_SUPPORT) && (UNZIP_VERSION < UNZIP_BZIP2_VERS)) || \
@@ -2998,7 +2997,7 @@ static int extract_or_test_member( __GX)
             break;
 #endif /* def BZIP2_SUPPORT */
 
-#ifdef LZMA_SUPPORT
+#ifdef IZ_7ZIP
         case LZMAED:
             if (!uO.tflag)
             {
@@ -3036,7 +3035,81 @@ static int extract_or_test_member( __GX)
                 error = r;
             }
             break;
-#endif /* LZMA_SUPPORT */
+        case XZED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "unXZ'";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "unXZ'", 1);
+              }
+            }
+
+            if ((r = UZxz(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnXZ),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnXZ)));
+                    }
+                }
+                error = r;
+            }
+            break;
+        case PPMDED:
+            if (!uO.tflag)
+            {
+#ifdef ENABLE_USER_PROGRESS
+              G.action_msg_str = "unPPMd'";
+#endif /* def ENABLE_USER_PROGRESS */
+              if (QCOND2)
+              {
+                action_msg( __G__ "unPPMd'", 1);
+              }
+            }
+
+            if ((r = UZppmd(__G)) != 0)
+            {
+                if (r < PK_DISK)
+                {
+                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnPPMd),
+                          FnFilter1(G.filename)));
+                    }
+                    else
+                    {
+                        Info(slide, 0x401, ((char *)slide,
+                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
+                          LoadFarString(NotEnoughMem) :
+                          LoadFarString(InvalidComprData),
+                          LoadFarStringSmall2(UnPPMd)));
+                    }
+                }
+                error = r;
+            }
+            break;
+#endif /* IZ_7ZIP */
 
 #ifdef TERSE_SUPPORT
         case IBMTERSED:
@@ -3164,46 +3237,6 @@ static int extract_or_test_member( __GX)
             }
             break;
 #endif /* def WAVPACK_SUPPORT */
-
-#ifdef PPMD_SUPPORT
-        case PPMDED:
-            if (!uO.tflag)
-            {
-#ifdef ENABLE_USER_PROGRESS
-              G.action_msg_str = "unPPMd'";
-#endif /* def ENABLE_USER_PROGRESS */
-              if (QCOND2)
-              {
-                action_msg( __G__ "unPPMd'", 1);
-              }
-            }
-
-            if ((r = UZppmd(__G)) != 0)
-            {
-                if (r < PK_DISK)
-                {
-                    if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
-                    {
-                        Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
-                          LoadFarString(NotEnoughMem) :
-                          LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnPPMd),
-                          FnFilter1(G.filename)));
-                    }
-                    else
-                    {
-                        Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
-                          LoadFarString(NotEnoughMem) :
-                          LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnPPMd)));
-                    }
-                }
-                error = r;
-            }
-            break;
-#endif /* PPMD_SUPPORT */
 
         default:        /* Should never get here.  Bad unkn_cmpr_mthd()? */
             Info(slide, 0x401, ((char *)slide,
@@ -7206,10 +7239,10 @@ uzbunzip_cleanup_exit:
 #endif /* BZIP2_SUPPORT */
 
 
-#ifdef LZMA_SUPPORT
+#ifdef IZ_7ZIP
 
-# include "lzma/LzmaDec.h"      /* LZMA constants, function prototypes. */
-# include "if_lzma.h"           /* Function prototypes for if_lzma.c. */
+# include "szip/LzmaDec.h"      /* LZMA constants, function prototypes. */
+# include "if_7zip.h"           /* Function prototypes for if_7zip.c. */
 
 /***********************/
 /*  Function UZlzma()  */
@@ -7407,12 +7440,402 @@ uzlzma_cleanup_exit:
     return sts;
 } /* UZlzma(). */
 
-#endif /* def LZMA_SUPPORT */
+typedef struct
+{
+    uch    *ptr;
+    SizeT   cnt;
+    UInt64  csize_rem;
+    int     csize_known;
+    int     eof;
+} uzxz_in_t;
 
+static int uzxz_refill( __GPRO__ uzxz_in_t *in)
+{
+    if (in->cnt > 0)
+        return 1;
+    if (in->eof || (in->csize_known && (in->csize_rem == 0)))
+        return 0;
 
-#ifdef PPMD_SUPPORT
+    if (fillinbuf( __G) == 0)
+    {
+        in->eof = 1;
+        return 0;
+    }
 
-# include "if_ppmd.h"           /* Function prototypes for if_ppmd.c. */
+    in->ptr = G.inptr;
+    in->cnt = (SizeT)G.incnt;
+    return 1;
+}
+
+static int uzxz_read_exact( __GPRO__ uzxz_in_t *in, Byte *dst, size_t len)
+{
+    if (in->csize_known && ((UInt64)len > in->csize_rem))
+        return -1;
+
+    while (len > 0)
+    {
+        size_t take;
+
+        if (!uzxz_refill( __G__ in))
+            return -1;
+
+        take = (in->cnt < len) ? (size_t)in->cnt : len;
+        memcpy( dst, in->ptr, take);
+        in->ptr += take;
+        in->cnt -= take;
+        if (in->csize_known)
+            in->csize_rem -= (UInt64)take;
+        dst += take;
+        len -= take;
+    }
+    return 0;
+}
+
+static int uzxz_read_index_vli( __GPRO__ uzxz_in_t *in, UInt64 *val_out,
+                                UInt64 *index_bytes)
+{
+    UInt64 val = 0;
+    unsigned i;
+
+    for (i = 0; i < 9; i++)
+    {
+        Byte b;
+        if (uzxz_read_exact( __G__ in, &b, 1) != 0)
+            return -1;
+
+        g_xz_index_crc_update( __G__ &b, 1);
+        (*index_bytes)++;
+        val |= ((UInt64)(b & 0x7F)) << (7 * i);
+
+        if ((b & 0x80) == 0)
+        {
+            *val_out = val;
+            return 0;
+        }
+    }
+
+    return -1;
+}
+
+/*********************/
+/*  Function UZxz()  */
+/*********************/
+
+static int UZxz( __GX)
+#ifdef NO_PROTO
+    __GDEF
+#endif /* def NO_PROTO */
+{
+    int sts = PK_OK;
+    int rc;
+    uzxz_in_t in;
+    int ucsize_known;
+    UInt64 ucsize_rem;
+
+    Byte hdr[12];
+    Byte block_hdr[1024];
+    Byte check_buf[64];
+    Byte pad_buf[4];
+    Byte footer[12];
+
+    UInt64 index_bytes;
+    UInt64 idx_num_blocks;
+    UInt64 idx_i;
+
+    if (g_xz_prep( __G) != IZ_XZ_OK)
+        return PK_MEM3;
+
+#if defined(DLL) && !defined(NO_SLIDE_REDIR)
+    if (G.redirect_slide)
+        wsize = G.redirect_size, redirSlide = G.redirect_buffer;
+    else
+        wsize = WSIZE, redirSlide = slide;
+#endif
+
+    /* Snapshot bounded member input; bit-3 streaming with 0/0 sizes
+     * is the only case where member bounds are not known upfront.
+     */
+    in.ptr         = G.inptr;
+    in.cnt         = (SizeT)G.incnt;
+    in.eof         = 0;
+    in.csize_known = (G.csize > 0);
+    in.csize_rem   = in.csize_known ? (UInt64)G.csize : (UInt64)0;
+
+    ucsize_known = !(((G.lrec.general_purpose_bit_flag & 8) != 0) &&
+                     (G.csize == 0) && (G.lrec.ucsize == 0));
+    ucsize_rem   = ucsize_known ? (UInt64)G.lrec.ucsize : (UInt64)0;
+
+    /* 1. Stream Header (12 bytes). */
+    if ((uzxz_read_exact( __G__ &in, hdr, sizeof( hdr)) != 0) ||
+        (g_xz_parse_stream_header( __G__ hdr) != IZ_XZ_OK))
+    {
+        sts = PK_ERR;
+        goto uzxz_cleanup_exit;
+    }
+
+    /* 2. Blocks (0 or more; single LZMA2 filter each). */
+    for (;;)
+    {
+        Byte first_byte;
+        size_t block_hdr_size;
+        size_t check_size;
+        size_t pad_len;
+        size_t j;
+        iz_xz_block_info_t binfo;
+        UInt64 block_pack_used = 0;
+        UInt64 block_unpack_used = 0;
+
+        if (uzxz_read_exact( __G__ &in, &first_byte, 1) != 0)
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+
+        /* 0x00 marks the start of the Index (valid even after 0 blocks). */
+        if (first_byte == 0x00)
+            break;
+
+        block_hdr_size = ((size_t)first_byte + 1) * 4;
+        block_hdr[0] = first_byte;
+        if (uzxz_read_exact( __G__ &in, block_hdr + 1,
+                             block_hdr_size - 1) != 0)
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+
+        if (g_xz_parse_block_header( __G__ block_hdr, block_hdr_size,
+                                     &binfo) != IZ_XZ_OK)
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+
+        /* Enforce declared Block sizes against remaining ZIP member bounds
+         * before allocating the LZMA2 dictionary.
+         */
+        check_size = g_xz_check_size( __G);
+        if (binfo.has_pack_size && in.csize_known &&
+            (binfo.pack_size + (UInt64)check_size > in.csize_rem))
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+        if (binfo.has_unpack_size && ucsize_known &&
+            (binfo.unpack_size > ucsize_rem))
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+
+        rc = g_xz_begin_block( __G__ binfo.lzma2_prop);
+        if (rc != IZ_XZ_OK)
+        {
+            sts = (rc == IZ_XZ_ERR_MEM) ? PK_MEM3 : PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+
+        /* Delegate strictly bounded LZMA2 payload to shared checked layer. */
+        for (;;)
+        {
+            SizeT in_len;
+            SizeT out_len;
+            int finish_end = 0;
+
+            if (in.cnt == 0)
+            {
+                int want_more_in =
+                    (!in.csize_known || (in.csize_rem > 0)) &&
+                    (!binfo.has_pack_size ||
+                     (block_pack_used < binfo.pack_size));
+                if (want_more_in)
+                    uzxz_refill( __G__ &in);
+            }
+
+            in_len = in.cnt;
+            if (in.csize_known && ((UInt64)in_len > in.csize_rem))
+                in_len = (SizeT)in.csize_rem;
+            if (binfo.has_pack_size)
+            {
+                UInt64 pack_rem = binfo.pack_size - block_pack_used;
+                if ((UInt64)in_len > pack_rem)
+                    in_len = (SizeT)pack_rem;
+            }
+
+            out_len = wsize;
+            if (binfo.has_unpack_size)
+            {
+                UInt64 urem = binfo.unpack_size - block_unpack_used;
+                if (urem < (UInt64)out_len)
+                    out_len = (SizeT)urem;
+            }
+            if (ucsize_known && (ucsize_rem < (UInt64)out_len))
+                out_len = (SizeT)ucsize_rem;
+
+            /* Once output cap hits 0, only the LZMA2 end marker is legal. */
+            if (out_len == 0)
+                finish_end = 1;
+
+            rc = g_xz_decode_block( __G__ redirSlide, &out_len,
+                                    in.ptr, &in_len, finish_end);
+
+            in.ptr += in_len;
+            in.cnt -= in_len;
+            if (in.csize_known)
+                in.csize_rem -= (UInt64)in_len;
+
+            block_pack_used   += (UInt64)in_len;
+            block_unpack_used += (UInt64)out_len;
+            if (ucsize_known)
+                ucsize_rem -= (UInt64)out_len;
+
+            if (out_len > 0)
+            {
+                if ((sts = FLUSH( out_len)) != 0)
+                    goto uzxz_cleanup_exit;
+            }
+
+            if (rc == IZ_XZ_DEC_FINISHED)
+                break;
+
+            if ((rc != IZ_XZ_OK) || ((in_len == 0) && (out_len == 0)))
+            {
+                sts = PK_ERR;
+                goto uzxz_cleanup_exit;
+            }
+        }
+
+        if ((binfo.has_pack_size && (block_pack_used != binfo.pack_size)) ||
+            (binfo.has_unpack_size && (block_unpack_used != binfo.unpack_size)))
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+
+        /* Block Padding (0..3 zero bytes to 4-byte boundary). */
+        pad_len = (size_t)((4 - (block_pack_used & 3)) & 3);
+        if (pad_len > 0)
+        {
+            if (uzxz_read_exact( __G__ &in, pad_buf, pad_len) != 0)
+            {
+                sts = PK_ERR;
+                goto uzxz_cleanup_exit;
+            }
+            for (j = 0; j < pad_len; j++)
+            {
+                if (pad_buf[j] != 0)
+                {
+                    sts = PK_ERR;
+                    goto uzxz_cleanup_exit;
+                }
+            }
+        }
+
+        /* Block Check (NONE / CRC32 / CRC64 / SHA-256). */
+        if (check_size > 0)
+        {
+            if (uzxz_read_exact( __G__ &in, check_buf, check_size) != 0)
+            {
+                sts = PK_ERR;
+                goto uzxz_cleanup_exit;
+            }
+        }
+
+        if (g_xz_finish_block( __G__ block_hdr_size, block_pack_used,
+                               block_unpack_used, check_buf,
+                               check_size) != IZ_XZ_OK)
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+    }
+
+    /* 3. Index (0x00 indicator already consumed). */
+    g_xz_index_begin( __G);
+    index_bytes = 1;
+
+    if ((uzxz_read_index_vli( __G__ &in, &idx_num_blocks, &index_bytes) != 0) ||
+        (g_xz_index_check_count( __G__ idx_num_blocks) != IZ_XZ_OK))
+    {
+        sts = PK_ERR;
+        goto uzxz_cleanup_exit;
+    }
+
+    for (idx_i = 0; idx_i < idx_num_blocks; idx_i++)
+    {
+        UInt64 rec_unpadded;
+        UInt64 rec_unpack;
+
+        if ((uzxz_read_index_vli( __G__ &in, &rec_unpadded, &index_bytes) != 0) ||
+            (uzxz_read_index_vli( __G__ &in, &rec_unpack, &index_bytes) != 0))
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+        g_xz_index_add_record( __G__ rec_unpadded, rec_unpack);
+    }
+
+    /* Index Padding (0..3 zero bytes) + 4-byte Index CRC32. */
+    {
+        size_t pad_len = (size_t)((4 - (index_bytes & 3)) & 3);
+        size_t j;
+        Byte idx_crc[4];
+
+        if (pad_len > 0)
+        {
+            if (uzxz_read_exact( __G__ &in, pad_buf, pad_len) != 0)
+            {
+                sts = PK_ERR;
+                goto uzxz_cleanup_exit;
+            }
+            for (j = 0; j < pad_len; j++)
+            {
+                if (pad_buf[j] != 0)
+                {
+                    sts = PK_ERR;
+                    goto uzxz_cleanup_exit;
+                }
+            }
+            g_xz_index_crc_update( __G__ pad_buf, pad_len);
+            index_bytes += (UInt64)pad_len;
+        }
+
+        if (uzxz_read_exact( __G__ &in, idx_crc, sizeof( idx_crc)) != 0)
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+        index_bytes += 4;
+
+        if (g_xz_index_verify( __G__ idx_crc) != IZ_XZ_OK)
+        {
+            sts = PK_ERR;
+            goto uzxz_cleanup_exit;
+        }
+    }
+
+    /* 4. Stream Footer (12 bytes). */
+    if ((uzxz_read_exact( __G__ &in, footer, sizeof( footer)) != 0) ||
+        (g_xz_verify_footer( __G__ footer, index_bytes) != IZ_XZ_OK))
+    {
+        sts = PK_ERR;
+        goto uzxz_cleanup_exit;
+    }
+
+    /* 5. Strict single-stream boundary check: no trailing bytes or short output. */
+    if ((in.csize_known && (in.csize_rem != 0)) ||
+        (ucsize_known && (ucsize_rem != 0)))
+    {
+        sts = PK_ERR;
+    }
+
+uzxz_cleanup_exit:
+    g_xz_free( __G);
+    G.inptr = in.ptr;
+    G.incnt = (int)in.cnt;
+    return sts;
+
+} /* UZxz(). */
 
 /*******************************/
 /*  Function ppmd_read_byte()  */
@@ -7471,7 +7894,7 @@ static int UZppmd( __GX)
     int      sz_error_data_ppmd;
 
     /* Local values from the (global) PPMd structure.
-     * Watch for type deviation from "ppmd/SzTypes.h".
+     * Watch for type deviation from "szip/SzTypes.h".
      */
     int  *g_ppmd_szios_extra_p;
     int  *g_ppmd_szios_res_p;
@@ -7612,7 +8035,7 @@ uzppmd_cleanup_exit:
     return sts;
 } /* UZppmd(). */
 
-#endif /* def PPMD_SUPPORT */
+#endif /* def IZ_7ZIP */
 
 #ifdef ZSTD_SUPPORT
 

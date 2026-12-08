@@ -479,15 +479,12 @@ typedef struct Globals {
     fcrypt_ctx zcx[ 1];         /* AES context. */
 #  endif /* def IZ_CRYPT_AES_WG */
 
-/* 7-Zip LZMA compression structure. */
-#  ifdef LZMA_SUPPORT
+/* 7-Zip compression structures. */
+#  ifdef IZ_7ZIP
     zvoid *struct_lzma_p;       /* Pointer to (opaque) LZMA structure. */
-#  endif /* def LZMA_SUPPORT */
-
-/* 7-Zip PPMd compression structure. */
-#  ifdef PPMD_SUPPORT
+    zvoid *struct_xz_p;       /* Pointer to (opaque) LZMA structure. */
     zvoid *struct_ppmd_p;       /* Pointer to (opaque) PPMd structure. */
-#  endif /* def PPMD_SUPPORT */
+#  endif /* def IZ_7ZIP */
 
 #  ifdef ENABLE_USER_PROGRESS
     ZCONST char *action_msg_str;        /* Mthd str used with ActionMsg[]. */

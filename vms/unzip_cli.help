@@ -277,7 +277,7 @@ original file's stored CRC value, and an error message is emitted if a
 CRC mismatch is detected.
 
 Adding /VERBOSE (-v) to /TEST adds some diagnostic information to the
-report for archive members with LZMA or PPMd compression.
+report for archive members with LZMA, XZ, or PPMd+ compression.
 .!- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 <SUBTOPIC>
 /TIMESTAMP (-T)

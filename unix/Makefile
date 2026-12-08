@@ -66,11 +66,11 @@
 #   Data Compression Library (DCL) Implode compression support, set the 
 #   "make" macro NO_PKDCL to 1.
 #
-# LZMA compression - See the files INSTALL and lzma/README_LZMA.txt for
-#   more information.  To disable LZMA compression support, set the
-#   "make" macro NO_LZMA to 1.
+# 7-Zip compression - See the files INSTALL and szip/README7Z.txt for more
+#   information.  To disable LZMA, XZ, and PPMd+ compression support, set
+#   the "make" macro NO_7ZIP to 1.
 #
-#   Set LZMA_AARCH64=1 to build 7-zip's AArch64-optimized LZMA decoder.
+#   Set 7ZIP_AARCH64=1 to build 7-zip's AArch64-optimized LZMA decoder.
 #   This requires a GNU as-compatible assembler and an AArch64 target.
 #
 # IBM Terse compression - See the files INSTALL and terse/README_TERSE.txt
@@ -83,11 +83,6 @@
 #
 #   Set ZSTD_AMD64=1 to build Zstandard's AMD64-optimized Huffman decoder.
 #   This requires a GNU as-compatible assembler and an AMD64 target.
-#
-# PPMd compression - See the files INSTALL and ppmd/README_PPMD.txt for
-#   more information.  To disable PPMd compression support, set the
-#   "make" macro NO_PPMD to 1.
-#
 #
 # Bzip2 compression - See the files INSTALL and bzip2/README_BZIP2.txt
 #   for more information.  To disable bzip2 compression support, set the
@@ -194,10 +189,10 @@ help:
 	@echo '    "LOCAL_UNZIP=opts" Add C compiler options, "opts".'
 	@echo '    "IBM_TERSE=1"     Enable IBM Terse compression. Requires a'
 	@echo '                       C++14 compiler.'
-	@echo '    "NO_LZMA=1"       Disable LZMA compression.'
-	@echo '    "LZMA_AARCH64=1"  Use the AArch64-optimized LZMA decoder.'
-	@echo '                       This implies NO_LZMA=0'
-	@echo '    "IZ_WAVPACK=1"    Disable LZMA compression.'
+	@echo '    "NO_7ZIP=1"       Disable LZMA, XZ, and PPMd+ compression.'
+	@echo '    "7ZIP_AARCH64=1"  Use 7-Zip's AArch64-optimized LZMA decoder.'
+	@echo '                       This implies NO_7ZIP=0'
+	@echo '    "IZ_WAVPACK=1"    Enable WavPack compression.'
 	@echo '    "WAVPACK_AMD64=1" Use the AMD64-optimized WavPack decoder.'
 	@echo '                       This implies IZ_WAVPACK=1'
 	@echo '    "WAVPACK_ARM=1"   Use the ARMv7-optimized WavPack decoder.'
@@ -207,14 +202,13 @@ help:
 	@echo '    "NO_ZSTD=1"       Disable Zstandard compression.'
 	@echo '    "ZSTD_AMD64=1"    Use the AMD64-optimized Huffman decoder'
 	@echo '                       for Zstandard.  This implies NO_ZSTD=0.'
-	@echo '    "NO_PPMD=1"       Disable PPMd compression.'
 	@echo '    "PROD=subdir"     Build product files in "subdir", not ".".'
 	@echo ''
 	@echo 'Examples:'
 	@echo '   Make UnZip programs using cc:'
 	@echo '      make -f unix/Makefile generic'
-	@echo '   Make UnZip programs using gcc, without LZMA compression.'
-	@echo '      make -f unix/Makefile generic CC=gcc NO_LZMA=1'
+	@echo '   Make UnZip programs using gcc, without LZMA, XZ, or PPMd+ compression.'
+	@echo '      make -f unix/Makefile generic CC=gcc NO_7ZIP=1'
 	@echo ''
 	@echo 'Note that many of these optional "make" macros direct the'
 	@echo '"unix/configure" script, and so may work only with the'
@@ -501,12 +495,14 @@ H_AES     = aes_wg/aes.h     \
 # C header files: PKWARE DCL Implode encryption
 H_PKDCL   = blast/blast.h
 
-# C header files: LZMA compression
-H_LZMA    = lzma/LzFind.h    \
-            lzma/LzHash.h    \
-            lzma/LzmaDec.h   \
-            lzma/SzTypes.h   \
-            lzma/SzVersion.h
+# C header files: LZMA, XZ, and PPMd+ compression
+H_7ZIP    = szip/LzFind.h    \
+            szip/LzHash.h    \
+            szip/LzmaDec.h   \
+            szip/Ppmd.h      \
+            szip/Ppmd8.h     \
+            szip/SzTypes.h   \
+            szip/SzVersion.h
 
 # C++ header files: IBM Terse compression
 H_TERSE   = terse/Constants.h            \
@@ -549,13 +545,7 @@ H_ZSTD    = zstd/zstd.h                     \
             zstd/cpu.h                      \
             zstd/portability_macros.h       \
             zstd/debug.h                    \
-            zstd/allocations.h              \
-
-# C header files: PPMd compression
-H_PPMD    = ppmd/Ppmd.h      \
-            ppmd/Ppmd8.h     \
-            ppmd/SzTypes.h   \
-            ppmd/SzVersion.h
+            zstd/allocations.h
 
 #----------------------------------------------------------------------------
 #  Build configuration:  object files
@@ -573,8 +563,7 @@ O_UNZIP   = $(PROD)/unzip.o      \
             $(PROD)/fileio.o     \
             $(PROD)/globals.o    \
             $(PROD)/iconv_map.o  \
-            $(PROD)/if_lzma.o    \
-            $(PROD)/if_ppmd.o    \
+            $(PROD)/if_7zip.o    \
             $(PROD)/inflate.o    \
             $(PROD)/list.o       \
             $(PROD)/match.o      \
@@ -596,8 +585,7 @@ O_UNZIPL  = $(PROD)/api_l.o       \
             $(PROD)/fileio_l.o    \
             $(PROD)/globals_l.o   \
             $(PROD)/iconv_map_l.o \
-            $(PROD)/if_lzma_l.o   \
-            $(PROD)/if_ppmd_l.o   \
+            $(PROD)/if_7zip_l.o   \
             $(PROD)/inflate_l.o   \
             $(PROD)/list_l.o      \
             $(PROD)/process_l.o   \
@@ -630,8 +618,7 @@ O_SFX     = $(PROD)/unzipsfx.o    \
             $(PROD)/fileio_s.o    \
             $(PROD)/globals_s.o   \
             $(PROD)/iconv_map_s.o \
-            $(PROD)/if_lzma_s.o   \
-            $(PROD)/if_ppmd_s.o   \
+            $(PROD)/if_7zip_s.o   \
             $(PROD)/inflate_s.o   \
             $(PROD)/match_s.o     \
             $(PROD)/process_s.o   \
@@ -872,7 +859,7 @@ VERSION = Version 6.1
 # A) Core UnZip C files
 
 $(PROD)/unzip.o:      unzip.c     $(H_UNZIP) consts.h crypt.h \
-                       if_lzma.h if_ppmd.h unzvers.h
+                       if_7zip.h unzvers.h
 	$(CC) -c $(CF) -o $@ unzip.c
 
 $(PROD)/crc32.o:      crc32.c     $(H_UNZIP) crc32.h zip.h
@@ -888,7 +875,7 @@ $(PROD)/explode.o:    explode.c   $(H_UNZIP)
 	$(CC) -c $(CF) -o $@ explode.c
 
 $(PROD)/extract.o:    extract.c   $(H_UNZIP) crc32.h crypt.h \
-                       if_lzma.h if_ppmd.h
+                       if_7zip.h
 	$(CC) -c $(CF) -o $@ extract.c
 
 $(PROD)/fileio.o:     fileio.c    $(H_UNZIP) crc32.h crypt.h ebcdic.h ttyio.h
@@ -900,11 +887,8 @@ $(PROD)/globals.o:    globals.c   $(H_UNZIP)
 $(PROD)/iconv_map.o:  iconv_map.c  $(H_UNZIP)
 	$(CC) -c $(CF) -o $@ iconv_map.c
 
-$(PROD)/if_lzma.o:    if_lzma.c   $(H_UNZIP)
-	$(CC) -c $(CF) -o $@ if_lzma.c
-
-$(PROD)/if_ppmd.o:    if_ppmd.c   $(H_UNZIP)
-	$(CC) -c $(CF) -o $@ if_ppmd.c
+$(PROD)/if_7zip.o:    if_7zip.c   $(H_UNZIP)
+	$(CC) -c $(CF) -o $@ if_7zip.c
 
 $(PROD)/inflate.o:    inflate.c   $(H_UNZIP) inflate.h
 	$(CC) -c $(CF) -o $@ inflate.c
@@ -915,7 +899,7 @@ $(PROD)/list.o:       list.c      $(H_UNZIP)
 $(PROD)/match.o:      match.c     $(H_UNZIP)
 	$(CC) -c $(CF) -o $@ match.c
 
-$(PROD)/process.o:    process.c   $(H_UNZIP) crc32.h if_lzma.h if_ppmd.h
+$(PROD)/process.o:    process.c   $(H_UNZIP) crc32.h if_7zip.h
 	$(CC) -c $(CF) -o $@ process.c
 
 $(PROD)/ttyio.o:      ttyio.c     $(H_UNZIP) crypt.h ttyio.h zip.h
@@ -948,7 +932,7 @@ $(PROD)/explode_l.o:  explode.c   $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ explode.c
 
 $(PROD)/extract_l.o:  extract.c   $(H_UNZIPL) crc32.h crypt.h \
-                       if_lzma.h if_ppmd.h
+                       if_7zip.h
 	$(CC) -c $(CF) -DDLL -o $@ extract.c
 
 $(PROD)/fileio_l.o:   fileio.c    $(H_UNZIPL) crc32.h crypt.h ebcdic.h ttyio.h
@@ -960,11 +944,8 @@ $(PROD)/globals_l.o:  globals.c   $(H_UNZIPL)
 $(PROD)/iconv_map_l.o:  iconv_map.c  $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ iconv_map.c
 
-$(PROD)/if_lzma_l.o:  if_lzma.c   $(H_UNZIPL)
-	$(CC) -c $(CF) -DDLL -o $@ if_lzma.c
-
-$(PROD)/if_ppmd_l.o:  if_ppmd.c   $(H_UNZIPL)
-	$(CC) -c $(CF) -DDLL -o $@ if_ppmd.c
+$(PROD)/if_7zip_l.o:  if_7zip.c   $(H_UNZIPL)
+	$(CC) -c $(CF) -DDLL -o $@ if_7zip.c
 
 $(PROD)/inflate_l.o:  inflate.c   $(H_UNZIPL) inflate.h
 	$(CC) -c $(CF) -DDLL -o $@ inflate.c
@@ -972,7 +953,7 @@ $(PROD)/inflate_l.o:  inflate.c   $(H_UNZIPL) inflate.h
 $(PROD)/list_l.o:     list.c      $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ list.c
 
-$(PROD)/process_l.o:  process.c   $(H_UNZIPL) crc32.h if_lzma.h if_ppmd.h
+$(PROD)/process_l.o:  process.c   $(H_UNZIPL) crc32.h if_7zip.h
 	$(CC) -c $(CF) -DDLL -o $@ process.c
 
 $(PROD)/ttyio_l.o:    ttyio.c     $(H_UNZIPL) crypt.h ttyio.h zip.h
@@ -988,7 +969,7 @@ $(PROD)/unshrink_l.o: unshrink.c  $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ unshrink.c
 
 $(PROD)/unzip_l.o:    unzip.c     $(H_UNZIPL) consts.h crypt.h \
-                       if_lzma.h if_ppmd.h unzvers.h
+                       if_7zip.h unzvers.h
 	$(CC) -c $(CF) -DDLL -o $@ unzip.c
 
 $(PROD)/zipinfo_l.o:  zipinfo.c   $(H_UNZIPL)
@@ -1047,7 +1028,7 @@ $(PROD)/win32i64_l.o: win32/win32i64.c  $(H_UNZIP)
 
 # A) Core UnZipSFX C files
 $(PROD)/unzipsfx.o:   unzip.c     $(H_UNZIP) consts.h crypt.h \
-                                   if_lzma.h if_ppmd.h unzvers.h
+                                   if_7zip.h unzvers.h
 	$(CC) -c $(CF) -DSFX -o $@ unzip.c
 
 $(PROD)/crc32_s.o:    crc32.c     $(H_UNZIP) zip.h crc32.h
@@ -1057,7 +1038,7 @@ $(PROD)/crypt_s.o:    crypt.c     $(H_UNZIP) zip.h crypt.h crc32.h ttyio.h
 	$(CC) -c $(CF) -DSFX -o $@ crypt.c
 
 $(PROD)/extract_s.o:  extract.c   $(H_UNZIP) crc32.h crypt.h \
-                       if_lzma.h if_ppmd.h
+                       if_7zip.h
 	$(CC) -c $(CF) -DSFX -o $@ extract.c
 
 $(PROD)/fileio_s.o:   fileio.c    $(H_UNZIP) crc32.h crypt.h ttyio.h ebcdic.h
@@ -1069,11 +1050,8 @@ $(PROD)/globals_s.o:  globals.c   $(H_UNZIP)
 $(PROD)/iconv_map_s.o:  iconv_map.c   $(H_UNZIP)
 	$(CC) -c $(CF) -DSFX -o $@ iconv_map.c
 
-$(PROD)/if_lzma_s.o:  if_lzma.c   $(H_UNZIP)
-	$(CC) -c $(CF) -DSFX -o $@ if_lzma.c
-
-$(PROD)/if_ppmd_s.o:  if_ppmd.c   $(H_UNZIP)
-	$(CC) -c $(CF) -DSFX -o $@ if_ppmd.c
+$(PROD)/if_7zip_s.o:  if_7zip.c   $(H_UNZIP)
+	$(CC) -c $(CF) -DSFX -o $@ if_7zip.c
 
 $(PROD)/inflate_s.o:  inflate.c   $(H_UNZIP) inflate.h
 	$(CC) -c $(CF) -DSFX -o $@ inflate.c
@@ -1081,7 +1059,7 @@ $(PROD)/inflate_s.o:  inflate.c   $(H_UNZIP) inflate.h
 $(PROD)/match_s.o:    match.c     $(H_UNZIP)
 	$(CC) -c $(CF) -DSFX -o $@ match.c
 
-$(PROD)/process_s.o:  process.c   $(H_UNZIP) crc32.h if_lzma.h if_ppmd.h
+$(PROD)/process_s.o:  process.c   $(H_UNZIP) crc32.h if_7zip.h
 	$(CC) -c $(CF) -DSFX -o $@ process.c
 
 $(PROD)/ttyio_s.o:    ttyio.c     $(H_UNZIP) zip.h crypt.h ttyio.h
@@ -1181,33 +1159,42 @@ $(PROD)/blast.o: blast/blast.c $(H_PKDCL)
 
 #----------------------------------------------------------------------------
 
-# C and ASM Compile rules: LZMA compression
+# C and ASM Compile rules: LZMA, XZ, and PPMd+ compression
 
-$(PROD)/LzFind.o:   lzma/LzFind.c     $(H_LZMA)
-	$(CC) -c $(CF) -o $@ lzma/LzFind.c
+$(PROD)/LzFind.o:   szip/LzFind.c     $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ szip/LzFind.c
 
-$(PROD)/LzmaDec.o:  lzma/LzmaDec.c    $(H_LZMA)
+$(PROD)/LzmaDec.o:  szip/LzmaDec.c    $(H_7ZIP)
 	@DEF='$(LZMA_AARCH64_DEF)'; \
          if [ -n "$$DEF" ] && ! $(CC) $(CF_NOOPT) -E -dM -x c /dev/null \
             2>/dev/null | grep '__aarch64__' > /dev/null; then \
-           echo 'Note:  LZMA_AARCH64 needs AArch64; using the C decoder'; \
+           echo 'Note:  7ZIP_AARCH64 needs AArch64; using the C decoder'; \
            DEF=; \
          fi; \
-    echo "$(CC) -c $(CF) $$DEF -o $@ lzma/LzmaDec.c"; \
-    $(CC) -c $(CF) $$DEF -o $@ lzma/LzmaDec.c
+    echo "$(CC) -c $(CF) $$DEF -o $@ szip/LzmaDec.c"; \
+    $(CC) -c $(CF) $$DEF -o $@ szip/LzmaDec.c
 
-$(PROD)/CpuArch.o:  lzma/CpuArch.c    $(H_LZMA)
-	$(CC) -c $(CF) -o $@ lzma/CpuArch.c
+$(PROD)/CpuArch.o:  szip/CpuArch.c    $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ szip/CpuArch.c
 
-$(PROD)/LzmaDecOpt.o:  lzma/arm64/LzmaDecOpt.S  lzma/arm64/7zAsm.S
+$(PROD)/LzmaDecOpt.o:  szip/arm64/LzmaDecOpt.S  szip/arm64/7zAsm.S
 	@if $(CC) $(CF_NOOPT) -E -dM -x c /dev/null 2>/dev/null | \
             grep '__aarch64__' > /dev/null; then \
-           echo "$(CC) -c $(CF) -o $@ lzma/arm64/LzmaDecOpt.S"; \
-           $(CC) -c $(CF) -o $@ lzma/arm64/LzmaDecOpt.S; \
+           echo "$(CC) -c $(CF) -o $@ szip/arm64/LzmaDecOpt.S"; \
+           $(CC) -c $(CF) -o $@ szip/arm64/LzmaDecOpt.S; \
          else \
            echo 'Not AArch64; making an empty LzmaDecOpt object'; \
            echo 'typedef int iz_lzma_empty;' | $(CC) -c -x c -o $@ - ; \
          fi
+
+$(PROD)/Ppmd8.o:    szip/Ppmd8.c      $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ szip/Ppmd8.c
+
+$(PROD)/Ppmd8Dec.o: szip/Ppmd8Dec.c   $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ szip/Ppmd8Dec.c
+
+$(PROD)/CpuArchP.o: szip/CpuArchP.c   $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ szip/CpuArchP.c
 
 #----------------------------------------------------------------------------
 
@@ -1372,19 +1359,6 @@ $(PROD)/zstd_v07.o:  zstd/zstd_v07.c                           $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/zstd_v07.c
 
 #----------------------------------------------------------------------------
-
-# C Compile rules: PPMd compression
-
-$(PROD)/Ppmd8.o:    ppmd/Ppmd8.c      $(H_PPMD)
-	$(CC) -c $(CF) -o $@ ppmd/Ppmd8.c
-
-$(PROD)/Ppmd8Dec.o: ppmd/Ppmd8Dec.c   $(H_PPMD)
-	$(CC) -c $(CF) -o $@ ppmd/Ppmd8Dec.c
-
-$(PROD)/CpuArchP.o: ppmd/CpuArchP.c   $(H_PPMD)
-	$(CC) -c $(CF) -o $@ ppmd/CpuArchP.c
-
-#----------------------------------------------------------------------------
 #  Build rules: Assemble (.S -> .o)
 #  - Optional assembler replacements for C routines.
 #  - All are port-specific.
@@ -1428,12 +1402,12 @@ $(AR_PKDCL): $(O_PKDCL)
 	$(AR) $@ $(O_PKDCL)
 	-$(RANLIB) $@
 
-# Object library rule: LZMA compression
+# Object library rule: LZMA, XZ, and PPMd+ compression
 
-$(AR_LZMA): $(O_LZMA)
-	@echo 'Building/updating LZMA object library...'
+$(AR_7ZIP): $(O_7ZIP)
+	@echo 'Building/updating 7-Zip object library...'
 	-$(RM) $@
-	$(AR) $@ $(O_LZMA)
+	$(AR) $@ $(O_7ZIP)
 	-$(RANLIB) $@
 
 # Object library rule: IBM Terse compression
@@ -1458,14 +1432,6 @@ $(AR_ZSTD): $(O_ZSTD)
 	@echo 'Building/updating Zstandard object library...'
 	-$(RM) $@
 	$(AR) $@ $(O_ZSTD)
-	-$(RANLIB) $@
-
-# Object library rule: PPMd compression
-
-$(AR_PPMD): $(O_PPMD)
-	@echo 'Building/updating PPMd object library...'
-	-$(RM) $@
-	$(AR) $@ $(O_PPMD)
 	-$(RANLIB) $@
 
 # Object library rule: BZIP2 compression
@@ -1496,10 +1462,10 @@ $(AR_Z):
 
 # Object library rule: Callable UnZip
 
-$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
+$(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_7ZIP) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD)
 	@echo 'Building/updating Callable UnZip object library...'
 	sh unix/mlz.sh "$(AR_UNZIP)" "$(O_UNZIPL) $(O_UNZIPN)" \
-         $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD)
+         $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_7ZIP) $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD)
 	-$(RANLIB) $@
 
 #----------------------------------------------------------------------------
@@ -1508,24 +1474,24 @@ $(AR_UNZIP): $(O_UNZIPL) $(O_UNZIPN) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) $(LI
 
 # Link rule: unzip
 
-$(PPGM_UNZIP): $(O_UNZIP) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_LZMA) \
-                $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z)
-	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) \
-         $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_PPMD) $(LIB_Z) $(LF2)
+$(PPGM_UNZIP): $(O_UNZIP) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_7ZIP) \
+                $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_Z)
+	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_7ZIP) \
+         $(LIB_TERSE) $(LIB_WAVPACK) $(LIB_ZSTD) $(LIB_Z) $(LF2)
 
 # Link rule: unzipsfx
 
-$(PPGM_SFX): $(O_SFX) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z)
-	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) \
-         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z) $(LF2)
+$(PPGM_SFX): $(O_SFX) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_7ZIP) \
+              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_Z)
+	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_7ZIP) \
+         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_Z) $(LF2)
 
 # Link rule: funzip
 
-$(PPGM_FUZ): $(O_FUZ) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_LZMA) \
-              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z)
-	$(LD) -o $@ $(LF1) $(O_FUZ) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_LZMA) \
-         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_PPMD) $(LIB_Z) $(LF2)
+$(PPGM_FUZ): $(O_FUZ) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_BZ) $(LIB_7ZIP) \
+              $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_Z)
+	$(LD) -o $@ $(LF1) $(O_FUZ) $(LIB_AES_WG) $(LIB_PKDCL) $(LIB_7ZIP) \
+         $(LIB_TERSE) $(LIB_ZSTD) $(LIB_WAVPACK) $(LIB_Z) $(LF2)
 
 # Link rule: zipinfo
 
@@ -1644,16 +1610,16 @@ config_flags: $(PROD)/flags
 
 $(PROD)/flags: unix/configure
 	@echo "Running:  unix/configure"
-	@NL='$(NO_LZMA)'; @NZ='$(NO_ZSTD)'; \
-         if [ -n "$(LZMA_AARCH64)" ]; then \
+	@NL='$(NO_7ZIP)'; @NZ='$(NO_ZSTD)'; \
+         if [ -n "$(7ZIP_AARCH64)" ]; then \
            if [ -n "$$NL" ] && [ "$$NL" != 0 ]; then \
-             echo 'Note:  LZMA_AARCH64=1 overrides NO_LZMA (LZMA enabled)'; \
+             echo 'Note:  7ZIP_AARCH64=1 overrides NO_7ZIP (LZMA, XZ, and PPMd+ enabled)'; \
            fi; \
            NL=; \
          fi; \
          if [ -n "$(WAVPACK_AMD64)" ]; then \
            if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
-             echo 'Note:  WAVPACK_AMD64=1 overrides NO_WAVPACK (WavPack enabled)'; \
+             echo 'Note:  WAVPACK_AMD64=1 overrides IZ_WAVPACK (WavPack enabled)'; \
            fi; \
            NZ=; \
          fi; \
@@ -1671,7 +1637,7 @@ $(PROD)/flags: unix/configure
          fi; \
          if [ -n "$(ZSTD_AMD64)" ]; then \
            if [ -n "$$NZ" ] && [ "$$NZ" != 0 ]; then \
-             echo 'Note:  ZSTD_AMD64=1 overrides IZ_WAVPACK (Zstandard enabled)'; \
+             echo 'Note:  ZSTD_AMD64=1 overrides NO_ZSTD (Zstandard enabled)'; \
            fi; \
            NZ=; \
          fi; \
@@ -1686,11 +1652,10 @@ $(PROD)/flags: unix/configure
          "NO_PKDCL='$(NO_PKDCL)'" \
          "IZ_BZIP2='$(IZ_BZIP2)'" \
          "NO_IZ_BZIP2='$(NO_IZ_BZIP2)'" \
-         "NO_LZMA='$(NO_LZMA)'" \
+         "NO_7ZIP='$(NO_7ZIP)'" \
          "IBM_TERSE='$(IBM_TERSE)'" \
          "IZ_WAVPACK='$(IZ_WAVPACK)'" \
          "NO_ZSTD='$(NO_ZSTD)'" \
-         "NO_PPMD='$(NO_PPMD)'" \
          "IZ_ZLIB='$(IZ_ZLIB)'"
 
 # BZIP2 flags

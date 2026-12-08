@@ -251,10 +251,9 @@ char *UzpFeatures()
 # ifdef DEFLATE64_SUPPORT
     strcat( featurelist, ",deflate64");
 # endif
-# ifdef LZMA_SUPPORT
+# ifdef IZ_7ZIP
     strcat( featurelist, ",lzma");
-# endif
-# ifdef PPMD_SUPPORT
+    strcat( featurelist, ",xz");
     strcat( featurelist, ",ppmd");
 # endif
 # if defined( USE_UNREDUCE_PUBLIC) || defined( USE_UNREDUCE_SMITH)

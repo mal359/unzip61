@@ -42,18 +42,14 @@ $!       "dev:[dir]" (or a suitable logical name) tells where to find
 $!       "zlib.h".  The ZLIB object library (LIBZ.OLB) is expected to be
 $!       in a "[.dest]" directory under that one ("dev:[dir.ALPHAL]",
 $!       for example), or in that directory itself.
-$!     - Disable LZMA compression support: "NOLZMA"
-$!       By default, the SFX programs are built without LZMA support.
-$!       Add "LZMA_SFX=1" to the LOCAL_UNZIP C macros to enable it.
-$!       (See LOCAL_UNZIP, below.)
+$!     - Disable LZMA, XZ, and PPMd+ compression support: "NO7ZIP"
+$!       By default, the SFX programs are built without LZMA, XZ, or PPMd+
+$!       support.  Add "IZ_IZ_7ZIP_SFX=1" to the LOCAL_UNZIP C macros to enable
+$!       it.  (See LOCAL_UNZIP, below.)
 $!     - Disable Zstandard compression support: "NOZSTD"
 $!       By default, the SFX programs are built without Zstandard
-$!       support. Add "LZMA_SFX=1" to the LOCAL_UNZIP C macros to enable
-$!       it. (See LOCAL_UNZIP, below.)
-$!     - Disable PPMd compression support: "NOPPMD"
-$!       By default, the SFX programs are built without PPMd support.
-$!       Add "PPMD_SFX=1" to the LOCAL_UNZIP C macros to enable it.
-$!       (See LOCAL_UNZIP, below.)
+$!       support.  Add "ZSTD_SFX=1" to the LOCAL_UNZIP C macros to enable
+$!       it.  (See LOCAL_UNZIP, below.)
 $!     - Enable large-file (>2GB) support: "LARGE"
 $!       Disable large-file (>2GB) support: "NOLARGE"
 $!       Large-file support is always disabled on VAX.  It is enabled by
@@ -212,9 +208,8 @@ $ MAY_USE_DECC = 1
 $ MAY_USE_GNUC = 0
 $ NOAES_WG = 0
 $ NOIZ_BZIP2 = 0
-$ NOLZMA = 0
+$ NO7ZIP = 0
 $ NOZSTD = 0
-$ NOPPMD = 0
 $ PROD = ""
 $ SLASHV = 0
 $ TEST = 0
@@ -350,10 +345,10 @@ $         MAKE_EXE = 0
 $         goto argloop_end
 $     endif
 $!
-$     if ((f$extract( 0, 6, curr_arg) .eqs. "NOLZMA") .or. -
-       (f$extract( 0, 7, curr_arg) .eqs. "NO_LZMA"))
+$     if ((f$extract( 0, 6, curr_arg) .eqs. "NO7ZIP") .or. -
+       (f$extract( 0, 7, curr_arg) .eqs. "NO_7ZIP"))
 $     then
-$         NOLZMA = 1
+$         NO7ZIP = 1
 $         goto argloop_end
 $     endif
 $!
@@ -373,13 +368,6 @@ $!
 $     if (curr_arg .eqs. "NOMSG")
 $     then
 $         MAKE_MSG = 0
-$         goto argloop_end
-$     endif
-$!
-$     if ((f$extract( 0, 6, curr_arg) .eqs. "NOPPMD") .or. -
-       (f$extract( 0, 7, curr_arg) .eqs. "NO_PPMD"))
-$     then
-$         NOPPMD = 1
 $         goto argloop_end
 $     endif
 $!
@@ -583,43 +571,29 @@ $ then
 $     defs = defs+ ", CRYPT_AES_WG"
 $ endif
 $!
-$! Set LZMA-related data.
+$! Set 7-Zip-related data.
 $!
-$ if (NOLZMA .le. 0)
+$ if (NO7ZIP .le. 0)
 $ then
-$     defs = defs+ ", LZMA_SUPPORT"
-$     if (arch .eqs. "VAX")
-$     then
-$         defs = defs+ ", _SZ_NO_INT_64"
-$     endif
-$ endif
-$!
-$! Set Zstandard-related data.
-$!
-$ if (NOLZMA .le. 0)
-$ then
-$     defs = defs+ ", ZSTD_SUPPORT"
-$     if (arch .eqs. "VAX")
-$     then
-$         defs = defs+ ", __VMS"
-$     endif
-$ endif
-$!
-$! Set PPMD-related data.
-$!
-$ if (NOPPMD .le. 0)
-$ then
-$     defs = defs+ ", PPMD_SUPPORT"
+$     defs = defs+ ", IZ_7ZIP"
 $     if (arch .eqs. "VAX")
 $     then
 $         if (vaxc .ne. 0)
 $         then
 $             defs = defs+ ", NO_SIGNED_CHAR"
 $         endif
-$         if (NOLZMA .gt. 0)
-$         then
-$             defs = defs+ ", _SZ_NO_INT_64"
-$         endif
+$         defs = defs+ ", _SZ_NO_INT_64"
+$     endif
+$ endif
+$!
+$! Set Zstandard-related data.
+$!
+$ if (NOZSTD .le. 0)
+$ then
+$     defs = defs+ ", ZSTD_SUPPORT"
+$     if (arch .eqs. "VAX")
+$     then
+$         defs = defs+ ", __VMS"
 $     endif
 $ endif
 $!
@@ -955,8 +929,7 @@ $     cc 'DEF_UNX' /object = [.'dest']EXTRACT.OBJ EXTRACT.C
 $     cc 'DEF_UNX' /object = [.'dest']FILEIO.OBJ FILEIO.C
 $     cc 'DEF_UNX' /object = [.'dest']GLOBALS.OBJ GLOBALS.C
 $     cc 'DEF_UNX' /object = [.'dest']ICONV_MAP.OBJ ICONV_MAP.C
-$     cc 'DEF_UNX' /object = [.'dest']IF_LZMA.OBJ IF_LZMA.C
-$     cc 'DEF_UNX' /object = [.'dest']IF_PPMD.OBJ IF_PPMD.C
+$     cc 'DEF_UNX' /object = [.'dest']IF_7ZIP.OBJ IF_7ZIP.C
 $     cc 'DEF_UNX' /object = [.'dest']INFLATE.OBJ INFLATE.C
 $     cc 'DEF_UNX' /object = [.'dest']LIST.OBJ LIST.C
 $     cc 'DEF_UNX' /object = [.'dest']MATCH.OBJ MATCH.C
@@ -981,8 +954,7 @@ $         cc 'DEF_LIBUNZIP' /object = [.'dest']EXTRACT_L.OBJ EXTRACT.C
 $         cc 'DEF_LIBUNZIP' /object = [.'dest']FILEIO_L.OBJ FILEIO.C
 $         cc 'DEF_LIBUNZIP' /object = [.'dest']GLOBALS_L.OBJ GLOBALS.C
 $         cc 'DEF_LIBUNZIP' /object = [.'dest']ICONV_MAP_L.OBJ ICONV_MAP.C
-$         cc 'DEF_LIBUNZIP' /object = [.'dest']IF_LZMA_L.OBJ IF_LZMA.C
-$         cc 'DEF_LIBUNZIP' /object = [.'dest']IF_PPMD_L.OBJ IF_PPMD.C
+$         cc 'DEF_LIBUNZIP' /object = [.'dest']IF_7ZIP_L.OBJ IF_7ZIP.C
 $         cc 'DEF_LIBUNZIP' /object = [.'dest']INFLATE_L.OBJ INFLATE.C
 $         cc 'DEF_LIBUNZIP' /object = [.'dest']LIST_L.OBJ LIST.C
 $         cc 'DEF_LIBUNZIP' /object = [.'dest']PROCESS_L.OBJ PROCESS.C
@@ -1006,18 +978,13 @@ $         cc 'DEF_UNX' /object = [.'dest']PWD2KEY.OBJ [.AES_WG]PWD2KEY.C
 $         cc 'DEF_UNX' /object = [.'dest']SHA1.OBJ [.AES_WG]SHA1.C
 $     endif
 $!
-$     if (NOLZMA .le. 0)
+$     if (NO7ZIP .le. 0)
 $     then
-$         cc 'DEF_UNX' /object = [.'dest']LZFIND.OBJ [.LZMA]LZFIND.C
-$         cc 'DEF_UNX' /object = [.'dest']LZMADEC.OBJ [.LZMA]LZMADEC.C
-$         cc 'DEF_UNX' /object = [.'dest']CPUARCH.OBJ [.LZMA]CPUARCH.C
-$     endif
-$!
-$     if (NOPPMD .le. 0)
-$     then
-$         cc 'DEF_UNX' /object = [.'dest']PPMD8.OBJ [.PPMD]PPMD8.C
-$         cc 'DEF_UNX' /object = [.'dest']PPMD8DEC.OBJ [.PPMD]PPMD8DEC.C
-$         cc 'DEF_UNX' /object = [.'dest']CPUARCHP.OBJ [.PPMD]CPUARCHP.C
+$         cc 'DEF_UNX' /object = [.'dest']LZFIND.OBJ [.SZIP]LZFIND.C
+$         cc 'DEF_UNX' /object = [.'dest']LZMADEC.OBJ [.SZIP]LZMADEC.C
+$         cc 'DEF_UNX' /object = [.'dest']CPUARCH.OBJ [.SZIP]CPUARCH.C
+$         cc 'DEF_UNX' /object = [.'dest']PPMD8.OBJ [.SZIP]PPMD8.C
+$         cc 'DEF_UNX' /object = [.'dest']PPMD8DEC.OBJ [.SZIP]PPMD8DEC.C
 $     endif
 $!
 $! Create the callable library link options file, if needed.
@@ -1070,8 +1037,7 @@ $     libr /object /replace 'lib_unzip' -
        [.'dest']FILEIO.OBJ, -
        [.'dest']GLOBALS.OBJ, -
        [.'dest']ICONV_MAP.OBJ, -
-       [.'dest']IF_LZMA.OBJ, -
-       [.'dest']IF_PPMD.OBJ, -
+       [.'dest']IF_7ZIP.OBJ, -
        [.'dest']INFLATE.OBJ, -
        [.'dest']LIST.OBJ, -
        [.'dest']MATCH.OBJ, -
@@ -1096,20 +1062,14 @@ $         libr /object /replace 'lib_unzip' -
            [.'dest']SHA1.OBJ
 $     endif
 $!
-$     if (NOLZMA .le. 0)
+$     if (NO7ZIP .le. 0)
 $     then
 $         libr /object /replace 'lib_unzip' -
            [.'dest']LZFIND.OBJ, -
            [.'dest']LZMADEC.OBJ, -
-           [.'dest']CPUARCH.OBJ
-$     endif
-$!
-$     if (NOPPMD .le. 0)
-$     then
-$         libr /object /replace 'lib_unzip' -
+           [.'dest']CPUARCH.OBJ, -
            [.'dest']PPMD8.OBJ, -
-           [.'dest']PPMD8DEC.OBJ, -
-           [.'dest']CPUARCHP.OBJ
+           [.'dest']PPMD8DEC.OBJ
 $     endif
 $!
 $! Create the callable UnZip object library and link options file.
@@ -1131,8 +1091,7 @@ $         libr /object /replace 'lib_libunzip' -
            [.'dest']FILEIO_L.OBJ, -
            [.'dest']GLOBALS_L.OBJ, -
            [.'dest']ICONV_MAP_L.OBJ, -
-           [.'dest']IF_LZMA_L.OBJ, -
-           [.'dest']IF_PPMD_L.OBJ, -
+           [.'dest']IF_7ZIP_L.OBJ, -
            [.'dest']INFLATE_L.OBJ, -
            [.'dest']LIST_L.OBJ, -
            [.'dest']PROCESS_L.OBJ, -
@@ -1163,11 +1122,13 @@ $             libr /object /replace 'lib_libunzip' -
                [.'dest']SHA1.OBJ
 $         endif
 $!
-$         if (NOLZMA .le. 0)
+$         if (NO7ZIP .le. 0)
 $         then
 $             libr /object /replace 'lib_libunzip' -
                [.'dest']LZFIND.OBJ, -
                [.'dest']LZMADEC.OBJ, -
+               [.'dest']PPMD8.OBJ, -
+               [.'dest']PPMD8DEC.OBJ, -
                [.'dest']CPUARCH.OBJ
 $         endif
 $!
@@ -1186,14 +1147,6 @@ $             libr /object /replace 'lib_libunzip' -
                [.'dest']ZSTD_V05.OBJ, -
                [.'dest']ZSTD_V06.OBJ, -
                [.'dest']ZSTD_V07.OBJ
-$         endif
-$!
-$         if (NOPPMD .le. 0)
-$         then
-$             libr /object /replace 'lib_libunzip' -
-               [.'dest']PPMD8.OBJ, -
-               [.'dest']PPMD8DEC.OBJ, -
-               [.'dest']CPUARCHP.OBJ
 $         endif
 $!
 $     endif
@@ -1321,8 +1274,7 @@ $     cc 'DEF_SXUNX' /object = [.'dest']EXTRACT_.OBJ EXTRACT.C
 $     cc 'DEF_SXUNX' /object = [.'dest']FILEIO_.OBJ FILEIO.C
 $     cc 'DEF_SXUNX' /object = [.'dest']GLOBALS_.OBJ GLOBALS.C
 $     cc 'DEF_SXUNX' /object = [.'dest']ICONV_MAP_.OBJ ICONV_MAP.C
-$     cc 'DEF_SXUNX' /object = [.'dest']IF_LZMA_.OBJ IF_LZMA.C
-$     cc 'DEF_SXUNX' /object = [.'dest']IF_PPMD_.OBJ IF_PPMD.C
+$     cc 'DEF_SXUNX' /object = [.'dest']IF_7ZIP_.OBJ IF_7ZIP.C
 $     cc 'DEF_SXUNX' /object = [.'dest']INFLATE_.OBJ INFLATE.C
 $     cc 'DEF_SXUNX' /object = [.'dest']MATCH_.OBJ MATCH.C
 $     cc 'DEF_SXUNX' /object = [.'dest']PROCESS_.OBJ PROCESS.C
@@ -1347,8 +1299,7 @@ $     libr /object /replace 'lib_unzipsfx' -
        [.'dest']FILEIO_.OBJ, -
        [.'dest']GLOBALS_.OBJ, -
        [.'dest']ICONV_MAP_.OBJ, -
-       [.'dest']IF_LZMA_.OBJ, -
-       [.'dest']IF_PPMD_.OBJ, -
+       [.'dest']IF_7ZIP_.OBJ, -
        [.'dest']INFLATE_.OBJ, -
        [.'dest']MATCH_.OBJ, -
        [.'dest']PROCESS_.OBJ, -
@@ -1369,11 +1320,13 @@ $         libr /object /replace 'lib_unzipsfx' -
            [.'dest']SHA1.OBJ
 $     endif
 $!
-$     if (NOLZMA .le. 0)
+$     if (NO7ZIP .le. 0)
 $     then
 $         libr /object /replace 'lib_unzipsfx' -
            [.'dest']LZFIND.OBJ, -
            [.'dest']LZMADEC.OBJ, -
+           [.'dest']PPMD8.OBJ, -
+           [.'dest']PPMD8DEC.OBJ, -
            [.'dest']CPUARCH.OBJ
 $     endif
 $!
@@ -1392,14 +1345,6 @@ $         libr /object /replace 'lib_unzipsfx' -
            [.'dest']ZSTD_V05.OBJ, -
            [.'dest']ZSTD_V06.OBJ, -
            [.'dest']ZSTD_V07.OBJ
-$     endif
-$!
-$     if (NOPPMD .le. 0)
-$     then
-$         libr /object /replace 'lib_unzipsfx' -
-           [.'dest']PPMD8.OBJ, -
-           [.'dest']PPMD8DEC.OBJ, -
-           [.'dest']CPUARCHP.OBJ
 $     endif
 $!
 $ endif

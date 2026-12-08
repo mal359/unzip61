@@ -49,14 +49,11 @@
 #
 #       ICONV_MAPPING   Enable ISO/OEM (iconv, -I/-O) conversion.
 #
-#       NO_LZMA         Disable LZMA compression.
-#       LZMA_SFX        Enable LZMA compression in SFX.
+#       NO_IZ_7ZIP      Disable LZMA, XZ, and PPMd+ compression.
+#       IZ_IZ_7ZIP_SFX     Enable LZMA, XZ, and PPMd+ compression in SFX.
 #
 #       NO_ZSTD         Disable Zstandard compression.
 #       ZSTD_SFX        Enable Zstandard compression in SFX.
-#
-#       NO_PPMD         Disable PPMd compression.
-#       PPMD_SFX        Enable PPMd compression in SFX.
 #
 #       NO_TRAD         Disable Traditional zip encryption.
 #       TRAD_SFX        Enable Traditional zip encryption in SFX.
@@ -104,10 +101,10 @@ AR_BZIP2   = $(PROD)/lib$(LIB_BZIP2).a
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-# Object library: LZMA compression
-LIB_LZMA   = iz_lzma
-AA_LZMA    = $(PROD).lib$(LIB_LZMA)/a
-AR_LZMA    = $(PROD)/lib$(LIB_LZMA).a
+# Object library: LZMA, XZ, and PPMd+ compression
+LIB_7ZIP   = iz_7zip
+AA_7ZIP    = $(PROD).lib$(LIB_7ZIP)/a
+AR_7ZIP    = $(PROD)/lib$(LIB_7ZIP).a
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -115,13 +112,6 @@ AR_LZMA    = $(PROD)/lib$(LIB_LZMA).a
 LIB_ZSTD   = iz_zstd
 AA_ZSTD    = $(PROD).lib$(LIB_ZSTD)/a
 AR_ZSTD    = $(PROD)/lib$(LIB_ZSTD).a
-
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-# Object library: PPMd compression
-LIB_PPMD   = iz_ppmd
-AA_PPMD    = $(PROD).lib$(LIB_PPMD)/a
-AR_PPMD    = $(PROD)/lib$(LIB_PPMD).a
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -174,15 +164,15 @@ endif
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-# LZMA compression.
+# LZMA, XZ, and PPMd+ compression.
 
-ifeq "$(NO_LZMA)" ""
-AR_LZMA_ = $(AR_LZMA)                                   # Lib dependency
-LIB_OPT_LZMA = -l$(LIB_LZMA) #                          # Link options
- ifeq "$(LZMA_SFX)" ""
-CFEAT_LZMA = -DLZMA_SUPPORT #                           # CC opts (norm)
+ifeq "$(NO_IZ_7ZIP)" ""
+AR_7ZIP_ = $(AR_7ZIP)                                   # Lib dependency
+LIB_OPT_7ZIP = -l$(LIB_7ZIP) #                          # Link options
+ ifeq "$(IZ_IZ_7ZIP_SFX)" ""
+CFEAT_7ZIP = -DIZ_7ZIP #                                # CC opts (norm)
  else
-CFEAT_LZMA = -DLZMA_SUPPORT -DLZMA_SFX #                # CC opts (sfx)
+CFEAT_7ZIP = -DIZ_7ZIP -DIZ_IZ_7ZIP_SFX #                  # CC opts (sfx)
  endif
 endif
 
@@ -197,20 +187,6 @@ LIB_OPT_ZSTD = -l$(LIB_ZSTD) #                          # Link options
 CFEAT_ZSTD = -DZSTD_SUPPORT #                           # CC opts (norm)
  else
 CFEAT_ZSTD = -DZSTD_SUPPORT -DZSTD_SFX #                # CC opts (sfx)
- endif
-endif
-
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-# PPMd compression.
-
-ifeq "$(NO_PPMD)" ""
-AR_PPMD_ = $(AR_PPMD)                                   # Lib dependency
-LIB_OPT_PPMD = -l$(LIB_PPMD) #                          # Link options
- ifeq "$(PPMD_SFX)" ""
-CFEAT_PPMD = -DPPMD_SUPPORT #                           # CC opts (norm)
- else
-CFEAT_PPMD = -DPPMD_SUPPORT -DPPMD_SFX #                # CC opts (sfx)
  endif
 endif
 
@@ -232,7 +208,7 @@ endif
 
 CFEAT = -DNO_USER_PROGRESS \
  $(CFEAT_AES_WG) $(CFEAT_BZIP2) \
- $(CFEAT_ICONV_MAPPING) $(CFEAT_LZMA) $(CFEAT_ZSTD) $(CFEAT_PPMD) \
+ $(CFEAT_ICONV_MAPPING) $(CFEAT_7ZIP) $(CFEAT_ZSTD) \
  $(CFEAT_TRAD)
 
 #-----------------------------------------------------------------------
@@ -262,7 +238,7 @@ LF2     = -s
 # Optional object library link options.
 
 LIB_OPTS = -L$(PROD) $(LIB_OPT_AES_WG) $(LIB_OPT_BZIP2) \
- $(LIB_OPT_LZMA) $(LIB_OPT_ZSTD) $(LIB_OPT_PPMD)
+ $(LIB_OPT_7ZIP) $(LIB_OPT_ZSTD)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -376,12 +352,14 @@ H_AES_WG = aes_wg/aes.h     \
            aes_wg/pwd2key.h \
            aes_wg/sha1.h
 
-# C header files: LZMA compression
-H_LZMA   = lzma/LzFind.h    \
-           lzma/LzHash.h    \
-           lzma/LzmaDec.h   \
-           lzma/SzTypes.h   \
-           lzma/SzVersion.h
+# C header files: LZMA, XZ, and PPmd+ compression
+H_7ZIP   = szip/LzFind.h    \
+           szip/LzHash.h    \
+           szip/LzmaDec.h   \
+           szip/Ppmd.h      \
+           szip/Ppmd8.h     \
+           szip/SzTypes.h   \
+           szip/SzVersion.h
 
 # C header files: Zstandard compression
 H_ZSTD   = zstd/zstd.h                     \
@@ -408,13 +386,7 @@ H_ZSTD   = zstd/zstd.h                     \
            zstd/cpu.h                      \
            zstd/portability_macros.h       \
            zstd/debug.h                    \
-           zstd/allocations.h              \
-
-# C header files: PPMd compression
-H_PPMD   = ppmd/Ppmd.h      \
-           ppmd/Ppmd8.h     \
-           ppmd/SzTypes.h   \
-           ppmd/SzVersion.h
+           zstd/allocations.h
 
 #-----------------------------------------------------------------------
 #  Build configuration: object files
@@ -430,8 +402,7 @@ O_UNZIP  = $(PROD)/unzip.o     \
            $(PROD)/fileio.o    \
            $(PROD)/globals.o   \
            $(PROD)/iconv_map.o \
-           $(PROD)/if_lzma.o   \
-           $(PROD)/if_ppmd.o   \
+           $(PROD)/if_7zip.o   \
            $(PROD)/inflate.o   \
            $(PROD)/list.o      \
            $(PROD)/match.o     \
@@ -454,8 +425,7 @@ O_UNZIPLR = $(PROD)/api_l.o       \
             $(PROD)/fileio_l.o    \
             $(PROD)/globals_l.o   \
             $(PROD)/iconv_map_l.o \
-            $(PROD)/if_lzma_l.o   \
-            $(PROD)/if_ppmd_l.o   \
+            $(PROD)/if_7zip_l.o   \
             $(PROD)/inflate_l.o   \
             $(PROD)/list_l.o      \
             $(PROD)/process_l.o   \
@@ -492,8 +462,7 @@ O_SFX    = $(PROD)/unzipsfx.o    \
            $(PROD)/fileio_s.o    \
            $(PROD)/globals_s.o   \
            $(PROD)/iconv_map_s.o \
-           $(PROD)/if_lzma_s.o   \
-           $(PROD)/if_ppmd_s.o   \
+           $(PROD)/if_7zip_s.o   \
            $(PROD)/inflate_s.o   \
            $(PROD)/match.o       \
            $(PROD)/process_s.o   \
@@ -526,9 +495,11 @@ O_AES_WG = $(PROD)/aescrypt.o \
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-# object files: LZMA compression
-O_LZMA   = $(PROD)/LzFind.o  \
-           $(PROD)/LzmaDec.o
+# object files: LZMA, XZ, and PPMd+ compression
+O_7ZIP   = $(PROD)/LzFind.o  \
+           $(PROD)/LzmaDec.o \
+           $(PROD)/Ppmd8.o   \
+           $(PROD)/Ppmd8Dec.o
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -545,12 +516,6 @@ O_ZSTD   = $(PROD)/zstd_common.o           \
            $(PROD)/zstd_v05.o              \
            $(PROD)/zstd_v06.o              \
            $(PROD)/zstd_v07.o
-
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-# object files: PPMd compression
-O_PPMD   = $(PROD)/Ppmd8.o    \
-           $(PROD)/Ppmd8Dec.o
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -575,7 +540,7 @@ O_BZIP2   = $(PROD)/blocksort.o  \
 # Compile UnZip C files.
 
 $(PROD)/unzip.o:      unzip.c     $(H_UNZIP) consts.h crypt.h \
-                       if_lzma.h if_ppmd.h unzvers.h
+                       if_7zip.h unzvers.h
 	$(CC) -c $(CF) -o $@ unzip.c
 
 $(PROD)/crc32.o:      crc32.c     $(H_UNZIP) crc32.h zip.h
@@ -591,7 +556,8 @@ $(PROD)/explode.o:    explode.c   $(H_UNZIP)
 	$(CC) -c $(CF) -o $@ explode.c
 
 $(PROD)/extract.o:    extract.c   $(H_UNZIP) crc32.h crypt.h \
-                       if_lzma.h if_ppmd.h
+                       if_7zip.h
+                       if_7zip.h
 	$(CC) -c $(CF) -o $@ extract.c
 
 $(PROD)/fileio.o:     fileio.c    $(H_UNZIP) crc32.h crypt.h ebcdic.h ttyio.h
@@ -603,11 +569,8 @@ $(PROD)/globals.o:    globals.c   $(H_UNZIP)
 $(PROD)/iconv_map.o:  iconv_map.c  $(H_UNZIP)
 	$(CC) -c $(CF) -o $@ iconv_map.c
 
-$(PROD)/if_lzma.o:    if_lzma.c   $(H_UNZIP)
-	$(CC) -c $(CF) -o $@ if_lzma.c
-
-$(PROD)/if_ppmd.o:    if_ppmd.c   $(H_UNZIP)
-	$(CC) -c $(CF) -o $@ if_ppmd.c
+$(PROD)/if_7zip.o:    if_7zip.c   $(H_UNZIP)
+	$(CC) -c $(CF) -o $@ if_7zip.c
 
 $(PROD)/inflate.o:    inflate.c   $(H_UNZIP) inflate.h
 	$(CC) -c $(CF) -o $@ inflate.c
@@ -618,7 +581,7 @@ $(PROD)/list.o:       list.c      $(H_UNZIP)
 $(PROD)/match.o:      match.c     $(H_UNZIP)
 	$(CC) -c $(CF) -o $@ match.c
 
-$(PROD)/process.o:    process.c   $(H_UNZIP) crc32.h if_lzma.h if_ppmd.h
+$(PROD)/process.o:    process.c   $(H_UNZIP) crc32.h if_7zip.h
 	$(CC) -c $(CF) -o $@ process.c
 
 $(PROD)/ttyio.o:      ttyio.c     $(H_UNZIP) crypt.h ttyio.h zip.h
@@ -666,7 +629,7 @@ $(PROD)/explode_l.o:  explode.c   $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ explode.c
 
 $(PROD)/extract_l.o:  extract.c   $(H_UNZIPL) crc32.h crypt.h \
-                       if_lzma.h if_ppmd.h
+                       if_7zip.h
 	$(CC) -c $(CF) -DDLL -o $@ extract.c
 
 $(PROD)/fileio_l.o:   fileio.c    $(H_UNZIPL) crc32.h crypt.h ebcdic.h ttyio.h
@@ -678,11 +641,8 @@ $(PROD)/globals_l.o:  globals.c   $(H_UNZIPL)
 $(PROD)/iconv_map_l.o:  iconv_map.c  $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ iconv_map.c
 
-$(PROD)/if_lzma_l.o:  if_lzma.c   $(H_UNZIPL)
-	$(CC) -c $(CF) -DDLL -o $@ if_lzma.c
-
-$(PROD)/if_ppmd_l.o:  if_ppmd.c   $(H_UNZIPL)
-	$(CC) -c $(CF) -DDLL -o $@ if_ppmd.c
+$(PROD)/if_7zip_l.o:  if_7zip.c   $(H_UNZIPL)
+	$(CC) -c $(CF) -DDLL -o $@ if_7zip.c
 
 $(PROD)/inflate_l.o:  inflate.c   $(H_UNZIPL) inflate.h
 	$(CC) -c $(CF) -DDLL -o $@ inflate.c
@@ -690,7 +650,7 @@ $(PROD)/inflate_l.o:  inflate.c   $(H_UNZIPL) inflate.h
 $(PROD)/list_l.o:     list.c      $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ list.c
 
-$(PROD)/process_l.o:  process.c   $(H_UNZIPL) crc32.h if_lzma.h if_ppmd.h
+$(PROD)/process_l.o:  process.c   $(H_UNZIPL) crc32.h if_7zip.h
 	$(CC) -c $(CF) -DDLL -o $@ process.c
 
 $(PROD)/ttyio_l.o:    ttyio.c     $(H_UNZIPL) crypt.h ttyio.h zip.h
@@ -706,7 +666,7 @@ $(PROD)/unshrink_l.o: unshrink.c  $(H_UNZIPL)
 	$(CC) -c $(CF) -DDLL -o $@ unshrink.c
 
 $(PROD)/unzip_l.o:    unzip.c     $(H_UNZIPL) consts.h crypt.h \
-                       if_lzma.h if_ppmd.h unzvers.h
+                       if_7zip.h unzvers.h
 	$(CC) -c $(CF) -DDLL -o $@ unzip.c
 
 $(PROD)/zipinfo_l.o:  zipinfo.c   $(H_UNZIPL)
@@ -743,14 +703,14 @@ $(PROD)/izunzip_example.o:   izunzip_example.c $(H_UNZIP)
 # Compile UnZipSFX C files.
 
 $(PROD)/unzipsfx.o:   unzip.c     $(H_UNZIP) consts.h crypt.h \
-                                   if_lzma.h if_ppmd.h unzvers.h
+                                   if_7zip.h unzvers.h
 	$(CC) -c $(CF) -DSFX -o $@ unzip.c
 
 $(PROD)/crypt_s.o:    crypt.c     $(H_UNZIP) zip.h crypt.h crc32.h ttyio.h
 	$(CC) -c $(CF) -DSFX -o $@ crypt.c
 
 $(PROD)/extract_s.o:  extract.c   $(H_UNZIP) crc32.h crypt.h \
-                       if_lzma.h if_ppmd.h
+                       if_7zip.h
 	$(CC) -c $(CF) -DSFX -o $@ extract.c
 
 $(PROD)/fileio_s.o:   fileio.c    $(H_UNZIP) crc32.h crypt.h ttyio.h ebcdic.h
@@ -762,11 +722,8 @@ $(PROD)/globals_s.o:  globals.c   $(H_UNZIP)
 $(PROD)/iconv_map_s.o:  iconv_map.c   $(H_UNZIP)
 	$(CC) -c $(CF) -DSFX -o $@ iconv_map.c
 
-$(PROD)/if_lzma_s.o:  if_lzma.c   $(H_UNZIP)
-	$(CC) -c $(CF) -DSFX -o $@ if_lzma.c
-
-$(PROD)/if_ppmd_s.o:  if_ppmd.c   $(H_UNZIP)
-	$(CC) -c $(CF) -DSFX -o $@ if_ppmd.c
+$(PROD)/if_7zip_s.o:  if_7zip.c   $(H_UNZIP)
+	$(CC) -c $(CF) -DSFX -o $@ if_7zip.c
 
 $(PROD)/inflate_s.o:  inflate.c   $(H_UNZIP) inflate.h
 	$(CC) -c $(CF) -DSFX -o $@ inflate.c
@@ -774,7 +731,7 @@ $(PROD)/inflate_s.o:  inflate.c   $(H_UNZIP) inflate.h
 $(PROD)/match_s.o:    match.c     $(H_UNZIP)
 	$(CC) -c $(CF) -DSFX -o $@ match.c
 
-$(PROD)/process_s.o:  process.c   $(H_UNZIP) crc32.h if_lzma.h if_ppmd.h
+$(PROD)/process_s.o:  process.c   $(H_UNZIP) crc32.h if_7zip.h
 	$(CC) -c $(CF) -DSFX -o $@ process.c
 
 $(PROD)/ttyio_s.o:    ttyio.c     $(H_UNZIP) zip.h crypt.h ttyio.h
@@ -873,13 +830,34 @@ $(PROD)/randtable.o : bzip2/randtable.c
 
 #-----------------------------------------------------------------------
 
-# Compile LZMA compression C files.
+# Compile LZMA, XZ, and PPMd+ compression C files.
 
-$(PROD)/LzFind.o:   lzma/LzFind.c     $(H_LZMA)
+$(PROD)/LzmaDec.o:  szip/Bra.c        $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
+
+$(PROD)/LzmaDec.o:  szip/CpuArch.c    $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
+
+$(PROD)/LzmaDec.o:  szip/Delta.c      $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
+
+$(PROD)/LzFind.o:   szip/LzFind.c     $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzFind.c
 
-$(PROD)/LzmaDec.o:  lzma/LzmaDec.c    $(H_LZMA)
+$(PROD)/LzmaDec.o:  szip/LzmaDec.c    $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
+
+$(PROD)/LzmaDec.o:  szip/Lzma2Dec.c   $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
+
+$(PROD)/LzmaDec.o:  szip/LzmaDec.c    $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
+
+$(PROD)/Ppmd8.o:    szip/Ppmd8.c      $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/Ppmd8.c
+
+$(PROD)/Ppmd8Dec.o: szip/Ppmd8Dec.c   $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/Ppmd8Dec.c
 
 #-----------------------------------------------------------------------
 
@@ -922,16 +900,6 @@ $(PROD)/zstd_v07.o:  zstd/zstd_v07.c                           $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/zstd_v07.c
 
 #-----------------------------------------------------------------------
-
-# Compile PPMd compression C files.
-
-$(PROD)/Ppmd8.o:    ppmd/Ppmd8.c      $(H_PPMD)
-	$(CC) -c $(CF) -o $@ wrap/Ppmd8.c
-
-$(PROD)/Ppmd8Dec.o: ppmd/Ppmd8Dec.c   $(H_PPMD)
-	$(CC) -c $(CF) -o $@ wrap/Ppmd8Dec.c
-
-#-----------------------------------------------------------------------
 #  Build rules: Object libraries (.o -> .a)
 #-----------------------------------------------------------------------
 
@@ -955,12 +923,12 @@ $(AR_BZIP2): $(O_BZIP2)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-# LZMA object library.
+# 7-Zip object library.
 
-$(AR_LZMA): $(O_LZMA)
-	@%echo 'Building/updating LZMA object library...'
-	%IfThere $(AA_LZMA) Then %remove $(AA_LZMA)
-	$(AR) $@ $(O_LZMA)
+$(AR_7ZIP): $(O_7ZIP)
+	@%echo 'Building/updating 7-Zip object library...'
+	%IfThere $(AA_7ZIP) Then %remove $(AA_7ZIP)
+	$(AR) $@ $(O_7ZIP)
 	-$(RANLIB) $@
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -975,23 +943,13 @@ $(AR_ZSTD): $(O_ZSTD)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-# PPMd object library.
-
-$(AR_PPMD): $(O_PPMD)
-	@%echo 'Building/updating PPMd object library...'
-	%IfThere $(AA_PPMD) Then %remove $(AA_PPMD)
-	$(AR) $@ $(O_PPMD)
-	-$(RANLIB) $@
-
-# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
 # UnZip object library.
 
-$(AR_UNZIP): $(O_UNZIPLR) $(O_UNZIPLN) $(O_AES_WG) $(O_LZMA) $(O_ZSTD) $(O_PPMD)
+$(AR_UNZIP): $(O_UNZIPLR) $(O_UNZIPLN) $(O_AES_WG) $(O_7ZIP) $(O_ZSTD)
 	@%echo 'Building/updating Callable UnZip object library...'
 	%IfThere $(AA_UNZIP) Then %remove $(AA_UNZIP)
 	$(AR) $@ $(O_UNZIPLR) $(O_UNZIPLN) \
-         $(O_AES_WG) $(O_LZMA) $(O_ZSTD) $(O_PPMD)
+         $(O_AES_WG) $(O_7ZIP) $(O_ZSTD)
 	-$(RANLIB) $@
 
 #-----------------------------------------------------------------------
@@ -1008,7 +966,7 @@ $(PPGM_FUNZIP): $(O_FUNZIP)
 # Link UnZip.
 
 $(PPGM_UNZIP): $(O_UNZIP) $(AR_AES_WG_) $(AR_BZIP2_) \
-               $(AR_LZMA_) $(AR_ZSTD_) $(AR_PPMD_)
+               $(AR_7ZIP_) $(AR_ZSTD_)
 	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_OPTS) $(LF2)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1016,7 +974,7 @@ $(PPGM_UNZIP): $(O_UNZIP) $(AR_AES_WG_) $(AR_BZIP2_) \
 # Link UnZipSFX.
 
 $(PPGM_UNZIPSFX): $(O_SFX) $(AR_AES_WG_) $(AR_BZIP2_) \
-               $(AR_LZMA_) $(AR_ZSTD_) $(AR_PPMD_)
+               $(AR_7ZIP_) $(AR_ZSTD_)
 	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_OPTS) $(LF2)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

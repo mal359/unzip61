@@ -281,9 +281,10 @@ control the corresponding optional features:
       LOCAL_UNZIP=<opts>  Build using "<opts>" (C compiler options,
                           typically defining C macros).
 
-      NO_LZMA=1         Disable support for the LZMA compression method.
+      NO_IZ_7ZIP=1      Disable support for the LZMA, XZ, and PPmd+
+                        compression methods.
 
-      LZMA_AARCH64=1    Enable 7-zip's AArch64-optimized LZMA decoder.
+      7ZIP_AARCH64=1    Enable 7-zip's AArch64-optimized LZMA decoder.
                         This requires a GNU as-compatible assembler
                         and an AArch64 target.
 
@@ -311,8 +312,6 @@ control the corresponding optional features:
       WAVPACK_X86=1     Enable WavPack's i386-optimized decoder.
                         This requires a GNU as-compatible assembler
                         and an i386 target.
-
-      NO_PPMD=1         Disable support for the PPMd compression method.
 
       PROD=subdir       Use "subdir" as the destination directory for
                         product files (object files, object libraries,
@@ -526,7 +525,7 @@ encryption, and for LZMA and PPMd compression, use a command like the
 following:
 
       make -f unix/Makefile CC=gcc \
-       LOCAL_UNZIP='-DCRYPT_AES_WG_SFX -DLZMA_SFX -DPPMD_SFX' \
+       LOCAL_UNZIP='-DCRYPT_AES_WG_SFX -DIZ_IZ_7ZIP_SFX' \
        generic
 
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1098,15 +1097,15 @@ IZ_CRYPT_TRAD_SFX
    UnZip itself.  In UnZip, encryption support is enabled by default.
    See also NO_CRYPT, below.
 
-LZMA_SFX
-   Enable LZMA compression support in UnZipSFX (if it's enabled in
-   UnZip).  By default, to reduce the size of the UnZipSFX executable,
-   LZMA compression support is disabled in UnZipSFX even when it's
-   enabled in UnZip itself.
+IZ_IZ_7ZIP_SFX
+   Enable LZMA, XZ, and PPMd+ compression support in UnZipSFX (if they're
+   enabled in UnZip).  By default, to reduce the size of the UnZipSFX
+   executable, LZMA, XZ, and PPMd+ compression support are disabled in
+   UnZipSFX even when they're enabled in UnZip itself.
 
-LZMA_SUPPORT
-   Enable LZMA compression support in UnZip.  Enabled by default on
-   Unix, VMS, and Windows.
+IZ_7ZIP
+   Enable LZMA, XZ, and PPMd+ compression support in UnZip.  Enabled by
+   default on Unix, VMS, and Windows.
 
 LZW_CLEAN
 UNSHRINK_SUPPORT   (default, as of January 2005)
@@ -1173,16 +1172,6 @@ OS2_EAS
    columns in "unzip -l" output.  This is primarily useful on OS/2
    systems, but, because zipfiles are portable, OS2_EAS can be defined
    for any system.
-
-PPMD_SFX
-   Enable PPMd compression support in UnZipSFX (if it's enabled in
-   UnZip).  By default, to reduce the size of the UnZipSFX executable,
-   PPMd compression support is disabled in UnZipSFX even when it's
-   enabled in UnZip itself.
-
-PPMD_SUPPORT
-   Enable PPMd compression support in UnZip.  Enabled by default on
-   Unix, VMS, and Windows.
 
 TERSE_SFX
    Enable IBM Terse compression support in UnZipSFX (if it's enabled in
@@ -1538,7 +1527,7 @@ seems to work.  For example:
 
     make -f unix/Makefile [options] CC=gcc generic          # Build.
     make -f unix/Makefile [options] test_ppmd               # Test.
-    gcc -c -O1 ppmd/Ppmd8.c                                 # (Or "-O2"?)
+    gcc -c -O1 szip/Ppmd8.c                                 # (Or "-O2"?)
     make -f unix/Makefile [options] CC=gcc generic          # Re-link.
     make -f unix/Makefile [options] test_ppmd               # Re-test.
 
@@ -1550,7 +1539,7 @@ then add a suitable "-o" option to the compiler command.  For example:
 
     make -f unix/Makefile [options] CC=gcc PROD=pd generic
     make -f unix/Makefile [options] PROD=pd test_ppmd
-    gcc -c -O1 -o pd/Ppmd8.o ppmd/Ppmd8.c
+    gcc -c -O1 -o sz/Ppmd8.o szip/Ppmd8.c
     [...]
 
    Other compilers (AIX xlC?) may need some other optimization setting.

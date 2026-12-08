@@ -279,40 +279,44 @@ CFLAGS_INCL = /include = ([], [.VMS])
 LIB_BZIP2_OPTS = LIB_BZIP2:$(BZ2_OLB) /library,
 .ENDIF                          # IZ_BZIP2
 
-# LZMA options.  (Default: LZMA.  To disable, define NO_LZMA or NOLZMA.)
+# 7ZIP options.  (Default: 7ZIP.  To disable, define NO_7ZIP or NO7ZIP.)
 
-# Translate NO_LZMA to NOLZMA.
-.IFDEF NO_LZMA                  # NO_LZMA
-.IFDEF NOLZMA                       # NOLZMA
-.ELSE                               # NOLZMA
-NOLZMA = 1
-.ENDIF                              # NOLZMA
-.ENDIF                          # NO_LZMA
+# Translate NO_7ZIP to NO7ZIP.
+.IFDEF NO_7ZIP                  # NO_7ZIP
+.IFDEF NO7ZIP                       # NO7ZIP
+.ELSE                               # NO7ZIP
+NO7ZIP = 1
+.ENDIF                              # NO7ZIP
+.ENDIF                          # NO_7ZIP
 
-.IFDEF NOLZMA                   # NOLZMA
-.IFDEF LZMA                         # LZMA
-LZMA_ERR = 1
-.ELSE                               # LZMA
-.ENDIF                              # LZMA
-.ELSE                           # NOLZMA
-.IFDEF LZMA                         # LZMA
-.ELSE                               # LZMA
-LZMA = 1
-.ENDIF                              # LZMA
-.ENDIF                          # NOLZMA
+.IFDEF NO7ZIP                   # NO7ZIP
+.IFDEF 7ZIP                         # 7ZIP
+7ZIP_ERR = 1
+.ELSE                               # 7ZIP
+.ENDIF                              # 7ZIP
+.ELSE                           # NO7ZIP
+.IFDEF 7ZIP                         # 7ZIP
+.ELSE                               # 7ZIP
+7ZIP = 1
+.ENDIF                              # 7ZIP
+.ENDIF                          # NO7ZIP
 
-.IFDEF LZMA                     # LZMA
-LZMA_PPMD = 1
+.IFDEF 7ZIP                     # 7ZIP
+7ZIP = 1
 .IFDEF __VAX__                      # __VAX__
-CDEFS_LZMA = , LZMA_SUPPORT, _SZ_NO_INT_64
+.IFDEF VAXC_OR_FORCE_VAXC                   # VAXC_OR_FORCE_VAXC
+CDEFS_7ZIP = , IZ_7ZIP, NO_SIGNED_CHAR, _SZ_NO_INT_64
+.ELSE                                       # VAXC_OR_FORCE_VAXC
+CDEFS_7ZIP = , IZ_7ZIP, _SZ_NO_INT_64
+.ENDIF                                      # VAXC_OR_FORCE_VAXC
 .ELSE                               # __VAX__
-CDEFS_LZMA = , LZMA_SUPPORT
+CDEFS_7ZIP = , IZ_7ZIP
 .ENDIF                              # __VAX__
 .IFDEF CFLAGS_INCL                  # CFLAGS_INCL
 .ELSE                               # CFLAGS_INCL
 CFLAGS_INCL = /include = ([], [.VMS])
 .ENDIF                              # CFLAGS_INCL
-.ENDIF                          # LZMA
+.ENDIF                          # 7ZIP
 
 # Zstandard options.  (Default: ZSTD.  To disable, define NO_ZSTD or NOZSTD.)
 
@@ -335,28 +339,6 @@ ZSTD_ERR = 1
 ZSTD = 1
 .ENDIF                              # ZSTD
 .ENDIF                          # NOZSTD
-
-# PPMd options.  (Default: PPMD.  To disable, define NO_PPMD or NOPPMD.)
-
-# Translate NO_PPMD to NOPPMD.
-.IFDEF NO_PPMD                  # NO_PPMD
-.IFDEF NOPPMD                       # NOPPMD
-.ELSE                               # NOPPMD
-NOPPMD = 1
-.ENDIF                              # NOPPMD
-.ENDIF                          # NO_PPMD
-
-.IFDEF NOPPMD                   # NOPPMD
-.IFDEF PPMD                         # PPMD
-PPMD_ERR = 1
-.ELSE                               # PPMD
-.ENDIF                              # PPMD
-.ELSE                           # NOPPMD
-.IFDEF PPMD                         # PPMD
-.ELSE                               # PPMD
-PPMD = 1
-.ENDIF                              # PPMD
-.ENDIF                          # NOPPMD
 
 # Check for option problems.
 
@@ -428,24 +410,18 @@ NON_VAX_CMPL = 1
 	@ write sys$output ""
 	I_WILL_DIE_NOW.  /$$$$INVALID$$$$
 .ELSE                                           # IZ_BZIP2_ERR
-.IFDEF LZMA_ERR                                     # LZMA_ERR
+.IFDEF 7ZIP_ERR                                     # 7ZIP_ERR
 	@ write sys$output -
- "   Macro ""LZMA"" conflicts with ""NOLZMA"" or ""NO_LZMA""."
+ "   Macro ""7ZIP"" conflicts with ""NO7ZIP"" or ""NO_7ZIP""."
 	@ write sys$output ""
 	I_WILL_DIE_NOW.  /$$$$INVALID$$$$
-.ELSE                                               # LZMA_ERR
+.ELSE                                               # 7ZIP_ERR
 .IFDEF ZSTD_ERR                                         # ZSTD_ERR
 	@ write sys$output -
  "   Macro ""ZSTD"" conflicts with ""NOZSTD"" or ""NO_ZSTD""."
 	@ write sys$output ""
 	I_WILL_DIE_NOW.  /$$$$INVALID$$$$
 .ELSE                                                   # ZSTD_ERR
-IFDEF PPMD_ERR                                         # PPMD_ERR
-	@ write sys$output -
- "   Macro ""PPMD"" conflicts with ""NOPPMD"" or ""NO_PPMD""."
-	@ write sys$output ""
-	I_WILL_DIE_NOW.  /$$$$INVALID$$$$
-.ELSE                                                   # PPMD_ERR
 .IFDEF IZ_BZIP2                                             # IZ_BZIP2
 .IFDEF BUILD_BZIP2                                              # BUILD_BZIP2
 	@ no_bzlib_h = (f$search( "$(IZ_BZIP2)bzlib.h") .eqs. "")
@@ -535,11 +511,10 @@ IFDEF PPMD_ERR                                         # PPMD_ERR
 	    "   To enable AES_WG support, add ""/MACRO = AES_WG=1""."
 	@ if (aes_wg_kit) then -
 	   write sys$output ""
-.ENDIF                                                              # AES_WG
-.ENDIF                                                          # NOCHECK_AES_WG
-.ENDIF                                                      # PPMD_ERR
+.ENDIF                                                          # AES_WG
+.ENDIF                                                      # NOCHECK_AES_WG
 .ENDIF                                                  # ZSTD_ERR
-.ENDIF                                              # LZMA_ERR
+.ENDIF                                              # 7ZIP_ERR
 .ENDIF                                          # IZ_BZIP2_ERR
 .ENDIF                                      # LARGE_VAX
 .ENDIF                                  # NON_VAX_CMPL
@@ -561,37 +536,6 @@ CDEFS_AES = , CRYPT_AES_WG
 .IFDEF ZSTD                     # ZSTD
 CDEFS_ZSTD = , ZSTD_SUPPORT
 .ENDIF                          # ZSTD
-
-# PPMd options.
-
-.IFDEF PPMD                     # PPMD
-.IFDEF LZMA                         # LZMA
-.IFDEF __VAX__                          # __VAX__
-.IFDEF VAXC_OR_FORCE_VAXC                   # VAXC_OR_FORCE_VAXC
-CDEFS_PPMD = , PPMD_SUPPORT, NO_SIGNED_CHAR
-.ELSE                                       # VAXC_OR_FORCE_VAXC
-CDEFS_PPMD = , PPMD_SUPPORT
-.ENDIF                                      # VAXC_OR_FORCE_VAXC
-.ELSE                                   # __VAX__
-CDEFS_PPMD = , PPMD_SUPPORT
-.ENDIF                                  # __VAX__
-.ELSE                               # LZMA
-LZMA_PPMD = 1
-.IFDEF __VAX__                          # __VAX__
-.IFDEF VAXC_OR_FORCE_VAXC                   # VAXC_OR_FORCE_VAXC
-CDEFS_PPMD = , PPMD_SUPPORT, NO_SIGNED_CHAR, _SZ_NO_INT_64
-.ELSE                                       # VAXC_OR_FORCE_VAXC
-CDEFS_PPMD = , PPMD_SUPPORT, _SZ_NO_INT_64
-.ENDIF                                      # VAXC_OR_FORCE_VAXC
-.ELSE                                   # __VAX__
-CDEFS_PPMD = , PPMD_SUPPORT
-.ENDIF                                  # __VAX__
-.ENDIF                              # LZMA
-.IFDEF CFLAGS_INCL                  # CFLAGS_INCL
-.ELSE                               # CFLAGS_INCL
-CFLAGS_INCL = /include = ([], [.VMS])
-.ENDIF                              # CFLAGS_INCL
-.ENDIF                          # PPMD
 
 # ZLIB options.
 
@@ -637,7 +581,7 @@ C_LOCAL_UNZIP = , $(LOCAL_UNZIP)
 .ENDIF
 
 CDEFS = VMS $(CDEFS_AES) $(CDEFS_BZ) $(CDEFS_LARGE) \
- $(CDEFS_LZMA) $(CDEFS_ZSTD) $(CDEFS_PPMD) $(CDEFS_ZL) $(C_LOCAL_UNZIP)
+ $(CDEFS_7ZIP) $(CDEFS_ZSTD) $(CDEFS_ZL) $(C_LOCAL_UNZIP)
 
 CDEFS_UNX = /define = ($(CDEFS))
 
@@ -761,8 +705,7 @@ MODS_OBJS_LIB_UNZIP_N = \
  FILEIO=[.$(DEST)]FILEIO.OBJ \
  GLOBALS=[.$(DEST)]GLOBALS.OBJ \
  ICONV_MAP=[.$(DEST)]ICONV_MAP.OBJ \
- IF_LZMA=[.$(DEST)]IF_LZMA.OBJ \
- IF_PPMD=[.$(DEST)]IF_PPMD.OBJ \
+ IF_7ZIP=[.$(DEST)]IF_7ZIP.OBJ \
  INFLATE=[.$(DEST)]INFLATE.OBJ \
  LIST=[.$(DEST)]LIST.OBJ \
  MATCH=[.$(DEST)]MATCH.OBJ \
@@ -792,13 +735,15 @@ MODS_OBJS_LIB_UNZIP_AES = \
  SHA1=[.$(DEST)]SHA1.OBJ
 .ENDIF                          # AES_WG
 
-#    Primary object library, [.LZMA], LZMA.
+#    Primary object library, [.SZIP], 7ZIP.
 
-.IFDEF LZMA                     # LZMA
-MODS_OBJS_LIB_UNZIP_LZMA = \
+.IFDEF 7ZIP                     # 7ZIP
+MODS_OBJS_LIB_UNZIP_7ZIP = \
  LZFIND=[.$(DEST)]LZFIND.OBJ \
- LZMADEC=[.$(DEST)]LZMADEC.OBJ
-.ENDIF                          # LZMA
+ LZMADEC=[.$(DEST)]LZMADEC.OBJ \
+ PPMD8=[.$(DEST)]PPMD8.OBJ \
+ PPMD8DEC=[.$(DEST)]PPMD8DEC.OBJ
+.ENDIF                          # 7ZIP
 
 #    Primary object library, [.ZSTD], Zstandard.
 
@@ -817,17 +762,9 @@ MODS_OBJS_LIB_UNZIP_ZSTD = \
  ZSTD_V07=[.$(DEST)]ZSTD_V07.OBJ
 .ENDIF                          # ZSTD
 
-#    Primary object library, [.PPMD], PPMd.
-
-.IFDEF PPMD                     # PPMD
-MODS_OBJS_LIB_UNZIP_PPMD = \
- PPMD8=[.$(DEST)]PPMD8.OBJ \
- PPMD8DEC=[.$(DEST)]PPMD8DEC.OBJ
-.ENDIF                          # PPMD
-
 MODS_OBJS_LIB_UNZIP = $(MODS_OBJS_LIB_UNZIP_N) $(MODS_OBJS_LIB_UNZIP_V) \
- $(MODS_OBJS_LIB_UNZIP_AES) $(MODS_OBJS_LIB_UNZIP_LZMA) \
- $(MODS_OBJS_LIB_UNZIP_ZSTD) $(MODS_OBJS_LIB_UNZIP_PPMD)
+ $(MODS_OBJS_LIB_UNZIP_AES) $(MODS_OBJS_LIB_UNZIP_7ZIP) \
+ $(MODS_OBJS_LIB_UNZIP_ZSTD)
 
 #    CLI object library, [].
 
@@ -856,8 +793,7 @@ MODS_OBJS_LIB_UNZIPSFX_N = \
  FILEIO$(GCC_)=[.$(DEST)]FILEIO_.OBJ \
  GLOBALS$(GCC_)=[.$(DEST)]GLOBALS_.OBJ \
  ICONV_MAP$(GCC_)=[.$(DEST)]ICONV_MAP_.OBJ \
- IF_LZMA$(GCC_)=[.$(DEST)]IF_LZMA_.OBJ \
- IF_PPMD$(GCC_)=[.$(DEST)]IF_PPMD_.OBJ \
+ IF_7ZIP$(GCC_)=[.$(DEST)]IF_7ZIP_.OBJ \
  INFLATE$(GCC_)=[.$(DEST)]INFLATE_.OBJ \
  MATCH$(GCC_)=[.$(DEST)]MATCH_.OBJ \
  PROCESS$(GCC_)=[.$(DEST)]PROCESS_.OBJ \
@@ -883,13 +819,15 @@ MODS_OBJS_LIB_UNZIPSFX_AES = \
  SHA1=[.$(DEST)]SHA1.OBJ
 .ENDIF                          # AES_WG
 
-#    Primary object library, [.LZMA], LZMA.
+#    Primary object library, [.SZIP], 7ZIP.
 
-.IFDEF LZMA                     # LZMA
-MODS_OBJS_LIB_UNZIPSFX_LZMA = \
+.IFDEF 7ZIP                     # 7ZIP
+MODS_OBJS_LIB_UNZIPSFX_7ZIP = \
  LZFIND=[.$(DEST)]LZFIND.OBJ \
- LZMADEC=[.$(DEST)]LZMADEC.OBJ
-.ENDIF                          # LZMA
+ LZMADEC=[.$(DEST)]LZMADEC.OBJ \
+ PPMD8=[.$(DEST)]PPMD8.OBJ \
+ PPMD8DEC=[.$(DEST)]PPMD8DEC.OBJ
+.ENDIF                          # 7ZIP
 
 #    Primary object library, [.ZSTD], Zstandard.
 
@@ -908,21 +846,12 @@ MODS_OBJS_LIB_UNZIPSFX_ZSTD = \
  ZSTD_V07=[.$(DEST)]ZSTD_V07.OBJ
 .ENDIF                          # ZSTD
 
-#    Primary object library, [.PPMD], PPMd.
-
-.IFDEF PPMD                     # PPMD
-MODS_OBJS_LIB_UNZIPSFX_PPMD = \
- PPMD8=[.$(DEST)]PPMD8.OBJ \
- PPMD8DEC=[.$(DEST)]PPMD8DEC.OBJ
-.ENDIF                          # PPMD
-
 MODS_OBJS_LIB_UNZIPSFX = \
  $(MODS_OBJS_LIB_UNZIPSFX_N) \
  $(MODS_OBJS_LIB_UNZIPSFX_V) \
  $(MODS_OBJS_LIB_UNZIPSFX_AES) \
- $(MODS_OBJS_LIB_UNZIPSFX_LZMA) \
- $(MODS_OBJS_LIB_UNZIPSFX_ZSTD) \
- $(MODS_OBJS_LIB_UNZIPSFX_PPMD)
+ $(MODS_OBJS_LIB_UNZIPSFX_7ZIP) \
+ $(MODS_OBJS_LIB_UNZIPSFX_ZSTD)
 
 # SFX object library, [.VMS] (no []).
 
@@ -952,8 +881,7 @@ MODS_OBJS_LIB_LIBUNZIP_NL = \
  FILEIO$(GCC_L)=[.$(DEST)]FILEIO_L.OBJ \
  GLOBALS$(GCC_L)=[.$(DEST)]GLOBALS_L.OBJ \
  ICONV_MAP$(GCC_L)=[.$(DEST)]ICONV_MAP_L.OBJ \
- IF_LZMA$(GCC_L)=[.$(DEST)]IF_LZMA_L.OBJ \
- IF_PPMD$(GCC_L)=[.$(DEST)]IF_PPMD_L.OBJ \
+ IF_7ZIP$(GCC_L)=[.$(DEST)]IF_7ZIP_L.OBJ \
  INFLATE$(GCC_L)=[.$(DEST)]INFLATE_L.OBJ \
  LIST$(GCC_L)=[.$(DEST)]LIST_L.OBJ \
  PROCESS$(GCC_L)=[.$(DEST)]PROCESS_L.OBJ \
@@ -975,18 +903,16 @@ MODS_OBJS_LIB_LIBUNZIP_N = \
  UNREDUCE=[.$(DEST)]UNREDUCE.OBJ
 
 MODS_OBJS_LIB_LIBUNZIP_A = $(MODS_OBJS_LIB_UNZIP_AES)
-MODS_OBJS_LIB_LIBUNZIP_L = $(MODS_OBJS_LIB_UNZIP_LZMA)
+MODS_OBJS_LIB_LIBUNZIP_7 = $(MODS_OBJS_LIB_UNZIP_7ZIP)
 MODS_OBJS_LIB_LIBUNZIP_Z = $(MODS_OBJS_LIB_UNZIP_ZSTD)
-MODS_OBJS_LIB_LIBUNZIP_P = $(MODS_OBJS_LIB_UNZIP_PPMD)
 
 MODS_OBJS_LIB_LIBUNZIP = \
  $(MODS_OBJS_LIB_LIBUNZIP_NL) \
  $(MODS_OBJS_LIB_LIBUNZIP_V) \
  $(MODS_OBJS_LIB_LIBUNZIP_N) \
  $(MODS_OBJS_LIB_LIBUNZIP_A) \
- $(MODS_OBJS_LIB_LIBUNZIP_L) \
- $(MODS_OBJS_LIB_LIBUNZIP_Z) \
- $(MODS_OBJS_LIB_LIBUNZIP_P)
+ $(MODS_OBJS_LIB_LIBUNZIP_7) \
+ $(MODS_OBJS_LIB_LIBUNZIP_Z)
 .ENDIF                          # LIBUNZIP
 
 # Executables.

@@ -214,13 +214,11 @@ Uz_Globs *globalsCtor()
     G.u_p_nodename[ 0] = '\0';          /* "host::tty". */
 # endif /* def ENABLE_USER_PROGRESS */
 
-# ifdef LZMA_SUPPORT
+# ifdef IZ_7ZIP
     G.struct_lzma_p = NULL;             /* Storage pointer and flag. */
-# endif /* def LZMA_SUPPORT */
-
-# ifdef PPMD_SUPPORT
+    G.struct_xz_p = NULL;             /* Storage pointer and flag. */
     G.struct_ppmd_p = NULL;             /* Storage pointer and flag. */
-# endif /* def PPMD_SUPPORT */
+# endif /* def IZ_7ZIP */
 
 #endif /* ndef FUNZIP */
 

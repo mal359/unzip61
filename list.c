@@ -126,7 +126,7 @@ int list_files( __GX)
     static ZCONST char Far method[NUM_METHODS+1][8] =
         {"Stored", "Shrunk", "Reduce1", "Reduce2", "Reduce3", "Reduce4",
          "Implode", "Token", "Defl:#", "Def64#", "DCLImpl", "BZip2",
-         "LZMA", "CMPSC", "Terse", "IBMLZ77", "zstd", "MP3", "XZ", "JPEG",
+         "LZMA", "CMPSC", "Terse", "IBMLZ77", "Zstd", "MP3", "XZ", "JPEG",
          "WavPack", "PPMd+", "AES_WG", "Unk:###"};
 
 

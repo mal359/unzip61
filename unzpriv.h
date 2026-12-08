@@ -145,9 +145,9 @@
 #  undef BZIP2_SUPPORT
 # endif
 
-/* Disable LZMA support for SFX stub, unless explicitly requested. */
-# if (defined(SFX) && !defined(LZMA_SFX) && defined(LZMA_SUPPORT))
-#  undef LZMA_SUPPORT
+/* Disable 7-Zip support for SFX stub, unless explicitly requested. */
+# if (defined(SFX) && !defined(IZ_IZ_7ZIP_SFX) && defined(IZ_7ZIP))
+#  undef IZ_7ZIP
 # endif
 
 /* Disable IBM Terse support for SFX stub, unless explicitly requested. */
@@ -163,11 +163,6 @@
 /* Disable Zstandard support for SFX stub, unless explicitly requested. */
 # if (defined(SFX) && !defined(ZSTD_SFX) && defined(ZSTD_SUPPORT))
 #  undef ZSTD_SUPPORT
-# endif
-
-/* Disable PPMd support for SFX stub, unless explicitly requested. */
-# if (defined(SFX) && !defined(PPMD_SFX) && defined(PPMD_SUPPORT))
-#  undef PPMD_SUPPORT
 # endif
 
 /* Disable ARCHIVE_STDIN support for SFX stub. */
@@ -859,17 +854,17 @@ extern void izu_md_check( void);
 /*************/
 
 /* Version-Needed-to-Extract values by feature. */
-# define UNZIP_WINZIP_VERS           63  /* 6.3 for LZMA, WavPack, Zstd, PPMd, ... */
+# define UNZIP_WINZIP_VERS           63  /* 6.3 for LZMA, XZ, WavPack, Zstd, PPMd, ... */
 # define UNZIP_TERSE_VERS            62  /* 6.2 for IBM Terse. */
 # define UNZIP_BZIP2_VERS            46  /* 4.6 for bzip2. */
 # define UNZIP_ZIP64_VERS            45  /* 4.5 for ZIP64. */
 # define UNZIP_DCLIMPLODE_VERS       25  /* 2.5 for PKWARE DCL Implode */
 
-# if defined( LZMA_SUPPORT) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT)
+# if defined( IZ_7ZIP) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT)
 #  ifndef UNZIP_VERSION
 #   define UNZIP_VERSION UNZIP_WINZIP_VERS
 #  endif
-# endif /* defined( LZMA_SUPPORT) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) || defined( PPMD_SUPPORT) */
+# endif /* defined( IZ_7ZIP) || defined( WAVPACK_SUPPORT) || defined( ZSTD_SUPPORT) */
 
 # ifdef TERSE_SUPPORT
 #  ifndef UNZIP_VERSION

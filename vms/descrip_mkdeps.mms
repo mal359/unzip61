@@ -18,7 +18,7 @@
 #    is not specified.  Typical usage:
 #
 #    $ L_U = "CRYPT_AES_WG_SFX, BZIP2_SFX, USE_OWN_CRCTAB,"+ -
-#       " LZMA_SFX, PPMD_SFX, API_DOC, MEMDIAG, USE_UNREDUCE_PUBLIC"
+#       " IZ_IZ_7ZIP_SFX, API_DOC, MEMDIAG, USE_UNREDUCE_PUBLIC"
 #    $ MMS /EXTEND /DESCRIP = [.VMS]DESCRIP_MKDEPS.MMS /SKIP -
 #       /MACRO = (AES_WG=1, IZ_BZIP2=iz_bzip2, IZ_ZLIB=iz_zlib, -
 #       LIBUNZIP=1, "LOCAL_UNZIP=''L_U'")
@@ -124,14 +124,11 @@ MODS_LIB_UNZIP_V = $(FILTER-OUT *], \
 MODS_LIB_UNZIP_AES = $(FILTER-OUT *], \
  $(PATSUBST *]*.OBJ, *] [.AES_WG]*, $(MODS_OBJS_LIB_UNZIP_AES)))
 
-MODS_LIB_UNZIP_LZMA = $(FILTER-OUT *], \
- $(PATSUBST *]*.OBJ, *] [.LZMA]*, $(MODS_OBJS_LIB_UNZIP_LZMA)))
+MODS_LIB_UNZIP_7ZIP = $(FILTER-OUT *], \
+ $(PATSUBST *]*.OBJ, *] [.SZIP]*, $(MODS_OBJS_LIB_UNZIP_7ZIP)))
 
 MODS_LIB_UNZIP_ZSTD = $(FILTER-OUT *], \
  $(PATSUBST *]*.OBJ, *] [.ZSTD]*, $(MODS_OBJS_LIB_UNZIP_ZSTD)))
-
-MODS_LIB_UNZIP_PPMD = $(FILTER-OUT *], \
- $(PATSUBST *]*.OBJ, *] [.PPMD]*, $(MODS_OBJS_LIB_UNZIP_PPMD)))
 
 MODS_LIB_UNZIPCLI_N = $(FILTER-OUT *], \
  $(PATSUBST *]*.OBJ, *] *, $(MODS_OBJS_LIB_UNZIPCLI_C_N)))
@@ -169,9 +166,8 @@ MODS_UNZIPSFX_CLI = $(FILTER-OUT *], \
 DEPS = $(FOREACH NAME, \
  $(MODS_LIB_UNZIP_N) $(MODS_LIB_UNZIP_V) \
  $(MODS_LIB_UNZIP_AES) \
- $(MODS_LIB_UNZIP_LZMA) \
+ $(MODS_LIB_UNZIP_7ZIP) \
  $(MODS_LIB_UNZIP_ZSTD) \
- $(MODS_LIB_UNZIP_PPMD) \
  $(MODS_LIB_UNZIPCLI_N) $(MODS_LIB_UNZIPCLI_V) \
  $(MODS_LIB_UNZIPSFX_N) $(MODS_LIB_UNZIPSFX_V) \
  $(MODS_UNZIP) $(MODS_UNZIP_CLI) \
@@ -197,8 +193,8 @@ $(DEPS_FILE) : $(DEPS) $(COMS)
 #
 	@$(COLLECT_DEPS) "UnZip for VMS" "$(MMS$TARGET)" -
          "[...]*.MMSD" "[.$ (DEST)]" $(MMSDESCRIPTION_FILE) -
-         "[.AES_WG/[.LZMA]/[.ZSTD]/[.PPMD]" -
-         "AES_WG/LZMA/ZSTD/PPMD"
+         "[.AES_WG/[.SZIP]/[.ZSTD]" -
+         "AES_WG/SZIP/ZSTD"
 	@ write sys$output -
          "Created a new dependency file: $(MMS$TARGET)"
 .IF DELETE_MMSD
@@ -208,10 +204,8 @@ $(DEPS_FILE) : $(DEPS) $(COMS)
          delete /log *.MMSD;*
 	if (f$search( "[.aes_wg]*.MMSD") .nes. "") then -
          delete /log [.aes_wg]*.MMSD;*
-	if (f$search( "[.lzma]*.MMSD") .nes. "") then -
-         delete /log [.lzma]*.MMSD;*
-	if (f$search( "[.ppmd]*.MMSD") .nes. "") then -
-         delete /log [.ppmd]*.MMSD;*
+	if (f$search( "[.szip]*.MMSD") .nes. "") then -
+         delete /log [.szip]*.MMSD;*
 	if (f$search( "[.VMS]*.MMSD") .nes. "") then -
          delete /log [.VMS]*.MMSD;*
 .ELSE
@@ -221,10 +215,8 @@ $(DEPS_FILE) : $(DEPS) $(COMS)
          purge /log *.MMSD
 	if (f$search( "[.aes_wg]*.MMSD;-1") .nes. "") then -
          purge /log [.aes_wg]*.MMSD
-	if (f$search( "[.lzma]*.MMSD;-1") .nes. "") then -
-         purge /log [.lzma]*.MMSD
-	if (f$search( "[.ppmd]*.MMSD;-1") .nes. "") then -
-         purge /log [.ppmd]*.MMSD
+	if (f$search( "[.szip]*.MMSD;-1") .nes. "") then -
+         purge /log [.szip]*.MMSD
 	if (f$search( "[.VMS]*.MMSD;-1") .nes. "") then -
          purge /log [.VMS]*.MMSD
 .ENDIF
@@ -236,10 +228,8 @@ CLEAN :
          delete /log *.MMSD;*
 	if (f$search( "[.aes_wg]*.MMSD") .nes. "") then -
          delete /log [.aes_wg]*.MMSD;*
-	if (f$search( "[.lzma]*.MMSD") .nes. "") then -
-         delete /log [.lzma]*.MMSD;*
-	if (f$search( "[.ppmd]*.MMSD") .nes. "") then -
-         delete /log [.ppmd]*.MMSD;*
+	if (f$search( "[.szip]*.MMSD") .nes. "") then -
+         delete /log [.szip]*.MMSD;*
 	if (f$search( "[.VMS]*.MMSD") .nes. "") then -
          delete /log [.VMS]*.MMSD;*
 
@@ -252,12 +242,10 @@ CLEAN_ALL :
          delete /log *.MMSD;*
 	if (f$search( "[.aes_wg]*.MMSD") .nes. "") then -
          delete /log [.aes_wg]*.MMSD;*
-	if (f$search( "[.lzma]*.MMSD") .nes. "") then -
-         delete /log [.lzma]*.MMSD;*
+	if (f$search( "[.szip]*.MMSD") .nes. "") then -
+         delete /log [.szip]*.MMSD;*
 	if (f$search( "[.zstd]*.MMSD") .nes. "") then -
          delete /log [.zstd]*.MMSD;*
-	if (f$search( "[.ppmd]*.MMSD") .nes. "") then -
-         delete /log [.ppmd]*.MMSD;*
 	if (f$search( "[.VMS]*.MMSD") .nes. "") then -
          delete /log [.VMS]*.MMSD;*
 	if (f$search( "[.VMS]DESCRIP_DEPS.MMS") .nes. "") then -
@@ -304,13 +292,7 @@ ICONV_MAP_.MMSD : ICONV_MAP.C ICONV_MAP.MMSD
          (FILE = $(MMS$TARGET), NOSYSTEM_INCLUDE_FILES)
 	@$(MOD_DEP) $(MMS$TARGET) $(MMS$TARGET_NAME).OBJ $(MMS$TARGET)
 
-IF_LZMA_.MMSD : IF_LZMA.C IF_LZMA.MMSD
-	$(CC) $(CFLAGS_DEP) $(CFLAGS_CLI) $(CDEFS_CLI) $(MMS$SOURCE) -
-         $(CFLAGS_LIST) /NOOBJECT /MMS_DEPENDENCIES = -
-         (FILE = $(MMS$TARGET), NOSYSTEM_INCLUDE_FILES)
-	@$(MOD_DEP) $(MMS$TARGET) $(MMS$TARGET_NAME).OBJ $(MMS$TARGET)
-
-IF_PPMD_.MMSD : IF_PPMD.C IF_PPMD.MMSD
+IF_7ZIP_.MMSD : IF_7ZIP.C IF_7ZIP.MMSD
 	$(CC) $(CFLAGS_DEP) $(CFLAGS_CLI) $(CDEFS_CLI) $(MMS$SOURCE) -
          $(CFLAGS_LIST) /NOOBJECT /MMS_DEPENDENCIES = -
          (FILE = $(MMS$TARGET), NOSYSTEM_INCLUDE_FILES)
@@ -452,14 +434,7 @@ ICONV_MAP_L.MMSD : ICONV_MAP.C ICONV_MAP.MMSD
          (FILE = $(MMS$TARGET), NOSYSTEM_INCLUDE_FILES)
 	@$(MOD_DEP) $(MMS$TARGET) $(MMS$TARGET_NAME).OBJ $(MMS$TARGET)
 
-IF_LZMA_L.MMSD : IF_LZMA.C IF_LZMA.MMSD
-	$(CC) $(CFLAGS_DEP) $(CDEFS_LIBUNZIP) -
-         $(MMS$SOURCE) -
-         $(CFLAGS_LIST) /NOOBJECT /MMS_DEPENDENCIES = -
-         (FILE = $(MMS$TARGET), NOSYSTEM_INCLUDE_FILES)
-	@$(MOD_DEP) $(MMS$TARGET) $(MMS$TARGET_NAME).OBJ $(MMS$TARGET)
-
-IF_PPMD_L.MMSD : IF_PPMD.C IF_PPMD.MMSD
+IF_7ZIP_L.MMSD : IF_7ZIP.C IF_7ZIP.MMSD
 	$(CC) $(CFLAGS_DEP) $(CDEFS_LIBUNZIP) -
          $(MMS$SOURCE) -
          $(CFLAGS_LIST) /NOOBJECT /MMS_DEPENDENCIES = -

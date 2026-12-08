@@ -8,9 +8,9 @@
 */
 
 /*
- * Wrapper for "ppmd/Ppmd8Enc.c".
+ * Wrapper for "szip/Ppmd8Enc.c".
  */
 
-#ifdef PPMD_SUPPORT
-# include "../ppmd/Ppmd8Enc.c"
+#ifdef IZ_7ZIP
+# include "../szip/Ppmd8Enc.c"
 #endif

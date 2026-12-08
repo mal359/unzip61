@@ -48,13 +48,9 @@
 # include "crc32.h"
 #endif
 
-#ifdef LZMA_SUPPORT
-# include "if_lzma.h"
-#endif /* def LZMA_SUPPORT */
-
-#ifdef PPMD_SUPPORT
-# include "if_ppmd.h"
-#endif /* def PPMD_SUPPORT */
+#ifdef IZ_7ZIP
+# include "if_7zip.h"
+#endif /* def IZ_7ZIP */
 
 
 static ZCONST char Far CannotAllocateBuffers[] =
@@ -1806,7 +1802,7 @@ void free_G_buffers( __GX)
         izu_free(G.inbuf);
     G.inbuf = G.outbuf = (uch *)NULL;
 
-# ifdef LZMA_SUPPORT
+# ifdef IZ_7ZIP
     /* Free any LZMA-related dynamic storage. */
     if (G.struct_lzma_p != NULL)
     {
@@ -1814,9 +1810,6 @@ void free_G_buffers( __GX)
         izu_free( G.struct_lzma_p);
         G.struct_lzma_p = NULL;
     }
-# endif /* def LZMA_SUPPORT */
-
-# ifdef PPMD_SUPPORT
     /* Free any PPMd-related dynamic storage. */
     if (G.struct_ppmd_p != NULL)
     {
@@ -1824,7 +1817,7 @@ void free_G_buffers( __GX)
         izu_free( G.struct_ppmd_p);
         G.struct_ppmd_p = NULL;
     }
-# endif /* def PPMD_SUPPORT */
+# endif /* def IZ_7ZIP */
 
 # ifndef SFX
     for (i = 0; i < DIR_BLKSIZ; i++) {

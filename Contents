@@ -114,8 +114,11 @@ zvm/            VM/CMS and MVS
    Optional/Foreign Source Code Directories (which may contain their own
    Contents files)
 aes_wg/         AES_WG encryption
+blast/          PKWARE DCL Implode compression
 bzip2/          bzip2 compression
 libiz/          Information (example program) for the UnZip object library
-lzma/           LZMA compression
-ppmd/           PPMd compression
+szip/           LZMA, XZ, and PPMd+ compression
+terse/          IBM Terse compression
+wavpack/        WavPack compression
 wrap/           Wrappers for optional source modules
+zstd/           Zstandard compression

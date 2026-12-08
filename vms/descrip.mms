@@ -88,11 +88,12 @@
 #                   example:
 #                   "LOCAL_UNZIP=NO_EXCEPT_SIGNALS=1, NO_SYMLINKS=1"
 #
-#    NOLZMA=1       Disable LZMA compression support, which is enabled
-#                   by default for the normal UnZip programs.  By
-#                   default, the SFX programs are built without LZMA
-#                   support.  Add "LZMA_SFX=1" to the LOCAL_UNZIP C
-#                   macros to enable it.  (See LOCAL_UNZIP, above.)
+#    NO7ZIP=1       Disable LZMA, XZ, and PPMd+ compression support,
+#                   which are enabled by default for the normal UnZip
+#                   programs.  By default, the SFX programs are built
+#                   without LZMA, XZ, or PPMd+ support.
+#                   Add "IZ_IZ_7ZIP_SFX=1" to the LOCAL_UNZIP C macros to
+#                   enable them.  (See LOCAL_UNZIP, above.)
 #
 #    NOZSTD=1       Disable Zstandard compression support, which is
 #                   enabled by default for the normal UnZip programs.
@@ -100,12 +101,6 @@
 #                   Zstandard support.  Add "ZSTD_SFX=1" to the
 #                   LOCAL_UNZIP C macros to enable it.
 #                   (See LOCAL_UNZIP, above.)
-#
-#    NOPPMD=1       Disable PPMd compression support, which is enabled
-#                   by default for the normal UnZip programs.  By
-#                   default, the SFX programs are built without PPMd
-#                   support.  Add "PPMD_SFX=1" to the LOCAL_UNZIP C
-#                   macros to enable it.  (See LOCAL_UNZIP, above.)
 #
 #    NOSYSSHR=1     Link /NOSYSSHR (not using shareable images).
 #    NOSYSSHR=OLDVAX  Link /NOSYSSHR on VAX for:
@@ -519,10 +514,7 @@ OPT_ID_SFX = SYS$DISK:[.$(DEST)]UNZIPSFX.OPT
 [.$(DEST)]ICONV_MAP_.OBJ : ICONV_MAP.C
 	$(CC) $(CFLAGS) $(CDEFS_SFX) $(MMS$SOURCE)
 
-[.$(DEST)]IF_LZMA_.OBJ : IF_LZMA.C
-	$(CC) $(CFLAGS) $(CDEFS_SFX) $(MMS$SOURCE)
-
-[.$(DEST)]IF_PPMD_.OBJ : IF_PPMD.C
+[.$(DEST)]IF_7ZIP_.OBJ : IF_7ZIP.C
 	$(CC) $(CFLAGS) $(CDEFS_SFX) $(MMS$SOURCE)
 
 [.$(DEST)]INFLATE_.OBJ : INFLATE.C
@@ -580,10 +572,7 @@ OPT_ID_SFX = SYS$DISK:[.$(DEST)]UNZIPSFX.OPT
 [.$(DEST)]ICONV_MAP_L.OBJ : ICONV_MAP.C
 	$(CC) $(CFLAGS) $(CDEFS_LIBUNZIP) $(MMS$SOURCE)
 
-[.$(DEST)]IF_LZMA_L.OBJ : IF_LZMA.C
-	$(CC) $(CFLAGS) $(CDEFS_LIBUNZIP) $(MMS$SOURCE)
-
-[.$(DEST)]IF_PPMD_L.OBJ : IF_PPMD.C
+[.$(DEST)]IF_7ZIP_L.OBJ : IF_7ZIP.C
 	$(CC) $(CFLAGS) $(CDEFS_LIBUNZIP) $(MMS$SOURCE)
 
 [.$(DEST)]INFLATE_L.OBJ : INFLATE.C

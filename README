@@ -175,9 +175,8 @@ available on Unix, VMS, and Windows.
 - Optional support for WinZip-compatible AES encryption (compression
   method 99).  See aes_wg/README_AES_WG.txt for more information.
 
-- Optional support for compression methods LZMA (14) and PPMd (98).
-  See lzma/README_LZMA.txt and ppmd/README_PPMD.txt for more
-  information.
+- Optional support for compression methods LZMA (14), XZ (95), and PPMd+ (98).
+  See szip/README7Z.txt for more information.
 
 - Better Unicode support for Windows
 

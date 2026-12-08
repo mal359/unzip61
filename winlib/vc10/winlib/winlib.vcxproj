@@ -84,7 +84,7 @@
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;LZMA_SUPPORT;PPMD_SUPPORT;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;IZ_7ZIP;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -97,7 +97,7 @@
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;LZMA_SUPPORT;PPMD_SUPPORT;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;IZ_7ZIP;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -113,7 +113,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
 
-<PreprocessorDefinitions>WIN32;NDEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;LZMA_SUPPORT;PPMD_SUPPORT;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+<PreprocessorDefinitions>WIN32;NDEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;IZ_7ZIP;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -130,7 +130,7 @@
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;LZMA_SUPPORT;PPMD_SUPPORT;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;DLL;ASM_CRC;BZIP2_SUPPORT;CRYPT_AES_WG;IZ_7ZIP;x_SYMLINKS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -149,6 +149,7 @@
     <ClCompile Include="..\..\..\fileio.c" />
     <ClCompile Include="..\..\..\globals.c" />
     <ClCompile Include="..\..\..\iconv_map.c" />
+    <ClCompile Include="..\..\..\if_7zip.c" />
     <ClCompile Include="..\..\..\inflate.c" />
     <ClCompile Include="..\..\..\list.c" />
     <ClCompile Include="..\..\..\match.c" />
@@ -167,8 +168,6 @@
     <ClCompile Include="..\..\..\wrap\crc_i386.c" />
     <ClCompile Include="..\..\..\wrap\fileenc.c" />
     <ClCompile Include="..\..\..\wrap\hmac.c" />
-    <ClCompile Include="..\..\..\wrap\if_lzma.c" />
-    <ClCompile Include="..\..\..\wrap\if_ppmd.c" />
     <ClCompile Include="..\..\..\wrap\LzFind.c" />
     <ClCompile Include="..\..\..\wrap\LzmaDec.c" />
     <ClCompile Include="..\..\..\wrap\Ppmd8.c" />
@@ -187,8 +186,7 @@
     <ClInclude Include="..\..\..\crypt.h" />
     <ClInclude Include="..\..\..\ebcdic.h" />
     <ClInclude Include="..\..\..\globals.h" />
-    <ClInclude Include="..\..\..\if_lzma.h" />
-    <ClInclude Include="..\..\..\if_ppmd.h" />
+    <ClInclude Include="..\..\..\if_7zip.h" />
     <ClInclude Include="..\..\..\inflate.h" />
     <ClInclude Include="..\..\..\ttyio.h" />
     <ClInclude Include="..\..\..\unzip.h" />

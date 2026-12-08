@@ -218,22 +218,22 @@ like these:
 
 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
-   LZMA and PPMd Compression Methods
-   ---------------------------------
+   LZMA, XZ, and PPMd+ Compression Methods
+   ---------------------------------------
 
-   By default, support for the LZMA and PPMd compression methods (new in
-UnZip version 6.1) is enabled.  The required source code is included
-in the UnZip source kit.  The code used to implement these compression
-methods is generally written to newer C language standards than the base
-Info-ZIP code, so some very old compilers may be unable to build UnZip
-if these features are enabled.
+   By default, support for the LZMA, XZ, and PPMd+ compression methods
+(new in UnZip version 6.1) is enabled.  The required source code is
+included in the UnZip source kit.  The code used to implement these
+compression methods is generally written to newer C language standards
+than the base Info-ZIP code, so some very old compilers may be unable to
+build UnZip if these features are enabled.
 
-   To disable support for LZMA and/or PPMd compression, add the
+   To disable support for LZMA, XZ, and PPMd+ compression, add the
 appropriate option to the builder command line.  For example:
 
-         @ [.vms]build_unzip NOLZMA NOPPMD
+         @ [.vms]build_unzip NO7ZIP
       or:
-         MMS /DESC = [.vms] /MACRO = (NOLZMA=1, NOPPMD=1)
+         MMS /DESC = [.vms] /MACRO = (NO7ZIP=1)
 
 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
@@ -328,11 +328,11 @@ subdirectory, using the PROD option/macro.  For example, to build
 programs without large-file support or any optional compression methods
 in a [.ALPHA_BASIC] subdirectory:
 
-         @ [.vms]build_unzip NOLARGE NOIZ_BZIP2 NOLZMA NOPPMD -
+         @ [.vms]build_unzip NOLARGE NOIZ_BZIP2 NO7ZIP -
           PROD=ALPHA_BASIC
       or:
          MMS /DESC = [.vms] /MACRO = (NOLARGE=1, NOIZ_BZIP2=1, -
-          NOLZMA=1, NOPPMD=1, PROD=ALPHA_BASIC)
+          NO7ZIP=1, PROD=ALPHA_BASIC)
 
    The PROD=dest_dir feature makes it easier to build multiple UnZip
 variants with different options using the same source tree.

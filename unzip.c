@@ -75,13 +75,9 @@
 # include "aes_wg/iz_aes_wg.h"
 #endif /* def IZ_CRYPT_AES_WG */
 
-#ifdef LZMA_SUPPORT
-# include "if_lzma.h"
-#endif /* def LZMA_SUPPORT */
-
-#ifdef PPMD_SUPPORT
-# include "if_ppmd.h"
-#endif /* def PPMd_SUPPORT */
+#ifdef IZ_7ZIP
+# include "if_7zip.h"
+#endif /* def IZ_7ZIP */
 
 #ifndef WINDLL_OLD      /* The WINDLL port uses windll/windll.c instead... */
 
@@ -709,26 +705,22 @@ static ZCONST char Far DCLImplode_Sup[] =
  "PKDCL_SUPPORT        (PKZIP 2.5 PKWARE DCL Implode compression)";
 #  endif /* def BZIP2_SUPPORT */
 static ZCONST char Far BZip2_Sup[] =
- "BZIP2_SUPPORT        (PKZIP 4.6 bzip2 compression, ver. %s)";
+ "BZIP2_SUPPORT        (PKZIP 4.6 bzip2 compression, v. %s)";
 #  endif /* def BZIP2_SUPPORT */
 static ZCONST char Far Terse_Sup[] =
  "TERSE_SUPPORT        (PKZIP 6.2 IBM Terse compression)";
 #  endif /* def TERSE_SUPPORT */
-#  ifdef LZMA_SUPPORT
-static ZCONST char Far LZMA_Sup[] =
- "LZMA_SUPPORT         (PKZIP 6.3 LZMA compression, ver. %s)";
-#  endif /* def WAVPACK_SUPPORT */
+#  ifdef IZ_7ZIP
+static ZCONST char Far 7Zip_Sup[] =
+ "IZ_7ZIP         (PKZIP 6.3 LZMA, XZ, and PPMd+ compression, v. %s)";
+#  endif /* def IZ_7ZIP */
 static ZCONST char Far WavPack_Sup[] =
- "WAVPACK_SUPPORT      (PKZIP 6.3 WavPack compression, ver. %s)";
+ "WAVPACK_SUPPORT      (PKZIP 6.3 WavPack compression, v. %s)";
 #  endif /* def WAVPACK_SUPPORT */
 #  ifdef ZSTD_SUPPORT
 static ZCONST char Far Zstd_Sup[] =
- "ZSTD_SUPPORT         (PKZIP 6.3 Zstandard compression, ver. %s)";
+ "ZSTD_SUPPORT         (PKZIP 6.3 Zstandard compression, v. %s)";
 #  endif /* def ZSTD_SUPPORT */
-#  ifdef PPMD_SUPPORT
-static ZCONST char Far PPMD_Sup[] =
- "PPMD_SUPPORT         (PKZIP 6.3 PPMd+ compression, ver. %s)";
-#  endif /* def PPMD_SUPPORT */
 #  ifdef VMS_TEXT_CONV
 static ZCONST char Far VmsTextConv[] =
  "VMS_TEXT_CONV        (Conversion of VMS var-len rec fmt text supported)";
@@ -4141,20 +4133,20 @@ void show_version_info( __GX)
           LoadFarStringSmall(Terse_Sup)));
         ++numopts;
 #  endif /* def TERSE_SUPPORT */
-#  ifdef LZMA_SUPPORT
-        sprintf((char *)(slide+256), LoadFarStringSmall(LZMA_Sup),
+#  ifdef IZ_7ZIP
+        sprintf((char *)(slide+256), LoadFarStringSmall(7Zip_Sup),
          version_lzma());
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
          (char *)(slide+256)));
         ++numopts;
-#  endif /* def WAVPACK_SUPPORT */
+#  endif /* def IZ_7ZIP */
 #  ifdef WAVPACK_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(WavPak_Sup),
          WavpackGetLibraryVersionString());
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
          (char *)(slide+256)));
         ++numopts;
-#  endif /* def LZMA_SUPPORT */
+#  endif /* def WAVPACK_SUPPORT */
 #  ifdef ZSTD_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(Zstd_Sup),
          ZSTD_versionString());
@@ -4162,13 +4154,6 @@ void show_version_info( __GX)
          (char *)(slide+256)));
         ++numopts;
 #  endif /* def ZSTD_SUPPORT */
-#  ifdef PPMD_SUPPORT
-        sprintf((char *)(slide+256), LoadFarStringSmall(PPMD_Sup),
-         version_ppmd());
-        Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
-         (char *)(slide+256)));
-        ++numopts;
-#  endif /* def PPMD_SUPPORT */
 #  if defined( USE_UNREDUCE_PUBLIC) || defined( USE_UNREDUCE_SMITH)
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
           LoadFarStringSmall(Use_Unreduce)));

@@ -8,9 +8,9 @@
 */
 
 /*
- * Wrapper for "lzma/LzmaDec.c".
+ * Wrapper for "szip/LzmaDec.c".
  */
 
-#ifdef LZMA_SUPPORT
-# include "../lzma/LzmaDec.c"
+#ifdef IZ_7ZIP
+# include "../szip/LzmaDec.c"
 #endif

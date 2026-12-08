@@ -131,12 +131,11 @@
 #    IZ_BZIP2    - Enable/direct BZIP2 compression.
 #    NO_IZ_BZIP2 - Disable BZIP2 compression.
 #    NO_ICONV    - Disable ISO/OEM character conversion using iconv.
-#    NO_LZMA     - Disable LZMA compression.
+#    NO_7ZIP     - Disable LZMA, XZ, and PPMd+ compression.
 #    IBM_TERSE   - Enable IBM Terse compression.
 #                   Requires a C++14 compiler.
 #    IZ_WAVPACK  - Enable WavPack compression.
 #    NO_ZSTD     - Disable Zstandard compression.
-#    NO_PPMD     - Disable PPMd compression.
 #    IZ_ZLIB     - Use ZLIB for deflate compression.
 #
 #==============================================================================
@@ -168,11 +167,10 @@
 #  LIB_AES_WG  - AES (WinZip/Gladman) encryption build dependencies
 #  LIB_PKDCL   - PKWARE DCL Implode compression build dependencies
 #  LIB_BZ      - BZIP2 compression build dependencies
-#  LIB_LZMA    - LZMA compression build dependencies
+#  LIB_7ZIP    - LZMA, XZ, and PPMd+ compression build dependencies
 #  LIB_TERSE   - IBM Terse compression build dependencies
 #  LIB_WAVPACK - WavPack compression build dependencies
 #  LIB_ZSTD    - Zstandard compression build dependencies
-#  LIB_PPMD    - PPMd compression build dependencies
 #  LIB_Z       - ZLIB compression build dependencies
 #  MK_BZ       - BZIP2 compression build makefile
 #  OSDEP_H     - OS-dependent C header file names
@@ -213,7 +211,7 @@ echo '-'
 # Evaluate only variables in this list.  Complain about others, but continue.
 valid_v1='|AFLAGS|AS|CC|CC_BZ|CFLAGS|CFLAGS_OPT|CXX|CXXFLAGS|CPP|DLLEXT'
 valid_v2='|IZ_BZIP2|IZ_ZLIB|LD|LFLAGS1|LFLAGS2|LIST|LOCAL_UNZIP'
-valid_v3='|NO_AES_WG|NO_ICONV|NO_PKDCL|NO_IZ_BZIP2|NO_LZMA|IBM_TERSE|IZ_WAVPACK|NO_ZSTD|NO_PPMD'
+valid_v3='|NO_AES_WG|NO_ICONV|NO_PKDCL|NO_IZ_BZIP2|NO_7ZIP|IBM_TERSE|IZ_WAVPACK|NO_ZSTD'
 valid_v4='|OSDEP_H|OSDEP_OCF|OSDEP_OCS|OSDEP_OCU|OSDEP_OS'
 valid_v5='|PGMEXT|PROD|RANLIB|'
 valid_vars="${valid_v1}${valid_v2}${valid_v3}${valid_v4}${valid_v5}"
@@ -291,11 +289,10 @@ NO_PKDCL=${NO_PKDCL:-}                     # PKWARE DCL Implode compression
 IZ_BZIP2=${IZ_BZIP2:-}                     # BZIP2 compression (directory)
 NO_IZ_BZIP2=${NO_IZ_BZIP2:-}               # BZIP2 compression (disable)
 NO_ICONV=${NO_ICONV:-}                     # ISO/OEM (iconv) conversion
-NO_LZMA=${NO_LZMA:-}                       # LZMA compression
+NO_7ZIP=${NO_7ZIP:-}                       # LZMA, XZ, and PPMd+ compression
 IBM_TERSE=${IBM_TERSE:-}                   # IBM Terse compression
 IZ_WAVPACK=${IZ_WAVPACK:-}                 # WavPack compression
 NO_ZSTD=${NO_ZSTD:-}                       # Zstandard compression
-NO_PPMD=${NO_PPMD:-}                       # PPMd compression
 IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
 
 # Generated Build Dependencies for "make".
@@ -303,21 +300,19 @@ IZ_ZLIB=${IZ_ZLIB:-}                       # ZLIB compression
 LIB_AES_WG=''                              # AES (WinZip/Gladman) encryption
 LIB_PKDCL=''                               # PKWARE DCL Implode compression
 LIB_BZ=''                                  # BZIP2 compression
-LIB_LZMA=''                                # LZMA compression
+LIB_7ZIP=''                                # LZMA, XZ, and PPMd+ compression
 LIB_TERSE=''                               # IBM Terse compression
 LIB_WAVPACK=''                             # WavPack compression
 LIB_ZSTD=''                                # Zstandard compression
-LIB_PPMD=''                                # PPMd compression
 LIB_Z=''                                   # ZLIB compression
 
 # Private object library base names.
 L_AES_WG='iz_aes_wg'
 L_PKDCL='iz_pkdcl'
-L_LZMA='iz_lzma'
+L_7ZIP='iz_7zip'
 L_TERSE='iz_terse'
 L_WAVPACK='iz_wavpack'
 L_ZSTD='iz_zstd'
-L_PPMD='iz_ppmd'
 
 # Build makefiles.
 MK_BZ='Makefile'                           # BZIP2 compression
@@ -1396,7 +1391,7 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F) Configure optional PKWARE Data Compression Library (DCL) Implode compression.
+# F) Configure optional PKWARE DCL Implode compression.
 #------------------------------------------------------------------------------
 # PKWARE DCL Implode compression.  (User may disable: NO_PKDCL=1.)
 if [ -n "${NO_PKDCL}" ]; then
@@ -1445,51 +1440,57 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F') Configure optional LZMA compression library.
+# F') Configure optional 7-Zip compression library.
 #------------------------------------------------------------------------------
-# LZMA compression.  (User may disable: NO_LZMA=1.)
-if [ -n "${NO_LZMA}" ]; then
-  echo "LZMA compression disabled."
+# LZMA, XZ, and PPMd+ compression.  (User may disable: NO_IZ_BZIP2=1.)
+if [ -n "${NO_IZ_BZIP2}" ]; then
+  echo "LZMA, XZ, and PPMd+ compression disabled."
 else
-  echon "Check LZMA compression support..."
-  if [ -d "${SRCDIR}/lzma" ]; then
+  echon "Check LZMA, XZ, and PPMd+ compression support..."
+  if [ -d "${SRCDIR}/szip" ]; then
     echo ''
-    echon "  Check for LZMA header file in lzma/ directory..."
-    if [ -f "${SRCDIR}/lzma/LzmaDec.h" ]; then
+    echon "  Check for 7-Zip header files in szip/ directory..."
+    if [ -f "${SRCDIR}/szip/LzmaDec.h" ] && \
+       [ -f "${SRCDIR}/szip/Xz.h" ] && \
+       [ -f "${SRCDIR}/szip/Ppmd8.h" ]; then
       cat > conftest.c << _EOF_
-#include "lzma/LzmaDec.h"
+#include "szip/LzmaDec.h"
+#include "szip/Lzma2Dec.h"
+#include "szip/Xz.h"
+#include "szip/XzCrc64.h"
+#include "szip/Ppmd8.h"
 int main()
 {
    typedef int zoff_t;
-#ifndef LZMA_SUPPORT
+#ifndef IZ_7ZIP
    forget it
 #endif
    return 0;
 }
 _EOF_
-      $CC_TST $CFLAGS -I${SRCDIR} -DLZMA_SUPPORT -c conftest.c \
+      $CC_TST $CFLAGS -I${SRCDIR} -DIZ_7ZIP -DZ7_ST -c conftest.c \
        >/dev/null 2>/dev/null
       status=$?
       if [ $status -eq 0 ]; then
-        LIB_LZMA="${PROD}/lib${L_LZMA}.a"
-        CFLAGS_TST="${CFLAGS_TST} -DLZMA_SUPPORT"
+        LIB_7ZIP="${PROD}/lib${L_7ZIP}.a"
+        CFLAGS_TST="${CFLAGS_TST} -DIZ_7ZIP -DZ7_ST"
         echo '  Yes.'
-        echo "-- Including LZMA compression support."
-        echo "-- Building ${LIB_LZMA}."
+        echo "-- Including LZMA, XZ, and PPMd+ compression support."
+        echo "-- Building ${LIB_7ZIP}."
       else
         echo '  No.'
-        echo "^^ LZMA test build failed. Check lzma/ directory."
-        echo "^^ Unable to include LZMA compression support."
+        echo "^^ 7-Zip test build failed. Check szip/ directory."
+        echo "^^ Unable to include LZMA, XZ, or PPMd+ compression support."
       fi
     else
       echo '  No.'
-      echo "^^ LZMA source code not found in lzma/ directory."
-      echo "^^ Unable to include LZMA compression support."
+      echo "^^ 7-Zip source code not found in szip/ directory."
+      echo "^^ Unable to include LZMA, XZ, or PPMd+ compression support."
     fi
   else
     echo '  No.'
-    echo "^^ Directory lzma/ not found."
-    echo "^^ Unable to include LZMA compression support."
+    echo "^^ Directory szip/ not found."
+    echo "^^ Unable to include LZMA, XZ, or PPMd+ compression support."
   fi
 fi
 
@@ -1543,56 +1544,7 @@ _EOF_
 fi
 
 #------------------------------------------------------------------------------
-# F''') Configure optional PPMd+ compression library.
-#------------------------------------------------------------------------------
-# PPMd+ compression.  (User may disable: NO_PPMD=1.)
-if [ -n "${NO_PPMD}" ]; then
-  echo "PPMd+ compression disabled."
-else
-  echon "Check PPMd+ compression support..."
-  if [ -d "${SRCDIR}/ppmd" ]; then
-    echo ''
-    echon "  Check for PPMd+ header file in ppmd/ directory..."
-    if [ -f "${SRCDIR}/ppmd/Ppmd.h" ]; then
-      cat > conftest.c << _EOF_
-#include "ppmd/Ppmd.h"
-int main()
-{
-   typedef int zoff_t;
-#ifndef PPMD_SUPPORT
-   forget it
-#endif
-   return 0;
-}
-_EOF_
-      $CC_TST $CFLAGS -I${SRCDIR} -DPPMD_SUPPORT -c conftest.c \
-       >/dev/null 2>/dev/null
-      status=$?
-      if [ $status -eq 0 ]; then
-        LIB_PPMD="${PROD}/lib${L_PPMD}.a"
-        CFLAGS_TST="${CFLAGS_TST} -DPPMD_SUPPORT"
-        echo '  Yes.'
-        echo "-- Including PPMd+ compression support."
-        echo "-- Building ${LIB_PPMD}."
-      else
-        echo '  No.'
-        echo "^^ PPMd+ test build failed.  Check ppmd/ directory."
-        echo "^^ Unable to include PPMd+ compression support."
-      fi
-    else
-      echo '  No.'
-      echo "^^ PPMd+ source code not found in ppmd/ directory."
-      echo "^^ Unable to include PPMd+ compression support."
-    fi
-  else
-    echo '  No.'
-    echo "^^ Directory ppmd/ not found."
-    echo "^^ Unable to include PPMd+ compression support."
-  fi
-fi
-
-#------------------------------------------------------------------------------
-# F'''') Configure optional WavPack compression library.
+# F''') Configure optional WavPack compression library.
 #------------------------------------------------------------------------------
 # WavPack compression.  (User may enable: IZ_WAVPACK=1.)
 if [ -z "${IZ_WAVPACK}" ]; then
@@ -3177,11 +3129,10 @@ echo "CC=\"${CC}\" CF=\"${CFLAGS}\"" \
      "LIB_AES_WG=\"${LIB_AES_WG}\"" \
      "LIB_PKDCL=\"${LIB_PKDCL}\"" \
      "LIB_BZ=\"${LIB_BZ}\"" \
-     "LIB_LZMA=\"${LIB_LZMA}\"" \
+     "LIB_7ZIP=\"${LIB_7ZIP}\"" \
      "LIB_TERSE=\"${LIB_TERSE}\"" \
      "LIB_WAVPACK=\"${LIB_WAVPACK}\"" \
      "LIB_ZSTD=\"${LIB_ZSTD}\"" \
-     "LIB_PPMD=\"${LIB_PPMD}\"" \
      "LIB_Z=\"${LIB_Z}\"" \
      "MK_BZ=\"${MK_BZ}\"" \
      "OSDEP_H=\"${OSDEP_H}\"" \

@@ -11,20 +11,18 @@
     NO_IZ_BZIP2=1     Disable bzip2 compression.
     BZIP2_SFX=1       Enable bzip2 compression in UnZipSFX.
     LOCAL_UNZIP=opts  Add C compiler options, "opts".
-    NO_LZMA=1         Disable LZMA compression.
-    LZMA_SFX=1        Enable LZMA compression in UnZipSFX.
+    NO_IZ_7ZIP=1      Disable LZMA, XZ, and PPMd+ compression.
+    IZ_IZ_7ZIP_SFX=1     Enable LZMA, XZ, and PPMd+ compression in UnZipSFX.
     NO_ZSTD=1         Disable Zstandard compression.
     ZSTD_SFX=1        Enable Zstandard compression in UnZipSFX.
-    NO_PPMD=1         Disable PPMd compression.
-    PPMD_SFX=1        Enable PPMd compression in UnZipSFX.
     PROD=subdir       Build product files in "subdir", not ".".
     NO_TRAD=1         Disable Traditional encryption.
     TRAD_SFX=1        Enable Traditional encryption in UnZipSFX.
 
 Examples:
 
-    Make UnZip programs without LZMA or PPMd compression:
-        make -f acorn/GMakefile NO_LZMA=1 NO_PPMD=1
+    Make UnZip programs without LZMA, XZ, or PPMd+ compression:
+        make -f acorn/GMakefile NO_7ZIP=1
 
     Make UnZipSFX with AES_WG encryption:
         make -f acorn/GMakefile AES_WG_SFX=1
