@@ -49,11 +49,15 @@
 #
 #       ICONV_MAPPING   Enable ISO/OEM (iconv, -I/-O) conversion.
 #
-#       NO_IZ_7ZIP      Disable LZMA, XZ, and PPMd+ compression.
-#       IZ_IZ_7ZIP_SFX     Enable LZMA, XZ, and PPMd+ compression in SFX.
+#       NO_7ZIP         Disable LZMA, XZ, and PPMd+ compression.
+#       IZ_7ZIP_SFX     Enable LZMA, XZ, and PPMd+ compression in SFX.
 #
 #       NO_ZSTD         Disable Zstandard compression.
 #       ZSTD_SFX        Enable Zstandard compression in SFX.
+#
+#       NO_WAVPACK      Disable WavPack compression.
+#       WAVPACK_ASM     Enable WavPack's assembly-optimized decoder.
+#       WAVPACK_SFX     Enable WavPack compression in SFX.
 #
 #       NO_TRAD         Disable Traditional zip encryption.
 #       TRAD_SFX        Enable Traditional zip encryption in SFX.
@@ -105,6 +109,13 @@ AR_BZIP2   = $(PROD)/lib$(LIB_BZIP2).a
 LIB_7ZIP   = iz_7zip
 AA_7ZIP    = $(PROD).lib$(LIB_7ZIP)/a
 AR_7ZIP    = $(PROD)/lib$(LIB_7ZIP).a
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+# Object library: WavPack compression
+LIB_WAVPACK   = iz_wavpack
+AA_WAVPACK    = $(PROD).lib$(LIB_WAVPACK)/a
+AR_WAVPACK    = $(PROD)/lib$(LIB_WAVPACK).a
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -166,13 +177,31 @@ endif
 
 # LZMA, XZ, and PPMd+ compression.
 
-ifeq "$(NO_IZ_7ZIP)" ""
+ifeq "$(NO_7ZIP)" ""
 AR_7ZIP_ = $(AR_7ZIP)                                   # Lib dependency
 LIB_OPT_7ZIP = -l$(LIB_7ZIP) #                          # Link options
  ifeq "$(IZ_IZ_7ZIP_SFX)" ""
 CFEAT_7ZIP = -DIZ_7ZIP #                                # CC opts (norm)
  else
-CFEAT_7ZIP = -DIZ_7ZIP -DIZ_IZ_7ZIP_SFX #                  # CC opts (sfx)
+CFEAT_7ZIP = -DIZ_7ZIP -DIZ_IZ_7ZIP_SFX #               # CC opts (sfx)
+ endif
+endif
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+# WavPack compression.
+
+ifeq "$(NO_WAVPACK)" ""
+AR_WAVPACK_ = $(AR_WAVPACK)                             # Lib dependency
+LIB_OPT_WAVPACK = -l$(LIB_WAVPACK) #                    # Link options
+ ifeq "$(WAVPACK_SFX)" ""
+CFEAT_WAVPACK = -DWAVPACK_SUPPORT #                     # CC opts (norm)
+ else
+CFEAT_WAVPACK = -DWAVPACK_SUPPORT -DWAVPACK_SFX #       # CC opts (sfx)
+ endif
+ ifneq "$(WAVPACK_ASM)" ""
+WAVPACK_ASM_DEF = -DOPT_ASM_ARM
+O_WAVPACK_ASM   = $(PROD)/unpack_armv7.o
  endif
 endif
 
@@ -238,7 +267,7 @@ LF2     = -s
 # Optional object library link options.
 
 LIB_OPTS = -L$(PROD) $(LIB_OPT_AES_WG) $(LIB_OPT_BZIP2) \
- $(LIB_OPT_7ZIP) $(LIB_OPT_ZSTD)
+ $(LIB_OPT_7ZIP) $(LIB_OPT_WAVPACK) $(LIB_OPT_ZSTD)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -356,10 +385,18 @@ H_AES_WG = aes_wg/aes.h     \
 H_7ZIP   = szip/LzFind.h    \
            szip/LzHash.h    \
            szip/LzmaDec.h   \
+           szip/Lzma2Dec.h  \
            szip/Ppmd.h      \
            szip/Ppmd8.h     \
            szip/SzTypes.h   \
-           szip/SzVersion.h
+           szip/SzVersion.h \
+           szip/Xz.h
+
+# C header files: WavPack compression
+H_WAVPACK = wavpack/decorr_tables.h    \
+            wavpack/wavpack.h          \
+            wavpack/wavpack_local.h    \
+            wavpack/wavpack_version.h
 
 # C header files: Zstandard compression
 H_ZSTD   = zstd/zstd.h                     \
@@ -496,10 +533,36 @@ O_AES_WG = $(PROD)/aescrypt.o \
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 # object files: LZMA, XZ, and PPMd+ compression
-O_7ZIP   = $(PROD)/LzFind.o  \
-           $(PROD)/LzmaDec.o \
-           $(PROD)/Ppmd8.o   \
-           $(PROD)/Ppmd8Dec.o
+O_7ZIP   = $(PROD)/Bra.o        \
+           $(PROD)/CpuArch.o    \
+           $(PROD)/Delta.o      \
+           $(PROD)/LzFind.o     \
+           $(PROD)/LzmaDec.o    \
+           $(PROD)/Lzma2Dec.o   \
+           $(PROD)/Ppmd8.o      \
+           $(PROD)/Ppmd8Dec.o   \
+           $(PROD)/Sha256.o     \
+           $(PROD)/Sha256Opt.o  \
+           $(PROD)/SzCrc.o      \
+           $(PROD)/SzCrcOpt.o   \
+           $(PROD)/Xz.o         \
+           $(PROD)/XzCrc64.o    \
+           $(PROD)/XzCrc64Opt.o \
+           $(PROD)/XzDec.o
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+# object files: WavPack compression
+O_WAVPACK = $(PROD)/common_utils.o  \
+            $(PROD)/decorr_utils.o  \
+            $(PROD)/entropy_utils.o \
+            $(PROD)/open_legacy.o   \
+            $(PROD)/open_utils.o    \
+            $(PROD)/read_words.o    \
+            $(PROD)/unpack.o        \
+            $(PROD)/unpack_floats.o \
+            $(PROD)/unpack_utils.o  \
+            $(O_WAVPACK_ASM)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -832,32 +895,87 @@ $(PROD)/randtable.o : bzip2/randtable.c
 
 # Compile LZMA, XZ, and PPMd+ compression C files.
 
-$(PROD)/LzmaDec.o:  szip/Bra.c        $(H_7ZIP)
+$(PROD)/LzmaDec.o:  szip/Bra.c            $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
 
-$(PROD)/LzmaDec.o:  szip/CpuArch.c    $(H_7ZIP)
+$(PROD)/LzmaDec.o:  szip/CpuArch.c        $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
 
-$(PROD)/LzmaDec.o:  szip/Delta.c      $(H_7ZIP)
+$(PROD)/LzmaDec.o:  szip/Delta.c          $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
 
-$(PROD)/LzFind.o:   szip/LzFind.c     $(H_7ZIP)
+$(PROD)/LzFind.o:   szip/LzFind.c         $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzFind.c
 
-$(PROD)/LzmaDec.o:  szip/LzmaDec.c    $(H_7ZIP)
+$(PROD)/LzmaDec.o:  szip/LzmaDec.c        $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
 
-$(PROD)/LzmaDec.o:  szip/Lzma2Dec.c   $(H_7ZIP)
+$(PROD)/Lzma2Dec.o:  szip/Lzma2Dec.c      $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
 
-$(PROD)/LzmaDec.o:  szip/LzmaDec.c    $(H_7ZIP)
-	$(CC) -c $(CF) -o $@ wrap/LzmaDec.c
-
-$(PROD)/Ppmd8.o:    szip/Ppmd8.c      $(H_7ZIP)
+$(PROD)/Ppmd8.o:  szip/Ppmd8.c            $(H_7ZIP)
 	$(CC) -c $(CF) -o $@ wrap/Ppmd8.c
 
-$(PROD)/Ppmd8Dec.o: szip/Ppmd8Dec.c   $(H_7ZIP)
-	$(CC) -c $(CF) -o $@ wrap/Ppmd8Dec.c
+$(PROD)/Ppmd8Dec.o:  szip/Ppmd8Dec.c      $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/Ppmd8.c
+
+$(PROD)/Sha256.o: szip/Sha256.c           $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/Sha256.c
+
+$(PROD)/Sha256Opt.o: szip/Sha256Opt.c     $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/Sha256Opt.c
+
+$(PROD)/SzCrc.o: szip/SzCrc.c             $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/SzCrc.c
+
+$(PROD)/SzCrcOpt.o: szip/SzCrcOpt.c       $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/SzCrcOpt.c
+
+$(PROD)/Xz.o: szip/Xz.c                   $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/Xz.c
+
+$(PROD)/XzCrc64.o: szip/XzCrc64.c         $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/XzCrc64.c
+
+$(PROD)/XzCrc64Opt.o: szip/XzCrc64Opt.c   $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/XzCrc64Opt.c
+
+$(PROD)/XzDec.o: szip/XzDec.c             $(H_7ZIP)
+	$(CC) -c $(CF) -o $@ wrap/XzDec.c
+
+#-----------------------------------------------------------------------
+
+# Compile WavPack compression C and ASM files.
+
+$(PROD)/common_utils.o:   wavpack/common_utils.c   $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/common_utils.c
+
+$(PROD)/decorr_utils.o:   wavpack/decorr_utils.c   $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/decorr_utils.c
+
+$(PROD)/entropy_utils.o:   wavpack/entropy_utils.c $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/entropy_utils.c
+
+$(PROD)/open_legacy.o:   wavpack/open_legacy.c     $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/open_legacy.c
+
+$(PROD)/open_utils.o:   wavpack/open_utils.c       $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/open_utils.c
+
+$(PROD)/read_words.o:   wavpack/read_words.c       $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/read_words.c
+
+$(PROD)/unpack.o:    wavpack/unpack.c              $(H_WAVPACK)
+	$(CC) -c $(CF) $(WAVPACK_ASM_DEF) -o $@ wavpack/unpack.c
+
+$(PROD)/unpack_floats.o:   wavpack/unpack_floats.c $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/unpack_floats.c
+
+$(PROD)/unpack_utils.o:   wavpack/unpack_utils.c   $(H_WAVPACK)
+	$(CC) -c $(CF) -o $@ wavpack/unpack_utils.c
+
+$(PROD)/unpack_armv7.o: wavpack/unpack_armv7.S
+	$(CC) -c $(CF) -o $@ wavpack/unpack_armv7.S
 
 #-----------------------------------------------------------------------
 
@@ -933,6 +1051,16 @@ $(AR_7ZIP): $(O_7ZIP)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+# WavPack object library.
+
+$(AR_WAVPACK): $(O_WAVPACK)
+	@%echo 'Building/updating WavPack object library...'
+	%IfThere $(AA_WAVPACK) Then %remove $(AA_WAVPACK)
+	$(AR) $@ $(O_WAVPACK)
+	-$(RANLIB) $@
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
 # Zstandard object library.
 
 $(AR_ZSTD): $(O_ZSTD)
@@ -966,7 +1094,7 @@ $(PPGM_FUNZIP): $(O_FUNZIP)
 # Link UnZip.
 
 $(PPGM_UNZIP): $(O_UNZIP) $(AR_AES_WG_) $(AR_BZIP2_) \
-               $(AR_7ZIP_) $(AR_ZSTD_)
+               $(AR_7ZIP_) $(AR_WAVPACK_) $(AR_ZSTD_)
 	$(LD) -o $@ $(LF1) $(O_UNZIP) $(LIB_OPTS) $(LF2)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -974,7 +1102,7 @@ $(PPGM_UNZIP): $(O_UNZIP) $(AR_AES_WG_) $(AR_BZIP2_) \
 # Link UnZipSFX.
 
 $(PPGM_UNZIPSFX): $(O_SFX) $(AR_AES_WG_) $(AR_BZIP2_) \
-               $(AR_7ZIP_) $(AR_ZSTD_)
+               $(AR_7ZIP_) $(AR_WAVPACK_) $(AR_ZSTD_)
 	$(LD) -o $@ $(LF1) $(O_SFX) $(LIB_OPTS) $(LF2)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

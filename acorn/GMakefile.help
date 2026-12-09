@@ -11,8 +11,8 @@
     NO_IZ_BZIP2=1     Disable bzip2 compression.
     BZIP2_SFX=1       Enable bzip2 compression in UnZipSFX.
     LOCAL_UNZIP=opts  Add C compiler options, "opts".
-    NO_IZ_7ZIP=1      Disable LZMA, XZ, and PPMd+ compression.
-    IZ_IZ_7ZIP_SFX=1     Enable LZMA, XZ, and PPMd+ compression in UnZipSFX.
+    NO_7ZIP=1         Disable LZMA, XZ, and PPMd+ compression.
+    IZ_7ZIP_SFX=1     Enable LZMA, XZ, and PPMd+ compression in UnZipSFX.
     NO_ZSTD=1         Disable Zstandard compression.
     ZSTD_SFX=1        Enable Zstandard compression in UnZipSFX.
     PROD=subdir       Build product files in "subdir", not ".".

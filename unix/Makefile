@@ -499,10 +499,12 @@ H_PKDCL   = blast/blast.h
 H_7ZIP    = szip/LzFind.h    \
             szip/LzHash.h    \
             szip/LzmaDec.h   \
+            szip/Lzma2Dec.h  \
             szip/Ppmd.h      \
             szip/Ppmd8.h     \
             szip/SzTypes.h   \
-            szip/SzVersion.h
+            szip/SzVersion.h \
+            szip/Xz.h
 
 # C++ header files: IBM Terse compression
 H_TERSE   = terse/Constants.h            \
@@ -659,11 +661,24 @@ O_AES     = $(PROD)/aescrypt.o   \
 # object files: PKWARE DCL Implode compression
 O_PKDCL   = $(PROD)/blast.o
 
-# object files: LZMA compression
-O_LZMA    = $(PROD)/LzFind.o     \
-            $(PROD)/LzmaDec.o    \
+# object files: LZMA, XZ, and PPMd+ compression
+O_7ZIP    = $(PROD)/Bra.o        \
             $(PROD)/CpuArch.o    \
-            $(O_LZMA_AARCH64)
+            $(PROD)/Delta.o      \
+            $(PROD)/LzFind.o     \
+            $(PROD)/LzmaDec.o    \
+            $(PROD)/Lzma2Dec.o   \
+            $(PROD)/Ppmd8.o      \
+            $(PROD)/Ppmd8Dec.o   \
+            $(PROD)/Sha256.o     \
+            $(PROD)/Sha256Opt.o  \
+            $(PROD)/SzCrc.o      \
+            $(PROD)/SzCrcOpt.o   \
+            $(PROD)/Xz.o         \
+            $(PROD)/XzCrc64.o    \
+            $(PROD)/XzCrc64Opt.o \
+            $(PROD)/XzDec.o
+            $(O_7ZIP_AARCH64)
 
 # object files: IBM Terse compression
 O_TERSE   = $(PROD)/TerseHeader.o          \
@@ -701,11 +716,6 @@ O_ZSTD    = $(PROD)/zstd_common.o           \
             $(PROD)/zstd_v06.o              \
             $(PROD)/zstd_v07.o              \
             $(O_ZSTD_AMD64)
-
-# object files: PPMd compression
-O_PPMD    = $(PROD)/Ppmd8.o      \
-            $(PROD)/Ppmd8Dec.o   \
-            $(PROD)/CpuArchP.o
 
 # object files: ZLIB compression
 # - N/A.  ZLIB is not built as part of UnZip.
