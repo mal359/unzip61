@@ -281,7 +281,7 @@ control the corresponding optional features:
       LOCAL_UNZIP=<opts>  Build using "<opts>" (C compiler options,
                           typically defining C macros).
 
-      NO_IZ_7ZIP=1      Disable support for the LZMA, XZ, and PPmd+
+      NO_7ZIP=1         Disable support for the LZMA, XZ, and PPmd+
                         compression methods.
 
       7ZIP_AARCH64=1    Enable 7-zip's AArch64-optimized LZMA decoder.

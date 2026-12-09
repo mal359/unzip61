@@ -13,6 +13,9 @@
     LOCAL_UNZIP=opts  Add C compiler options, "opts".
     NO_7ZIP=1         Disable LZMA, XZ, and PPMd+ compression.
     IZ_7ZIP_SFX=1     Enable LZMA, XZ, and PPMd+ compression in UnZipSFX.
+    NO_WAVPACK        Disable WavPack compression.
+    WAVPACK_ASM       Enable WavPack's assembly-optimized decoder.
+    WAVPACK_SFX       Enable WavPack compression in UnZipSFX.
     NO_ZSTD=1         Disable Zstandard compression.
     ZSTD_SFX=1        Enable Zstandard compression in UnZipSFX.
     PROD=subdir       Build product files in "subdir", not ".".
