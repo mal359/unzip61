@@ -7514,7 +7514,7 @@ static int uzxz_refill( __GPRO__ uzxz_in_t *in)
     if (in->eof || (in->csize_known && (in->csize_rem == 0)))
         return 0;
 
-    if (fillinbuf( __G) == 0)
+    if (fillinbuf( __G) <= 0)
     {
         in->eof = 1;
         return 0;
@@ -7525,61 +7525,11 @@ static int uzxz_refill( __GPRO__ uzxz_in_t *in)
     return 1;
 }
 
-static int uzxz_read_exact( __GPRO__ uzxz_in_t *in, Byte *dst, size_t len)
-{
-    if (in->csize_known && ((UInt64)len > in->csize_rem))
-        return -1;
-
-    while (len > 0)
-    {
-        size_t take;
-
-        if (!uzxz_refill( __G__ in))
-            return -1;
-
-        take = (in->cnt < len) ? (size_t)in->cnt : len;
-        memcpy( dst, in->ptr, take);
-        in->ptr += take;
-        in->cnt -= take;
-        if (in->csize_known)
-            in->csize_rem -= (UInt64)take;
-        dst += take;
-        len -= take;
-    }
-    return 0;
-}
-
-static int uzxz_read_index_vli( __GPRO__ uzxz_in_t *in, UInt64 *val_out,
-                                UInt64 *index_bytes)
-{
-    UInt64 val = 0;
-    unsigned i;
-
-    for (i = 0; i < 9; i++)
-    {
-        Byte b;
-        if (uzxz_read_exact( __G__ in, &b, 1) != 0)
-            return -1;
-
-        g_xz_index_crc_update( __G__ &b, 1);
-        (*index_bytes)++;
-        val |= ((UInt64)(b & 0x7F)) << (7 * i);
-
-        if ((b & 0x80) == 0)
-        {
-            *val_out = val;
-            return 0;
-        }
-    }
-
-    return -1;
-}
-
 /*********************/
 /*  Function UZxz()  */
 /*********************/
 
-static int UZxz( __GX)
+int UZxz( __GX)
 #ifdef NO_PROTO
     __GDEF
 #endif /* def NO_PROTO */
@@ -7587,21 +7537,21 @@ static int UZxz( __GX)
     int sts = PK_OK;
     int rc;
     uzxz_in_t in;
+    int sizes_unknown;
     int ucsize_known;
     UInt64 ucsize_rem;
+    int sz_ok, sz_err_mem, fin_any;
 
-    Byte hdr[12];
-    Byte block_hdr[1024];
-    Byte check_buf[64];
-    Byte pad_buf[4];
-    Byte footer[12];
+    if (G.struct_xz_p == NULL)
+    {
+        G.struct_xz_p = alloc_xz();
+        if (G.struct_xz_p == NULL)
+            return PK_MEM3;
+		g_xz_prep_alloc_free( __G);
+    }
 
-    UInt64 index_bytes;
-    UInt64 idx_num_blocks;
-    UInt64 idx_i;
-
-    if (g_xz_prep( __G) != IZ_XZ_OK)
-        return PK_MEM3;
+    xz_unpacker_consts( &sz_ok, &sz_err_mem, NULL, NULL, NULL, NULL, NULL,
+                        NULL, NULL, NULL, &fin_any, NULL, NULL, NULL);
 
 #if defined(DLL) && !defined(NO_SLIDE_REDIR)
     if (G.redirect_slide)
@@ -7613,276 +7563,82 @@ static int UZxz( __GX)
     /* Snapshot bounded member input; bit-3 streaming with 0/0 sizes
      * is the only case where member bounds are not known upfront.
      */
+    sizes_unknown  = ((G.lrec.general_purpose_bit_flag & 8) != 0) &&
+                     (G.csize == 0) && (G.lrec.ucsize == 0);
+
     in.ptr         = G.inptr;
-    in.cnt         = (SizeT)G.incnt;
+    in.cnt         = (G.incnt > 0) ? (SizeT)G.incnt : (SizeT)0;
     in.eof         = 0;
-    in.csize_known = (G.csize > 0);
-    in.csize_rem   = in.csize_known ? (UInt64)G.csize : (UInt64)0;
+    in.csize_known = !sizes_unknown;
+    in.csize_rem   = (in.csize_known && (G.csize > 0)) ? (UInt64)G.csize
+                                                       : (UInt64)0;
 
-    ucsize_known = !(((G.lrec.general_purpose_bit_flag & 8) != 0) &&
-                     (G.csize == 0) && (G.lrec.ucsize == 0));
-    ucsize_rem   = ucsize_known ? (UInt64)G.lrec.ucsize : (UInt64)0;
+    ucsize_known   = !sizes_unknown;
+    ucsize_rem     = ucsize_known ? (UInt64)G.lrec.ucsize : (UInt64)0;
 
-    /* 1. Stream Header (12 bytes). */
-    if ((uzxz_read_exact( __G__ &in, hdr, sizeof( hdr)) != 0) ||
-        (g_xz_parse_stream_header( __G__ hdr) != IZ_XZ_OK))
-    {
-        sts = PK_ERR;
-        goto uzxz_cleanup_exit;
-    }
+    g_xz_unpacker_init( __G);
 
-    /* 2. Blocks (0 or more; single LZMA2 filter each). */
     for (;;)
     {
-        Byte first_byte;
-        size_t block_hdr_size;
-        size_t check_size;
-        size_t pad_len;
-        size_t j;
-        iz_xz_block_info_t binfo;
-        UInt64 block_pack_used = 0;
-        UInt64 block_unpack_used = 0;
+        SizeT in_len;
+        SizeT out_len;
+        int   src_finished;
 
-        if (uzxz_read_exact( __G__ &in, &first_byte, 1) != 0)
+        if (in.cnt == 0)
+            uzxz_refill( __G__ &in);
+
+        in_len = in.cnt;
+        if (in.csize_known && (UInt64)in_len > in.csize_rem)
+            in_len = (SizeT)in.csize_rem;
+
+        out_len = wsize;
+        if (ucsize_known && ucsize_rem < (UInt64)out_len)
+            out_len = (SizeT)ucsize_rem;
+
+        src_finished = in.eof ||
+                       (in.csize_known &&
+                        (in.csize_rem <= (UInt64)in_len));
+
+        rc = g_xz_unpacker_code( __G__ (Byte *)redirSlide, &out_len,
+                                 (const Byte *)in.ptr, &in_len,
+                                 src_finished, fin_any, NULL);
+
+        in.ptr += in_len;
+        in.cnt -= in_len;
+        if (in.csize_known)
+            in.csize_rem -= (UInt64)in_len;
+
+        if (out_len > 0)
         {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-
-        /* 0x00 marks the start of the Index (valid even after 0 blocks). */
-        if (first_byte == 0x00)
-            break;
-
-        block_hdr_size = ((size_t)first_byte + 1) * 4;
-        block_hdr[0] = first_byte;
-        if (uzxz_read_exact( __G__ &in, block_hdr + 1,
-                             block_hdr_size - 1) != 0)
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-
-        if (g_xz_parse_block_header( __G__ block_hdr, block_hdr_size,
-                                     &binfo) != IZ_XZ_OK)
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-
-        /* Enforce declared Block sizes against remaining ZIP member bounds
-         * before allocating the LZMA2 dictionary.
-         */
-        check_size = g_xz_check_size( __G);
-        if (binfo.has_pack_size && in.csize_known &&
-            (binfo.pack_size + (UInt64)check_size > in.csize_rem))
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-        if (binfo.has_unpack_size && ucsize_known &&
-            (binfo.unpack_size > ucsize_rem))
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-
-        rc = g_xz_begin_block( __G__ binfo.lzma2_prop);
-        if (rc != IZ_XZ_OK)
-        {
-            sts = (rc == IZ_XZ_ERR_MEM) ? PK_MEM3 : PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-
-        /* Delegate strictly bounded LZMA2 payload to shared checked layer. */
-        for (;;)
-        {
-            SizeT in_len;
-            SizeT out_len;
-            int finish_end = 0;
-
-            if (in.cnt == 0)
+            if ((sts = FLUSH( out_len)) != 0)
+                goto uzxz_cleanup_exit;
+            if (G.disk_full)
             {
-                int want_more_in =
-                    (!in.csize_known || (in.csize_rem > 0)) &&
-                    (!binfo.has_pack_size ||
-                     (block_pack_used < binfo.pack_size));
-                if (want_more_in)
-                    uzxz_refill( __G__ &in);
+                sts = PK_DISK;
+                goto uzxz_cleanup_exit;
             }
-
-            in_len = in.cnt;
-            if (in.csize_known && ((UInt64)in_len > in.csize_rem))
-                in_len = (SizeT)in.csize_rem;
-            if (binfo.has_pack_size)
-            {
-                UInt64 pack_rem = binfo.pack_size - block_pack_used;
-                if ((UInt64)in_len > pack_rem)
-                    in_len = (SizeT)pack_rem;
-            }
-
-            out_len = wsize;
-            if (binfo.has_unpack_size)
-            {
-                UInt64 urem = binfo.unpack_size - block_unpack_used;
-                if (urem < (UInt64)out_len)
-                    out_len = (SizeT)urem;
-            }
-            if (ucsize_known && (ucsize_rem < (UInt64)out_len))
-                out_len = (SizeT)ucsize_rem;
-
-            /* Once output cap hits 0, only the LZMA2 end marker is legal. */
-            if (out_len == 0)
-                finish_end = 1;
-
-            rc = g_xz_decode_block( __G__ redirSlide, &out_len,
-                                    in.ptr, &in_len, finish_end);
-
-            in.ptr += in_len;
-            in.cnt -= in_len;
-            if (in.csize_known)
-                in.csize_rem -= (UInt64)in_len;
-
-            block_pack_used   += (UInt64)in_len;
-            block_unpack_used += (UInt64)out_len;
             if (ucsize_known)
                 ucsize_rem -= (UInt64)out_len;
-
-            if (out_len > 0)
-            {
-                if ((sts = FLUSH( out_len)) != 0)
-                    goto uzxz_cleanup_exit;
-            }
-
-            if (rc == IZ_XZ_DEC_FINISHED)
-                break;
-
-            if ((rc != IZ_XZ_OK) || ((in_len == 0) && (out_len == 0)))
-            {
-                sts = PK_ERR;
-                goto uzxz_cleanup_exit;
-            }
         }
 
-        if ((binfo.has_pack_size && (block_pack_used != binfo.pack_size)) ||
-            (binfo.has_unpack_size && (block_unpack_used != binfo.unpack_size)))
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
+        if (rc == sz_err_mem) { sts = PK_MEM3; goto uzxz_cleanup_exit; }
+        if (rc != sz_ok)      { sts = PK_ERR;  goto uzxz_cleanup_exit; }
 
-        /* Block Padding (0..3 zero bytes to 4-byte boundary). */
-        pad_len = (size_t)((4 - (block_pack_used & 3)) & 3);
-        if (pad_len > 0)
-        {
-            if (uzxz_read_exact( __G__ &in, pad_buf, pad_len) != 0)
-            {
-                sts = PK_ERR;
-                goto uzxz_cleanup_exit;
-            }
-            for (j = 0; j < pad_len; j++)
-            {
-                if (pad_buf[j] != 0)
-                {
-                    sts = PK_ERR;
-                    goto uzxz_cleanup_exit;
-                }
-            }
-        }
+        if (g_xz_unpacker_is_stream_finished( __G))
+            break;
 
-        /* Block Check (NONE / CRC32 / CRC64 / SHA-256). */
-        if (check_size > 0)
-        {
-            if (uzxz_read_exact( __G__ &in, check_buf, check_size) != 0)
-            {
-                sts = PK_ERR;
-                goto uzxz_cleanup_exit;
-            }
-        }
-
-        if (g_xz_finish_block( __G__ block_hdr_size, block_pack_used,
-                               block_unpack_used, check_buf,
-                               check_size) != IZ_XZ_OK)
+        /* No progress after refill: truncated, overrun, or stalled stream. */
+        if (in_len == 0 && out_len == 0)
         {
             sts = PK_ERR;
             goto uzxz_cleanup_exit;
         }
     }
 
-    /* 3. Index (0x00 indicator already consumed). */
-    g_xz_index_begin( __G);
-    index_bytes = 1;
-
-    if ((uzxz_read_index_vli( __G__ &in, &idx_num_blocks, &index_bytes) != 0) ||
-        (g_xz_index_check_count( __G__ idx_num_blocks) != IZ_XZ_OK))
-    {
-        sts = PK_ERR;
-        goto uzxz_cleanup_exit;
-    }
-
-    for (idx_i = 0; idx_i < idx_num_blocks; idx_i++)
-    {
-        UInt64 rec_unpadded;
-        UInt64 rec_unpack;
-
-        if ((uzxz_read_index_vli( __G__ &in, &rec_unpadded, &index_bytes) != 0) ||
-            (uzxz_read_index_vli( __G__ &in, &rec_unpack, &index_bytes) != 0))
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-        g_xz_index_add_record( __G__ rec_unpadded, rec_unpack);
-    }
-
-    /* Index Padding (0..3 zero bytes) + 4-byte Index CRC32. */
-    {
-        size_t pad_len = (size_t)((4 - (index_bytes & 3)) & 3);
-        size_t j;
-        Byte idx_crc[4];
-
-        if (pad_len > 0)
-        {
-            if (uzxz_read_exact( __G__ &in, pad_buf, pad_len) != 0)
-            {
-                sts = PK_ERR;
-                goto uzxz_cleanup_exit;
-            }
-            for (j = 0; j < pad_len; j++)
-            {
-                if (pad_buf[j] != 0)
-                {
-                    sts = PK_ERR;
-                    goto uzxz_cleanup_exit;
-                }
-            }
-            g_xz_index_crc_update( __G__ pad_buf, pad_len);
-            index_bytes += (UInt64)pad_len;
-        }
-
-        if (uzxz_read_exact( __G__ &in, idx_crc, sizeof( idx_crc)) != 0)
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-        index_bytes += 4;
-
-        if (g_xz_index_verify( __G__ idx_crc) != IZ_XZ_OK)
-        {
-            sts = PK_ERR;
-            goto uzxz_cleanup_exit;
-        }
-    }
-
-    /* 4. Stream Footer (12 bytes). */
-    if ((uzxz_read_exact( __G__ &in, footer, sizeof( footer)) != 0) ||
-        (g_xz_verify_footer( __G__ footer, index_bytes) != IZ_XZ_OK))
-    {
-        sts = PK_ERR;
-        goto uzxz_cleanup_exit;
-    }
-
-    /* 5. Strict single-stream boundary check: no trailing bytes or short output. */
-    if ((in.csize_known && (in.csize_rem != 0)) ||
-        (ucsize_known && (ucsize_rem != 0)))
+    /* Strict single-stream boundary check: no trailing bytes or short output. */
+    if (g_xz_unpacker_extra_size( __G) > 0 ||
+        (in.csize_known && in.csize_rem != 0) ||
+        (ucsize_known && ucsize_rem != 0))
     {
         sts = PK_ERR;
     }
