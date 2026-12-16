@@ -1065,7 +1065,7 @@ int readbyte( __GX)
 
 
 
-#if defined(USE_ZLIB) || defined(PKDCL_SUPPORT) || \
+#if defined(USE_ZLIB) || defined(IZ_BLAST) || \
     defined(BZIP2_SUPPORT) || defined(TERSE_SUPPORT) || \
     defined(IZ_7ZIP) || defined(JPEG_SUPPORT) || defined(ZSTD_SUPPORT) || \
 	defined(WAVPACK_SUPPORT)
@@ -1117,7 +1117,7 @@ int fillinbuf( __GX)
 
 } /* end function fillinbuf() */
 
-#endif /* defined(USE_ZLIB) || defined(PKDCL_SUPPORT) || defined(BZIP2_SUPPORT) || defined(TERSE_SUPPORT) || defined(IZ_7ZIP) || defined(JPEG_SUPPORT) || defined(ZSTD_SUPPORT) || defined(WAVPACK_SUPPORT) */
+#endif /* defined(USE_ZLIB) || defined(IZ_BLAST) || defined(BZIP2_SUPPORT) || defined(TERSE_SUPPORT) || defined(IZ_7ZIP) || defined(JPEG_SUPPORT) || defined(ZSTD_SUPPORT) || defined(WAVPACK_SUPPORT) */
 
 
 

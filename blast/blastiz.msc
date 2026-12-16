@@ -1,0 +1,46 @@
+# Makefile for UnZip's blast support library
+# Win32 port, using Microsoft Visual C++ 6.0
+#
+# Hastily ripped from the bzip2 NMAKE build system, MAL 12/15/2026
+#
+# (c) 2006-2007 Info-ZIP
+# Last revision: Christian Spieler, 2007-Apr-03
+#
+# This Makefile is intended to be called from UnZip's main make procedure.
+
+CC=cl
+AR=link -lib
+CFLSYS = -MD -O2 -nologo
+CFLAGS= $(CFLSYS)
+!ifndef BLASTROOTDIR
+BLASTROOTDIR=.
+!endif
+BLASTROOT=$(BLASTROOTDIR)/
+!ifndef BLASTOBDIR
+BLASTOBDIR=.
+!endif
+BLASTOB=$(BLASTOBDIR)/
+O=.obj
+
+
+OBJS= $(BLASTOB)blast$(O)
+
+izlib: $(BLASTOBDIR) $(BLASTOB)blast.lib
+
+$(BLASTOBDIR) :
+	-mkdir $@
+
+$(BLASTOB)blast.lib: $(OBJS)
+	$(AR) $(OBJS) -out:$(BLASTOB)blast.lib
+
+clean:
+	-del $(BLASTOBDIR)\*$(O)
+	-del $(BLASTOBDIR)\blast.lib
+
+.c$(O):
+	$(CC) $(CFLAGS) -c -Fo$@ $<
+
+$(OBJS) : $(BLASTROOT)blast.h
+
+$(BLASTOB)blast$(O) : $(BLASTROOT)blast.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(BLASTROOT)blast.c

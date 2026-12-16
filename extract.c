@@ -59,7 +59,7 @@
   (ext)      extract_izvms_block()              (VMS or VMS_TEXT_CONV)
   (ext)      fnfilter()
   (ext)      fnfilterw()                        (WIN32_WIDE)
-             UZblast()                          (PKDCL_SUPPORT)
+             UZblast()                          (IZ_BLAST)
              UZbunzip2()                        (BZIP2_SUPPORT)
              UZTerse()                          (TERSE_SUPPORT)
              UZzstd()                           (ZSTD_SUPPORT)
@@ -88,7 +88,7 @@
 #include "crc32.h"
 #include "crypt.h"
 
-#ifdef PKDCL_SUPPORT
+#ifdef IZ_BLAST
 static int UZblast OF((__GPRO));
 #endif
 
@@ -369,7 +369,7 @@ static ZCONST char Far InvalidComprData[] = "invalid compressed data to ";
 #ifdef DEFLATE_SUPPORT
   static ZCONST char Far Inflate[] = "inflate";
 #endif
-#ifdef PKDCL_SUPPORT
+#ifdef IZ_BLAST
   static ZCONST char Far DCLImplode[] = "blast";
 #endif
 #ifdef BZIP2_SUPPORT
@@ -1564,7 +1564,7 @@ static int extract_dest_dir( __GX)
 # define UNKN_AES_WG( mthd) TRUE        /* AES_WG (99) unknown. */
 #endif
 
-#ifdef PKDCL_SUPPORT
+#ifdef IZ_BLAST
 # define UNKN_DCL( mthd) (mthd != DCLIMPLODED)
 #else
 # define UNKN_DCL( mthd) TRUE           /* PKWARE DCL Implode (10) unknown. */
@@ -1671,8 +1671,8 @@ static int unkn_cmpr_mthd( __GX)
     defined(ZSTD_SUPPORT)) && (UNZIP_VERSION < UNZIP_WINZIP_VERS)) || \
     (defined(TERSE_SUPPORT) && (UNZIP_VERSION < UNZIP_TERSE_VERS)) || \
     (defined(BZIP2_SUPPORT) && (UNZIP_VERSION < UNZIP_BZIP2_VERS)) || \
-    (defined(PKDCL_SUPPORT) && (UNZIP_VERSION < UNZIP_DCLIMPLODE_VERS))
-#  if defined(PKDCL_SUPPORT) && (UNZIP_VERSION < UNZIP_DCLIMPLODE_VERS)
+    (defined(IZ_BLAST) && (UNZIP_VERSION < UNZIP_DCLIMPLODE_VERS))
+#  if defined(IZ_BLAST) && (UNZIP_VERSION < UNZIP_DCLIMPLODE_VERS)
 #    define UNZVERS_SUPPORT( mthd) \
       (UNZVERS_WINZIP( mthd) != UNZIP_VERSION ? UNZVERS_WINZIP( mthd) : \
       (UNZVERS_TERSE( mthd) != UNZIP_VERSION ? UNZVERS_TERSE( mthd) : \
@@ -1698,11 +1698,12 @@ static int store_info( __GX)
 #ifdef NO_PROTO
     __GDEF
 #endif /* def NO_PROTO */
+{
 #ifdef IZ_CRYPT_AES_WG
     ush mthd;                   /* Real compression method (see MTHD). */
 #endif /* def IZ_CRYPT_AES_WG */
     int unkn_mthd;
-{
+
 /*---------------------------------------------------------------------------
     Check central directory info for version/compatibility requirements.
   ---------------------------------------------------------------------------*/
@@ -2933,7 +2934,7 @@ static int extract_or_test_member( __GX)
             break;
 #endif
 
-#ifdef PKDCL_SUPPORT
+#ifdef IZ_BLAST
         case DCLIMPLODED:
             if (!uO.tflag)
             {
@@ -2969,7 +2970,7 @@ static int extract_or_test_member( __GX)
                 error = r;
             }
             break;
-#endif /* def PKDCL_SUPPORT */
+#endif /* def IZ_BLAST */
 
 #ifdef BZIP2_SUPPORT
         case BZIPPED:
@@ -7027,7 +7028,7 @@ wchar_t *fnfilterw( OFT( ZCONST wchar_t *) src,
 #endif /* defined( UNICODE_SUPPORT) && defined( _MBCS) */
 
 
-#ifdef PKDCL_SUPPORT
+#ifdef IZ_BLAST
 
 struct uz_blast_ctx {
 #ifdef REENTRANT
@@ -7045,8 +7046,10 @@ static unsigned blast_in_cb(void *how, unsigned char **buf)
     unsigned n;
 
     if (G.incnt <= 0) {
-        if (G.csize <= 0L || fillinbuf(__G) <= 0)
+        if (readbyte(__G) == EOF)   /* refill, clamp to csize, decrypt */
             return 0;
+        G.inptr--;                  /* un-get the byte we just consumed */
+        G.incnt++;
     }
 
     n = (unsigned)G.incnt;
@@ -7102,9 +7105,6 @@ int UZblast( __GX)
 #endif
     ctx.flush_err = 0;
 
-    /* Clamp and decrypt bytes already sitting in G.inbuf before fillinbuf() */
-    defer_leftover_input(__G);
-
 #ifdef IZ_CRYPT_ANY
     if (G.pInfo->encrypted && G.incnt > 0) {
 # ifdef IZ_CRYPT_AES_WG
@@ -7146,7 +7146,7 @@ int UZblast( __GX)
     /* err == 2 (out of input) or err < 0 (-1/-2/-3 corrupt DCL data) */
     return PK_ERR;
 }
-#endif /* def PKDCL_SUPPORT */
+#endif /* def IZ_BLAST */
 
 
 #ifdef BZIP2_SUPPORT

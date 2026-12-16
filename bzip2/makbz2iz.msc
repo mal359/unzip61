@@ -8,7 +8,7 @@
 
 CC=cl
 AR=link -lib
-CFLSYS = -ML -O2 -nologo
+CFLSYS = -MD -O2 -nologo
 CFLAGS= -D_WIN32 -DBZ_NO_STDIO $(CFLSYS)
 !ifndef BZROOTDIR
 BZROOTDIR=.

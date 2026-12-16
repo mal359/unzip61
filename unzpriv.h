@@ -136,8 +136,8 @@
 # endif /* def NO_CRYPT [else] */
 
 /* Disable DCL Implode support for SFX stub, unless explicitly requested. */
-# if (defined(SFX) && !defined(DCLIMPLODE_SFX) && defined(PKDCL_SUPPORT))
-#  undef PKDCL_SUPPORT
+# if (defined(SFX) && !defined(DCLIMPLODE_SFX) && defined(IZ_BLAST))
+#  undef IZ_BLAST
 # endif
 
 /* Disable bzip2 support for SFX stub, unless explicitly requested. */
@@ -885,7 +885,7 @@ extern void izu_md_check( void);
 #  endif
 # endif
 
-# ifdef PKDCL_SUPPORT
+# ifdef IZ_BLAST
 #  ifndef UNZIP_VERSION
 #   define UNZIP_VERSION UNZIP_DCLIMPLODE_VERS
 #  endif
@@ -3051,9 +3051,9 @@ int    huft_build                OF((__GPRO__ ZCONST unsigned *b, unsigned n,
 
 # endif /* !SFX && !FUNZIP */
 
-# ifdef PKDCL_SUPPORT
+# ifdef IZ_BLAST
    int    UZblast                OF((__GPRO));                  /* extract.c */
-# endif /* def PKDCL_SUPPORT */
+# endif /* def IZ_BLAST */
 
 # ifdef BZIP2_SUPPORT
    void   bz_internal_error      OF((int bzerrcode));           /* ubz2err.c */

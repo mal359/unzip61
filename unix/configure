@@ -1407,18 +1407,18 @@ else
 int main()
 {
    typedef int zoff_t;
-#ifndef PKDCL_SUPPORT
+#ifndef IZ_BLAST
    forget it
 #endif
    return 0;
 }
 _EOF_
-      $CC_TST $CFLAGS -I${SRCDIR} -DPKDCL_SUPPORT -c conftest.c \
+      $CC_TST $CFLAGS -I${SRCDIR} -DIZ_BLAST -c conftest.c \
        >/dev/null 2>/dev/null
       status=$?
       if [ $status -eq 0 ]; then
         LIB_PKDCL="${PROD}/lib${L_PKDCL}.a"
-        CFLAGS_TST="${CFLAGS_TST} -DPKDCL_SUPPORT"
+        CFLAGS_TST="${CFLAGS_TST} -DIZ_BLAST"
         echo '  Yes.'
         echo "-- Including PKWARE DCL Implode compression support."
         echo "-- Building ${LIB_PKDCL}."

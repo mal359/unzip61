@@ -20,6 +20,8 @@
 #   USEZLIBSTAT=1       : replace built-in inflate by external zlib static lib
 #   USEZLIB=1           : alias for USEZLIBSTAT=1
 #
+#   USEBLAST=1          : PKWARE DCL Implode support
+#
 #   USE_DLLRUNTIME      : link executables against C runtime dll
 #                         (default: executables are linked against static lib)
 #                         USEBZ2DLL or USEZLIBDLL imply USE_DLLRUNTIME !
@@ -83,7 +85,6 @@ ZLIBLIB=
 ZLIBLIBDLL=
 !endif # ?USEZLIB
 
-
 # Options to include optional support for bzip2 decompression
 !if defined(USEBZ2STAT) || defined(USEBZ2DLL)
 USEBZ2=1
@@ -120,6 +121,18 @@ INC_BZ2LIB=
 BZIPLIBEXE=
 BZIPLIBDLL=
 !endif # ?USEBZ2
+
+IZ_BLAST = blast
+!ifdef USEBLAST
+#PKWARE DCL Implode options
+INC_BLASTLIB=-I$(IZ_BLAST)
+BLASTLIBEXE=$(IZ_BLAST)/$(OBEXE)/blast.lib
+BLASTLIBDLL=$(IZ_BLAST)/$(OBDLL)/blast.lib
+!else # !USEBLAST
+INC_BLASTLIB=
+BLASTLIBEXE=
+BLASTLIBDLL=
+!endif # ?USEBLAST
 
 !ifndef APPLY_ASMCRC
 #default ASM CRC code (inline asm in C source) for now...
@@ -243,6 +256,9 @@ LOCAL_UNZIP = -DUSE_ZLIB $(LOCAL_UNZIP)
 !ifdef USEBZ2
 LOCAL_UNZIP = -DBZIP2_SUPPORT $(LOCAL_UNZIP)
 !endif
+!ifdef USEBLAST
+LOCAL_UNZIP = -DIZ_BLAST $(LOCAL_UNZIP)
+!endif
 
 #Prefer free software
 !ifdef UNREDUCE
@@ -296,7 +312,7 @@ implib = lib
 hc     = hcrtf -xn
 
 # declarations common to all compiler options
-cflags = -c -W3 -DCRTAPI1=_cdecl -DCRTAPI2=_cdecl -nologo
+cflags = -c -W3 -DCRTAPI1=_cdecl -DCRTAPI2=_cdecl -nologo -MD
 !IF "$(CPU)" == "X86"
 cflags = $(cflags) -D_X86_=1
 !ELSE
@@ -381,6 +397,10 @@ cdbgsz = $(cdebug)
 
 # declarations common to all linker options
 lflags  = /INCREMENTAL:NO /PDB:NONE /NOLOGO
+!ifdef USEBZ2
+# bzlib.h may embed a default-lib request for libbz2.lib; we link bz2.lib explicitly
+lflags = $(lflags) /NODEFAULTLIB:libbz2.lib
+!endif
 
 # for Windows applications that use the C Run-Time libraries
 conlflags = $(lflags) /subsystem:console
@@ -434,40 +454,40 @@ LINK_CRTDLL=0
 # implies linking all executables against the DLL version of the C RTL.
 cvars_iz = $(cvarsdll) $(CF_LOC)
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL)
-guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE)
+conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL)
+guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BZIPLIBEXE)
 !ELSE
 # With the default setup (using Info-ZIP's own inflate code and/or static
 # external decompression code), the executables are linked against the
 # single-thread static C-RTL library to get self-contained programs.
 cvars_iz = $(cvars) $(CF_LOC)
-conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE)
-guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE)
+conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BZIPLIBEXE)
+guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BZIPLIBEXE)
 
 !IFDEF DLLSTANDALONE
 # The standalone variant of unzip32.dll is linked against the
 # multithread-safe static C runtime library.
 cvars_izdll = $(cvarsmt) $(CF_LOC)
-conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL)
+conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL)
 !ELSE
 # The (normal) variant of unzip32.dll is linked against the import library
 # of the multithread-safe C runtime dll.
 # -> smaller dll size; efficient use of shared resources,
 #    but requires the C RTL DLL msvcrt.dll to be installed at runtime
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL)
 !ENDIF
 !ENDIF # ?(LINK_CRTDLL == 1)
 
-CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(cvars_iz)
-CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(cvars_iz) -DSFX
+CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz)
+CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz) -DSFX
 CFLAGS_FU = $(cdebug) $(cflags) $(cvars_iz) -DFUNZIP
-CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(cvars_izdll) -DWINDLL -DDLL
-CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(cvars_izdll)
-CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
+CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_izdll) -DWINDLL -DDLL
+CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_izdll)
+CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
 CFLAGS_GX = $(cdbgsz) $(cflags) $(cvars_iz) -DSFX
-CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
+CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
 
 # You may define VC6LINK if your linker recognizes "-opt:nowin98" alignment
 # qualifier. (VC6 or newer). This option reduces the executable size of the
@@ -495,17 +515,17 @@ lib: $(OBDIR) $(OB)unzip32.lib
 all: unzips guisfx dll dllsample lib
 
 
-unzip.exe:	$(OBJU) $(BZIPLIBEXE) winapp.res
+unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) winapp.res
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** -out:$@
-unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE)
+unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE)
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** $(LINKOPT_SIZE) -out:$@
 funzip.exe:	$(OBJF)
-unzip32.dll:	$(OBJD) $(BZIPLIBDLL) windll.res $(WINDLL_DEF)
+unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) windll.res $(WINDLL_DEF)
 	$(link) $(ldebug) $(dlllflags) $(conlibs_izdll) -def:$(WINDLL_DEF) \
-		$(OBJD) $(BZIPLIBDLL) windll.res -out:$@
+		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) windll.res -out:$@
 unzsfx32.lib:	$(OBLX)
 	$(link) -lib $** -out:$@
-SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE)
+SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE)
 	$(link) $(ldebug) $(guilflags) $(guilibs_iz) \
 		$(OBGX) sfxwiz.res unzsfx32.lib $(LINKOPT_SIZE) -out:$@
 uzexampl.exe:	uzexampl.obj
@@ -522,6 +542,16 @@ $(IZ_BZIP2)/$(OBDLL)/bz2.lib:
 	$(MAKE) -f $(IZ_BZIP2)/makbz2iz.msc \
 	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
 	BZROOTDIR=$(IZ_BZIP2) BZOBDIR=$(IZ_BZIP2)\$(OBDLL)
+
+$(IZ_BLAST)/$(OBEXE)/blast.lib:
+	$(MAKE) -f $(IZ_BLAST)/blastiz.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_iz)" \
+	BLASTROOTDIR=$(IZ_BLAST) BLASTOBDIR=$(IZ_BLAST)\$(OBEXE)
+
+$(IZ_BLAST)/$(OBDLL)/blast.lib:
+	$(MAKE) -f $(IZ_BLAST)/blastiz.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
+	BLASTROOTDIR=$(IZ_BLAST) BLASTOBDIR=$(IZ_BLAST)\$(OBDLL)
 
 crc32.obj:	crc32.c $(UNZIP_H) zip.h crc32.h
 crypt.obj:	crypt.c $(UNZIP_H) zip.h crypt.h crc32.h ttyio.h
@@ -803,7 +833,7 @@ $(OB)crci386b.obj:	win32/crc_i386.c
 $(OBDIR):
 	-mkdir $@
 
-clean:	clean_bz2exe_lib clean_bz2dll_lib
+clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib
 	-del *.obj
 	-del winapp.res
 	-del unzip.exe
@@ -833,3 +863,11 @@ clean_bz2exe_lib:
 clean_bz2dll_lib:
 	-$(MAKE) -f $(IZ_BZIP2)/makbz2iz.msc \
 	BZROOTDIR=$(IZ_BZIP2) BZOBDIR=$(IZ_BZIP2)\$(OBDLL) clean
+	
+clean_blastexe_lib:
+	-$(MAKE) -f $(IZ_BLAST)/blastiz.msc \
+	BLASTROOTDIR=$(IZ_BLAST) BLASTOBDIR=$(IZ_BLAST)\$(OBEXE) clean
+
+clean_blastdll_lib:
+	-$(MAKE) -f $(IZ_BLAST)/blastiz.msc \
+	BLASTROOTDIR=$(IZ_BLAST) BLASTOBDIR=$(IZ_BLAST)\$(OBDLL) clean

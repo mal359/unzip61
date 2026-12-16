@@ -707,13 +707,15 @@ static ZCONST char Far Use_VFAT_support[] = "USE_VFAT";
 static ZCONST char Far UseZlib[] =
  "USE_ZLIB             (Using ZLIB, build ver. %s, run-time %s)";
 #  endif /* def USE_ZLIB */
-#  ifdef PKDCL_SUPPORT
+#  ifdef IZ_BLAST
 static ZCONST char Far DCLImplode_Sup[] =
- "PKDCL_SUPPORT        (PKZIP 2.5 PKWARE DCL Implode compression)";
-#  endif /* def PKDCL_SUPPORT */
+ "IZ_BLAST             (PKZIP 2.5 PKWARE DCL Implode compression)";
+#  endif /* def IZ_BLAST */
+#  ifdef BZIP2_SUPPORT
 static ZCONST char Far BZip2_Sup[] =
  "BZIP2_SUPPORT        (PKZIP 4.6 bzip2 compression, v. %s)";
 #  endif /* def BZIP2_SUPPORT */
+#  ifdef TERSE_SUPPORT
 static ZCONST char Far Terse_Sup[] =
  "TERSE_SUPPORT        (PKZIP 6.2 IBM Terse compression)";
 #  endif /* def TERSE_SUPPORT */
@@ -721,10 +723,11 @@ static ZCONST char Far Terse_Sup[] =
 static ZCONST char Far 7Zip_Sup[] =
  "IZ_7ZIP              (PKZIP 6.3 LZMA, XZ, and PPMd+ compression, v. %s)";
 #  endif /* def IZ_7ZIP */
-#  ifdef IZ_7ZIP
+#  ifdef JPEG_SUPPORT
 static ZCONST char Far JPEG_Sup[] =
  "JPEG_SUPPORT         (PKZIP 6.3 JPEG compression)";
-#  endif /* def IZ_7ZIP */
+#  endif /* def JPEG_SUPPORT */
+#  ifdef WAVPACK_SUPPORT
 static ZCONST char Far WavPack_Sup[] =
  "WAVPACK_SUPPORT      (PKZIP 6.3 WavPack compression, v. %s)";
 #  endif /* def WAVPACK_SUPPORT */
@@ -798,7 +801,7 @@ static ZCONST char Far EnvGO32TMP[] = "GO32TMP";
 # ifndef SFX
 #  ifdef VMSCLI
 /* Used in vms/cmdline.c, so not static in VMS CLI.  "/lic" v. "--lic". */
-#   if defined(USE_UNREDUCE_SMITH) && if (defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT))
+#   if defined(USE_UNREDUCE_SMITH) && (defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT))
 ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\
  Copyright (c) 1990-2026 Info-ZIP.  License: unzip /license\n\
@@ -809,7 +812,7 @@ Info-ZIP UnZip %s (%s)%s\n\
  Copyright (c) 1990-2026 Info-ZIP.  License: unzip /license\n";
 #   endif
 #  else /* def VMSCLI */
-#   if defined(USE_UNREDUCE_SMITH) && if (defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT) || defined(IZ_7ZIP_ARM))
+#   if defined(USE_UNREDUCE_SMITH) && (defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT) || defined(IZ_7ZIP_ARM))
 static ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\
  Copyright (c) 1990-2026 Info-ZIP.  License: unzip --license\n\
@@ -4140,11 +4143,11 @@ void show_version_info( __GX)
           (char *)(slide+256)));
         ++numopts;
 #  endif
-#  ifdef PKDCL_SUPPORT
+#  ifdef IZ_BLAST
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
           LoadFarStringSmall(DCLImplode_Sup)));
         ++numopts;
-#  endif /* def PKDCL_SUPPORT */
+#  endif /* def IZ_BLAST */
 
 #  ifdef BZIP2_SUPPORT
         sprintf((char *)(slide+256), LoadFarStringSmall(BZip2_Sup),

@@ -39,7 +39,7 @@
 
 /* Ask the MS VS linker to search for the bzip2 library. */
 # ifdef WIN32
-#  pragma comment( lib, "libbz2")
+/*#  pragma comment( lib, "libbz2")*/
 # endif
 
 /**********************************/

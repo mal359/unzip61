@@ -158,9 +158,9 @@
 #  include "aes_wg/fileenc.h"
 # endif
 
-# ifdef PKDCL_SUPPORT
+# ifdef IZ_BLAST
 #  include "blast/blast.h"
-# endif /* def PKDCL_SUPPORT */
+# endif /* def IZ_BLAST */
 
 # ifdef BZIP2_SUPPORT
 #  include "bzlib.h"
