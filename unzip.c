@@ -645,11 +645,11 @@ static ZCONST char Far Use_Unreduce[] =
 #    if defined(TERSE_SUPPORT) || defined(JPEG_SUPPORT) || defined(MP3_SUPPORT) || defined(CMPSC_SUPPORT) || defined(IZ_7ZIP_ARM)
 static ZCONST char Far Use_UnreduceSc[] =
  "                     (UnReduce copyright (c) 1989 by S. H. Smith.)\n"
- "                     (THIS BINARY MAY NOT BE REDISTRIBUTED!)";
+ "                             (THIS BINARY MAY NOT BE REDISTRIBUTED!)";
 #    else
 static ZCONST char Far Use_UnreduceSc[] =
  "                     (UnReduce copyright (c) 1989 by S. H. Smith.)\n"
- "                     (For non-commercial use only.)";
+ "                             (For non-commercial use only.)";
 #    endif
 #   endif
 #  endif

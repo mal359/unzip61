@@ -1,0 +1,77 @@
+# Makefile for UnZip's WinZip AES encryption support library
+# Win32 port, using Microsoft Visual C++ 6.0
+#
+# Hastily ripped from the bzip2 NMAKE build system, MAL 12/16/2026
+#
+# (c) 2006-2007 Info-ZIP
+# Last revision: Christian Spieler, 2007-Apr-03
+#
+# This Makefile is intended to be called from UnZip's main make procedure.
+
+CC=cl
+AR=link -lib
+CFLSYS = -MD -O2 -nologo
+CFLAGS= $(CFLSYS)
+!ifndef AESROOTDIR
+AESROOTDIR=.
+!endif
+AESROOT=$(AESROOTDIR)/
+!ifndef AESOBDIR
+AESOBDIR=.
+!endif
+AESOB=$(AESOBDIR)/
+O=.obj
+
+
+OBJS= $(AESOB)aescrypt$(O) \
+      $(AESOB)aeskey$(O)   \
+      $(AESOB)aestab$(O)   \
+      $(AESOB)fileenc$(O)  \
+      $(AESOB)hmac$(O)     \
+      $(AESOB)main$(O)     \
+      $(AESOB)prng$(O)     \
+      $(AESOB)pwd2key$(O)  \
+      $(AESOB)sha1$(O)
+
+izlib: $(AESOBDIR) $(AESOB)aes_wg.lib
+
+$(AESOBDIR) :
+	-mkdir $@
+
+$(AESOB)aes_wg.lib: $(OBJS)
+	$(AR) $(OBJS) -out:$(AESOB)aes_wg.lib
+
+clean:
+	-del $(AESOBDIR)\*$(O)
+	-del $(AESOBDIR)\aes_wg.lib
+
+.c$(O):
+	$(CC) $(CFLAGS) -c -Fo$@ $<
+
+$(OBJS) : $(AESROOT)aes.h        \
+          $(AESROOT)aesopt.h     \
+          $(AESROOT)brg_endian.h \
+          $(AESROOT)fileenc.h    \
+          $(AESROOT)hmac.h       \
+          $(AESROOT)prng.h       \
+          $(AESROOT)pwd2key.h    \
+          $(AESROOT)sha1.h
+
+$(AESOB)aescrypt$(O) : $(AESROOT)aescrypt.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)aescrypt.c
+$(AESOB)aeskey$(O) : $(AESROOT)aeskey.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)aeskey.c
+$(AESOB)aestab$(O) : $(AESROOT)aestab.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)aestab.c
+$(AESOB)fileenc$(O) : $(AESROOT)fileenc.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)fileenc.c
+$(AESOB)hmac$(O) : $(AESROOT)hmac.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)hmac.c
+$(AESOB)main$(O) : $(AESROOT)main.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)main.c
+$(AESOB)prng$(O) : $(AESROOT)prng.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)prng.c
+$(AESOB)pwd2key$(O) : $(AESROOT)pwd2key.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)pwd2key.c
+$(AESOB)sha1$(O) : $(AESROOT)sha1.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(AESROOT)sha1.c

@@ -44,6 +44,7 @@
 #                         =1 apply InfoZip replacement code for timezone setup
 #                            (recognizes extended syntax when timezone setup
 #                            is overridden by environment variable)
+#   AES                 : Use WinZip AES encryption
 
 # Nmake macros for building Win32 applications
 # To build with debug info use 'nmake debug=1'
@@ -133,6 +134,18 @@ INC_BLASTLIB=
 BLASTLIBEXE=
 BLASTLIBDLL=
 !endif # ?USEBLAST
+
+IZ_AES = aes_wg
+!ifdef AES
+#WinZip AES
+INC_AES=-I$(IZ_AES)
+AESLIBEXE=$(IZ_AES)/$(OBEXE)/aes_wg.lib
+AESLIBDLL=$(IZ_AES)/$(OBDLL)/aes_wg.lib
+!else # !AES
+INC_AES=
+AESLIBEXE=
+AESLIBDLL=
+!endif # ?AES
 
 !ifndef APPLY_ASMCRC
 #default ASM CRC code (inline asm in C source) for now...
@@ -270,6 +283,10 @@ LOCAL_UNZIP = -DUSE_UNREDUCE_SMITH $(LOCAL_UNZIP)
 !endif
 !endif
 
+#WinZip AES encryption
+!ifdef AES
+LOCAL_UNZIP = -DIZ_CRYPT_AES_WG $(LOCAL_UNZIP)
+!endif
 
 #CF_LOC = -nologo -J -D_MBCS $(CFVARS_ASM) -DREENTRANT
 CF_LOC = -nologo -J -D_MBCS $(CFVARS_ASM) $(LOCAL_UNZIP)
@@ -454,40 +471,40 @@ LINK_CRTDLL=0
 # implies linking all executables against the DLL version of the C RTL.
 cvars_iz = $(cvarsdll) $(CF_LOC)
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL)
-guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BZIPLIBEXE)
+conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL)
+guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
 !ELSE
 # With the default setup (using Info-ZIP's own inflate code and/or static
 # external decompression code), the executables are linked against the
 # single-thread static C-RTL library to get self-contained programs.
 cvars_iz = $(cvars) $(CF_LOC)
-conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BZIPLIBEXE)
-guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BZIPLIBEXE)
+conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
+guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
 
 !IFDEF DLLSTANDALONE
 # The standalone variant of unzip32.dll is linked against the
 # multithread-safe static C runtime library.
 cvars_izdll = $(cvarsmt) $(CF_LOC)
-conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL)
+conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL)
 !ELSE
 # The (normal) variant of unzip32.dll is linked against the import library
 # of the multithread-safe C runtime dll.
 # -> smaller dll size; efficient use of shared resources,
 #    but requires the C RTL DLL msvcrt.dll to be installed at runtime
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL)
 !ENDIF
 !ENDIF # ?(LINK_CRTDLL == 1)
 
-CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz)
-CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz) -DSFX
+CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(cvars_iz)
+CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(cvars_iz) -DSFX
 CFLAGS_FU = $(cdebug) $(cflags) $(cvars_iz) -DFUNZIP
-CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_izdll) -DWINDLL -DDLL
-CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_izdll)
-CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
+CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(cvars_izdll) -DWINDLL -DDLL
+CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(cvars_izdll)
+CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
 CFLAGS_GX = $(cdbgsz) $(cflags) $(cvars_iz) -DSFX
-CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
+CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
 
 # You may define VC6LINK if your linker recognizes "-opt:nowin98" alignment
 # qualifier. (VC6 or newer). This option reduces the executable size of the
@@ -515,17 +532,17 @@ lib: $(OBDIR) $(OB)unzip32.lib
 all: unzips guisfx dll dllsample lib
 
 
-unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) winapp.res
+unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) winapp.res
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** -out:$@
-unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE)
+unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** $(LINKOPT_SIZE) -out:$@
 funzip.exe:	$(OBJF)
-unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) windll.res $(WINDLL_DEF)
+unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) windll.res $(WINDLL_DEF)
 	$(link) $(ldebug) $(dlllflags) $(conlibs_izdll) -def:$(WINDLL_DEF) \
-		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) windll.res -out:$@
+		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) windll.res -out:$@
 unzsfx32.lib:	$(OBLX)
 	$(link) -lib $** -out:$@
-SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE)
+SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
 	$(link) $(ldebug) $(guilflags) $(guilibs_iz) \
 		$(OBGX) sfxwiz.res unzsfx32.lib $(LINKOPT_SIZE) -out:$@
 uzexampl.exe:	uzexampl.obj
@@ -552,6 +569,16 @@ $(IZ_BLAST)/$(OBDLL)/blast.lib:
 	$(MAKE) -f $(IZ_BLAST)/blastiz.msc \
 	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
 	BLASTROOTDIR=$(IZ_BLAST) BLASTOBDIR=$(IZ_BLAST)\$(OBDLL)
+
+$(IZ_AES)/$(OBEXE)/aes_wg.lib:
+	$(MAKE) -f $(IZ_AES)/izaes_wg.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_iz)" \
+	AESROOTDIR=$(IZ_AES) AESOBDIR=$(IZ_AES)\$(OBEXE)
+
+$(IZ_AES)/$(OBDLL)/aes_wg.lib:
+	$(MAKE) -f $(IZ_AES)/izaes_wg.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
+	AESROOTDIR=$(IZ_AES) AESOBDIR=$(IZ_AES)\$(OBDLL)
 
 crc32.obj:	crc32.c $(UNZIP_H) zip.h crc32.h
 crypt.obj:	crypt.c $(UNZIP_H) zip.h crypt.h crc32.h ttyio.h
@@ -833,7 +860,7 @@ $(OB)crci386b.obj:	win32/crc_i386.c
 $(OBDIR):
 	-mkdir $@
 
-clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib
+clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib clean_aesexe_lib clean_aesdll_lib
 	-del *.obj
 	-del winapp.res
 	-del unzip.exe
@@ -871,3 +898,11 @@ clean_blastexe_lib:
 clean_blastdll_lib:
 	-$(MAKE) -f $(IZ_BLAST)/blastiz.msc \
 	BLASTROOTDIR=$(IZ_BLAST) BLASTOBDIR=$(IZ_BLAST)\$(OBDLL) clean
+
+clean_aesexe_lib:
+	-$(MAKE) -f $(IZ_AES)/izaes_wg.msc \
+	AESROOTDIR=$(IZ_AES) AESOBDIR=$(IZ_AES)\$(OBEXE) clean
+
+clean_aesdll_lib:
+	-$(MAKE) -f $(IZ_AES)/izaes_wg.msc \
+	AESROOTDIR=$(IZ_AES) AESOBDIR=$(IZ_AES)\$(OBDLL) clean
