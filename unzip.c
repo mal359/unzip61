@@ -4174,7 +4174,7 @@ void show_version_info( __GX)
         ++numopts;
 #  endif /* def JPEG_SUPPORT */
 #  ifdef WAVPACK_SUPPORT
-        sprintf((char *)(slide+256), LoadFarStringSmall(WavPak_Sup),
+        sprintf((char *)(slide+256), LoadFarStringSmall(WavPack_Sup),
          WavpackGetLibraryVersionString());
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
          (char *)(slide+256)));

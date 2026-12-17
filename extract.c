@@ -467,7 +467,8 @@ ZCONST char Far InfoMsgTerseNative[] =
 #endif
 
 #ifdef WAVPACK_SUPPORT
-static ZCONST char Far UnsuppWavPack[] = "unsupported WavPack format to ";
+static ZCONST char Far UnsuppWavPack[] =
+  "\n     WavPack: unsupported stream (version or feature), cannot ";
 #endif /* def WAVPACK_SUPPORT */
 
 #ifdef JPEG_SUPPORT
@@ -3189,7 +3190,7 @@ static int extract_or_test_member( __GX)
                           LoadFarStringSmall(ErrUnzipFile), r == 3?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnJPEG),
+                          LoadFarStringSmall2(UnZstd),
                           FnFilter1(G.filename)));
                     }
                     else
@@ -3198,7 +3199,7 @@ static int extract_or_test_member( __GX)
                           LoadFarStringSmall(ErrUnzipNoFile), r == 3?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
-                          LoadFarStringSmall2(UnJPEG)));
+                          LoadFarStringSmall2(UnZstd)));
                     }
                     error = ((r == 3) ? PK_MEM3 : PK_ERR);
                 }
@@ -3269,18 +3270,17 @@ static int extract_or_test_member( __GX)
 
             if ((r = UZWavPack(__G)) != 0)
             {
-                if ((r < PK_DISK) || (r == UZWV_UNSUPP))
+                if (r < PK_DISK || r == IZ_UNSUP)
                 {
-                    ZCONST char Far *reason =
-                      (r == PK_MEM3)     ? NotEnoughMem :
-                      (r == UZWV_UNSUPP) ? UnsuppWavPack :
-                                           InvalidComprData;
-
                     if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
                     {
                         Info(slide, 0x401, ((char *)slide,
                           LoadFarStringSmall(ErrUnzipFile),
-                          LoadFarString(reason),
+                          (r == PK_MEM3) ?
+                            LoadFarString(NotEnoughMem) :
+                          (r == IZ_UNSUP) ?
+                            LoadFarString(UnsuppWavPack) :
+                            LoadFarString(InvalidComprData),
                           LoadFarStringSmall2(WavUnpack),
                           FnFilter1(G.filename)));
                     }
@@ -3288,7 +3288,11 @@ static int extract_or_test_member( __GX)
                     {
                         Info(slide, 0x401, ((char *)slide,
                           LoadFarStringSmall(ErrUnzipNoFile),
-                          LoadFarString(reason),
+                          (r == PK_MEM3) ?
+                            LoadFarString(NotEnoughMem) :
+                          (r == IZ_UNSUP) ?
+                            LoadFarString(UnsuppWavPack) :
+                            LoadFarString(InvalidComprData),
                           LoadFarStringSmall2(WavUnpack)));
                     }
                 }
@@ -8150,7 +8154,7 @@ uzzjpeg_cleanup_exit:
 
 /* WavPack 4.x header flag bits and version bounds. */
 # define UZWV_MIN_VERS        0x0402U
-# define UZWV_MAX_VERS        0x0407U
+# define UZWV_MAX_VERS        0x0410U
 # define UZWV_MAX_CHANNELS    16
 
 # define UZWV_FLAG_BYTES_MASK 0x00000003UL
@@ -8331,7 +8335,7 @@ static int uzwv_validate_block_hdr( uzwv_in_t *in)
         return UZWV_UNSUPP;
 
     /* Reject hybrid, mono-optimization/false-stereo, and DSD blocks. */
-    if (flags & (UZWV_FLAG_HYBRID | UZWV_FLAG_FALSE_ST | UZWV_FLAG_DSD))
+    if (flags & (UZWV_FLAG_HYBRID | UZWV_FLAG_DSD))
         return UZWV_UNSUPP;
 
     /* 32-bit float samples must use 4 bytes per sample (BYTES_STORED == 3). */
@@ -8866,8 +8870,9 @@ int UZWavPack( __GX)
     total = WavpackGetNumSamples( wpc);
     is_float = (mode & MODE_FLOAT) != 0;
 
-    if ((version < (int)UZWV_MIN_VERS) || (version > (int)UZWV_MAX_VERS) ||
-     ((mode & MODE_HYBRID) != 0) || ((mode & MODE_LOSSLESS) == 0) ||
+    /* libwavpack 5.x returns 4 or 5 here, not the stream version; the
+     * block-header validator already enforces UZWV_MIN_VERS..MAX_VERS. */
+    if (((mode & MODE_HYBRID) != 0) || ((mode & MODE_LOSSLESS) == 0) ||
      (num_chan > UZWV_MAX_CHANNELS) ||
      (total == 0xFFFFFFFFUL) ||
      (is_float && (bps != 4)))

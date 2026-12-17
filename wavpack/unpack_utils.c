@@ -42,10 +42,11 @@ static void unpack_samples_interleave (WavpackStream *wps, int32_t *outbuf, int 
     int num_channels = wps->wpc->config.num_channels;
     int32_t *src = tmpbuf, *dst = outbuf + offset;
 
-    // if the number of channels in the stream exactly matches the channels in the file, we
-    // don't actually have to interleave and can render directly without the temp buffer
+    // if the number of channels in the stream exactly matches the channels in the file, and
+    // the offset is zero, we don't actually have to interleave and can render directly
+    // without the temp buffer
 
-    if (num_channels == (wps->wphdr.flags & MONO_FLAG ? 1 : 2)) {
+    if (!offset && num_channels == (wps->wphdr.flags & MONO_FLAG ? 1 : 2)) {
 #ifdef ENABLE_DSD
         if (wps->wphdr.flags & DSD_FLAG)
             unpack_dsd_samples (wps, outbuf, samcnt);
@@ -60,10 +61,10 @@ static void unpack_samples_interleave (WavpackStream *wps, int32_t *outbuf, int 
 
 #ifdef ENABLE_DSD
     if (wps->wphdr.flags & DSD_FLAG)
-        unpack_dsd_samples (wps, tmpbuf, samcnt);
+        samcnt = unpack_dsd_samples (wps, tmpbuf, samcnt);
     else
 #endif
-        unpack_samples (wps, tmpbuf, samcnt);
+        samcnt = unpack_samples (wps, tmpbuf, samcnt);
 
     // if the block is mono, copy the samples from the single channel into the destination
     // using num_channels as the stride
@@ -116,11 +117,27 @@ uint32_t WavpackUnpackSamples (WavpackContext *wpc, int32_t *buffer, uint32_t sa
     uint32_t bcount, samples_unpacked = 0, samples_to_unpack;
     int32_t *bptr = buffer;
 
+    if (wpc->seek_failure)
+        return 0;
+
+#ifdef ENABLE_DSD
+    if (!wpc->stream3 && (wpc->streams [0]->wphdr.flags & DSD_FLAG)) {
+        uint32_t fill_count = (wpc->reduced_channels ? wpc->reduced_channels : num_channels) * samples;
+
+        while (fill_count--)
+            *bptr++ = 0x55;     // DSD silence is one byte per int32
+
+        bptr = buffer;
+    }
+    else
+#endif
     memset (buffer, 0, (wpc->reduced_channels ? wpc->reduced_channels : num_channels) * samples * sizeof (int32_t));
 
 #ifdef ENABLE_THREADS
     if (wpc->num_workers && !wpc->workers)
         wpc->workers = workersInit (wpc->num_workers, 0);
+
+    wpc->worker_errors = 0;
 #endif
 
 #ifdef ENABLE_LEGACY
@@ -313,6 +330,7 @@ uint32_t WavpackUnpackSamples (WavpackContext *wpc, int32_t *buffer, uint32_t sa
                         wps->wphdr.ckSize = sizeof (WavpackHeader) - 8;
                         wps->wphdr.block_samples = 0;
                         memcpy (wps->blockbuff, &wps->wphdr, 32);
+                        wpc->crc_errors++;
                     }
 
                     // potentially adjusting block_index must be done AFTER verifying block
@@ -497,7 +515,7 @@ static void *unpack_samples_work (void *context, void *worker)
 
     if (cxt->wps->mute_error) {                 // this is where we pass back decoding errors,
         workerSync (worker);                    // but it must be single-threaded to do this
-        ((WavpackContext *) cxt->wps->wpc)->crc_errors++;
+        ((WavpackContext *) cxt->wps->wpc)->worker_errors++;
     }
 
     if (cxt->wps->wps_copy) {                   // if a copy, free the WavpackStream context
@@ -527,6 +545,11 @@ static void worker_threads_finish (WavpackContext *wpc)
 {
     if (wpc->workers)
         workersWaitAllJobs (wpc->workers);
+
+    if (wpc->worker_errors) {
+        wpc->crc_errors += wpc->worker_errors;
+        wpc->worker_errors = 0;
+    }
 }
 
 // Return TRUE if there is a worker thread available. Obviously this depends on

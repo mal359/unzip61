@@ -1,0 +1,76 @@
+# Makefile for UnZip's WavPack support library
+# Win32 port, using Microsoft Visual C++ 6.0
+#
+# Hastily ripped from the bzip2 NMAKE build system, MAL 12/16/2026
+#
+# (c) 2006-2007 Info-ZIP
+# Last revision: Christian Spieler, 2007-Apr-03
+#
+# This Makefile is intended to be called from UnZip's main make procedure.
+
+CC=cl
+AR=link -lib
+CFLSYS = -MD -O2 -nologo
+CFLAGS= $(CFLSYS)
+!ifndef WAVPACKROOTDIR
+WAVPACKROOTDIR=.
+!endif
+WAVPACKROOT=$(WAVPACKROOTDIR)/
+!ifndef WAVPACKOBDIR
+WAVPACKOBDIR=.
+!endif
+WAVPACKOB=$(WAVPACKOBDIR)/
+O=.obj
+
+
+OBJS= $(WAVPACKOB)common_utils$(O)  \
+      $(WAVPACKOB)decorr_utils$(O)  \
+      $(WAVPACKOB)entropy_utils$(O) \
+      $(WAVPACKOB)open_legacy$(O)   \
+      $(WAVPACKOB)open_utils$(O)    \
+      $(WAVPACKOB)read_words$(O)    \
+      $(WAVPACKOB)tags$(O)          \
+      $(WAVPACKOB)unpack$(O)        \
+      $(WAVPACKOB)unpack_floats$(O) \
+      $(WAVPACKOB)unpack_utils$(O)
+
+izlib: $(WAVPACKOBDIR) $(WAVPACKOB)wavpack.lib
+
+$(WAVPACKOBDIR) :
+	-mkdir $@
+
+$(WAVPACKOB)wavpack.lib: $(OBJS)
+	$(AR) $(OBJS) -out:$(WAVPACKOB)wavpack.lib
+
+clean:
+	-del $(WAVPACKOBDIR)\*$(O)
+	-del $(WAVPACKOBDIR)\wavpack.lib
+
+.c$(O):
+	$(CC) $(CFLAGS) -c -Fo$@ $<
+
+$(OBJS) : $(WAVPACKROOT)decorr_tables.h   \
+          $(WAVPACKROOT)wavpack.h         \
+          $(WAVPACKROOT)wavpack_local.h   \
+          $(WAVPACKROOT)wavpack_version.h
+
+$(WAVPACKOB)common_utils$(O) : $(WAVPACKROOT)common_utils.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)common_utils.c
+$(WAVPACKOB)decorr_utils$(O) : $(WAVPACKROOT)decorr_utils.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)decorr_utils.c
+$(WAVPACKOB)entropy_utils$(O) : $(WAVPACKROOT)entropy_utils.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)entropy_utils.c
+$(WAVPACKOB)open_legacy$(O) : $(WAVPACKROOT)open_legacy.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)open_legacy.c
+$(WAVPACKOB)open_utils$(O) : $(WAVPACKROOT)open_utils.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)open_utils.c
+$(WAVPACKOB)read_words$(O) : $(WAVPACKROOT)read_words.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)read_words.c
+$(WAVPACKOB)tags$(O) : $(WAVPACKROOT)tags.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)tags.c
+$(WAVPACKOB)unpack$(O) : $(WAVPACKROOT)unpack.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)unpack.c
+$(WAVPACKOB)unpack_floats$(O) : $(WAVPACKROOT)unpack_floats.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)unpack_floats.c
+$(WAVPACKOB)unpack_utils$(O) : $(WAVPACKROOT)unpack_utils.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(WAVPACKROOT)unpack_utils.c
