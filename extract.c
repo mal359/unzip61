@@ -7105,30 +7105,6 @@ int UZblast( __GX)
 #endif
     ctx.flush_err = 0;
 
-#ifdef IZ_CRYPT_ANY
-    if (G.pInfo->encrypted && G.incnt > 0) {
-# ifdef IZ_CRYPT_AES_WG
-        if (G.lrec.compression_method == AESENCRED) {
-            int n;
-
-            n = IZ_MIN( G.incnt, (long)G.ucsize_aes);
-            fcrypt_decrypt( G.inptr, n, G.zcx);
-            G.ucsize_aes -= n;
-        }
-        else
-# endif /* def IZ_CRYPT_AES_WG */
-        {
-# ifdef IZ_CRYPT_TRAD
-            uch *p;
-            int n;
-
-            for (n = G.incnt, p = G.inptr;  n--;  p++)
-                zdecode(*p);
-# endif /* def IZ_CRYPT_TRAD */
-        }
-    }
-#endif /* def IZ_CRYPT_ANY */
-
     err = blast(blast_in_cb, &ctx, blast_out_cb, &ctx, &left, &in);
 
     /* Push any unused tail bytes back into G.inbuf, then restore deferred bytes */
