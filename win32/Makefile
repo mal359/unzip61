@@ -135,6 +135,38 @@ BLASTLIBEXE=
 BLASTLIBDLL=
 !endif # ?USEBLAST
 
+IZ_7ZIP = szip
+# Subfolder containing 7-Zip objects/lib for UnZip program target(s).
+OBEXE = obexe
+# Subfolder containing 7-Zip objects/lib for UnZip DLL target(s).
+OBDLL = obdll
+!ifdef USE7ZIP
+!if defined(USE7ZIPSTAT) && defined(USE7ZIPDLL)
+!ERROR Conflicting options USE7ZIPSTAT and USE7ZIPDLL requested!
+!endif
+INC_7ZIPLIB=-I$(IZ_7ZIP)
+# Set static 7-Zip linkage as default in case nothing is specified.
+!if !defined(USE7ZIPSTAT) && !defined(USE7ZIPDLL)
+USE7ZIPSTAT=1
+!endif
+!IFNDEF debug
+!ifdef USE7ZIPSTAT
+7ZIPLIBEXE=$(IZ_7ZIP)/$(OBEXE)/7z.lib
+7ZIPLIBDLL=$(IZ_7ZIP)/$(OBDLL)/7z.lib
+!else
+7ZIPLIBEXE=7z.lib
+7ZIPLIBDLL=7z.lib
+!endif
+!ELSE
+7ZIPLIBEXE=7zd.lib
+7ZIPLIBDLL=7zd.lib
+!ENDIF
+!else # !USE7ZIP
+INC_7ZIPLIB=
+7ZIPLIBEXE=
+7ZIPLIBDLL=
+!endif # ?USE7ZIP
+
 IZ_WAVPACK = wavpack
 # Subfolder containing WavPack objects/lib for UnZip program target(s).
 OBEXE = obexe
@@ -270,12 +302,12 @@ OB = $(OBDIR)/
 
 # object files
 OBJU1 = unzip.obj crc32.obj $(CRCA_O) crypt.obj envargs.obj explode.obj
-OBJU2 = extract.obj fileio.obj globals.obj inflate.obj list.obj match.obj
+OBJU2 = extract.obj fileio.obj globals.obj inflate.obj if_7zip.obj list.obj match.obj
 OBJU3 = process.obj ttyio.obj ubz2err.obj unreduce.obj unshrink.obj zipinfo.obj
 OBJUS = win32.obj win32i64.obj nt.obj $(TIMEZONE_OBJU)
 OBJU  = $(OBJU1) $(OBJU2) $(OBJU3) $(OBJUS)
 OBJX1 = unzipsfx.obj crc32_.obj $(CRCA_OX) crypt_.obj
-OBJX2 = extract_.obj fileio_.obj globals_.obj inflate_.obj
+OBJX2 = extract_.obj fileio_.obj globals_.obj inflate_.obj if_7zip_.obj
 OBJX3 = match_.obj process_.obj ttyio_.obj ubz2err_.obj
 OBJXS = win32_.obj win32i64_.obj nt_.obj $(TIMEZONE_OBJX)
 OBJX  = $(OBJX1) $(OBJX2) $(OBJX3) $(OBJXS)
@@ -284,20 +316,20 @@ OBJF2 = inflatef.obj ttyiof.obj
 OBJFS = win32f.obj win32i64f.obj
 OBJF  = $(OBJF1) $(OBJF2) $(OBJFS)
 OBJD1 = api.obj crc32l.obj $(CRCA_OL) cryptl.obj explodel.obj
-OBJD2 = extractl.obj fileiol.obj globalsl.obj inflatel.obj
+OBJD2 = extractl.obj fileiol.obj globalsl.obj inflatel.obj if_7zipl.obj
 OBJD3 = listl.obj matchl.obj processl.obj
 OBJD4 = ubz2errl.obj unreducl.obj unshrnkl.obj zipinfol.obj
 OBJDS = win32l.obj win32i64l.obj ntl.obj windll.obj $(TIMEZONE_OBJD)
 OBJD  = $(OBJD1) $(OBJD2) $(OBJD3) $(OBJD4) $(OBJDS)
 OBLX1 = apig.obj crc32g.obj $(CRCA_OG) cryptg.obj
-OBLX2 = extractg.obj fileiog.obj globalsg.obj inflateg.obj
+OBLX2 = extractg.obj fileiog.obj globalsg.obj inflateg.obj if_7zipg.obj
 OBLX3 = matchg.obj processg.obj
 OBLXS = win32g.obj win32i64g.obj ntg.obj windllg.obj $(TIMEZONE_OBLX)
 OBLX  = $(OBLX1) $(OBLX2) $(OBLX3) $(OBLXS)
 OBGX  = sfxwiz.obj
 OBJB1 = $(OB)apib.obj $(OB)crc32b.obj $(CRCA_OB) $(OB)cryptb.obj
 OBJB2 = $(OB)explodeb.obj $(OB)extractb.obj $(OB)fileiob.obj $(OB)globalsb.obj
-OBJB3 = $(OB)inflateb.obj $(OB)listb.obj $(OB)matchb.obj $(OB)processb.obj
+OBJB3 = $(OB)inflateb.obj $(OB)if_7zipb.obj $(OB)listb.obj $(OB)matchb.obj $(OB)processb.obj
 OBJB4 = $(OB)ubz2errb.obj $(OB)unreducb.obj $(OB)unshrnkb.obj $(OB)zipinfob.obj
 OBJBS = $(OB)win32b.obj $(OB)win32i64b.obj $(OB)ntb.obj $(OB)windllb.obj $(TIMEZONE_OBJB)
 OBJB  = $(OBJB1) $(OBJB2) $(OBJB3) $(OBJB4) $(OBJBS)
@@ -341,6 +373,9 @@ LOCAL_UNZIP = -DWAVPACK_SUPPORT $(LOCAL_UNZIP)
 !endif
 !ifdef USEZSTD
 LOCAL_UNZIP = -DZSTD_SUPPORT $(LOCAL_UNZIP)
+!endif
+!ifdef USE7ZIP
+LOCAL_UNZIP = -DIZ_7ZIP $(LOCAL_UNZIP)
 !endif
 
 #Prefer free software
@@ -546,40 +581,40 @@ LINK_CRTDLL=0
 # implies linking all executables against the DLL version of the C RTL.
 cvars_iz = $(cvarsdll) $(CF_LOC)
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL)
-guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
+conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL)
+guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
 !ELSE
 # With the default setup (using Info-ZIP's own inflate code and/or static
 # external decompression code), the executables are linked against the
 # single-thread static C-RTL library to get self-contained programs.
 cvars_iz = $(cvars) $(CF_LOC)
-conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
-guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
+conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
+guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
 
 !IFDEF DLLSTANDALONE
 # The standalone variant of unzip32.dll is linked against the
 # multithread-safe static C runtime library.
 cvars_izdll = $(cvarsmt) $(CF_LOC)
-conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL)
+conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL)
 !ELSE
 # The (normal) variant of unzip32.dll is linked against the import library
 # of the multithread-safe C runtime dll.
 # -> smaller dll size; efficient use of shared resources,
 #    but requires the C RTL DLL msvcrt.dll to be installed at runtime
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL)
 !ENDIF
 !ENDIF # ?(LINK_CRTDLL == 1)
 
-CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz)
-CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz) -DSFX
+CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz)
+CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz) -DSFX
 CFLAGS_FU = $(cdebug) $(cflags) $(cvars_iz) -DFUNZIP
-CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_izdll) -DWINDLL -DDLL
-CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_izdll)
-CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
+CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_izdll) -DWINDLL -DDLL
+CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_izdll)
+CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
 CFLAGS_GX = $(cdbgsz) $(cflags) $(cvars_iz) -DSFX
-CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
+CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
 
 # You may define VC6LINK if your linker recognizes "-opt:nowin98" alignment
 # qualifier. (VC6 or newer). This option reduces the executable size of the
@@ -607,17 +642,17 @@ lib: $(OBDIR) $(OB)unzip32.lib
 all: unzips guisfx dll dllsample lib
 
 
-unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) winapp.res
+unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) winapp.res
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** -out:$@
-unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
+unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** $(LINKOPT_SIZE) -out:$@
 funzip.exe:	$(OBJF)
-unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) windll.res $(WINDLL_DEF)
+unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) windll.res $(WINDLL_DEF)
 	$(link) $(ldebug) $(dlllflags) $(conlibs_izdll) -def:$(WINDLL_DEF) \
-		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) windll.res -out:$@
+		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) windll.res -out:$@
 unzsfx32.lib:	$(OBLX)
 	$(link) -lib $** -out:$@
-SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
+SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
 	$(link) $(ldebug) $(guilflags) $(guilibs_iz) \
 		$(OBGX) sfxwiz.res unzsfx32.lib $(LINKOPT_SIZE) -out:$@
 uzexampl.exe:	uzexampl.obj
@@ -675,6 +710,16 @@ $(IZ_ZSTD)/$(OBDLL)/zstd.lib:
 	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
 	ZSTDROOTDIR=$(IZ_ZSTD) ZSTDOBDIR=$(IZ_ZSTD)\$(OBDLL)
 
+$(IZ_7ZIP)/$(OBEXE)/7z.lib:
+	$(MAKE) -f $(IZ_7ZIP)/iz7z.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_iz)" \
+	7ZIPROOTDIR=$(IZ_7ZIP) 7ZIPOBDIR=$(IZ_7ZIP)\$(OBEXE)
+
+$(IZ_7ZIP)/$(OBDLL)/7z.lib:
+	$(MAKE) -f $(IZ_7ZIP)/iz7z.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
+	7ZIPROOTDIR=$(IZ_7ZIP) 7ZIPOBDIR=$(IZ_7ZIP)\$(OBDLL)
+
 crc32.obj:	crc32.c $(UNZIP_H) zip.h crc32.h
 crypt.obj:	crypt.c $(UNZIP_H) zip.h crypt.h crc32.h ttyio.h
 envargs.obj:	envargs.c $(UNZIP_H)
@@ -683,6 +728,7 @@ extract.obj:	extract.c $(UNZIP_H) crc32.h crypt.h
 fileio.obj:	fileio.c $(UNZIP_H) crc32.h crypt.h ttyio.h ebcdic.h
 funzip.obj:	funzip.c $(UNZIP_H) crc32.h crypt.h ttyio.h
 globals.obj:	globals.c $(UNZIP_H)
+if_7zip.obj:    if_7zip.c $(UNZIP_H)
 inflate.obj:	inflate.c inflate.h $(UNZIP_H)
 list.obj:	list.c $(UNZIP_H)
 match.obj:	match.c $(UNZIP_H)
@@ -730,6 +776,8 @@ globals_.obj:	globals.c $(UNZIP_H)
 	$(cc) $(CFLAGS_SX) globals.c -Fo$@
 inflate_.obj:	inflate.c inflate.h $(UNZIP_H) crypt.h
 	$(cc) $(CFLAGS_SX) inflate.c -Fo$@
+if_7zip_.obj:	if_7zip.c $(UNZIP_H)
+	$(cc) $(CFLAGS_SX) if_7zip.c -Fo$@
 match_.obj:	match.c $(UNZIP_H)
 	$(cc) $(CFLAGS_SX) match.c -Fo$@
 process_.obj:	process.c $(UNZIP_H) crc32.h
@@ -785,6 +833,8 @@ fileiol.obj:	fileio.c $(UNZIP_H) $(WINDLL_H) crc32.h crypt.h ttyio.h ebcdic.h
 	$(cc) $(CFLAGS_DL) fileio.c -Fo$@
 globalsl.obj:	globals.c $(UNZIP_H)
 	$(cc) $(CFLAGS_DL) globals.c -Fo$@
+if_7zipl.obj:	if_7zip.c $(UNZIP_H)
+	$(cc) $(CFLAGS_DL) if_7zip.c -Fo$@
 inflatel.obj:	inflate.c inflate.h $(UNZIP_H)
 	$(cc) $(CFLAGS_DL) inflate.c -Fo$@
 listl.obj:	list.c $(UNZIP_H) $(WINDLL_H)
@@ -851,6 +901,8 @@ fileiog.obj:	fileio.c $(UNZIP_H) $(WINDLL_H) crc32.h crypt.h ttyio.h ebcdic.h
 	$(cc) $(CFLAGS_SL) fileio.c -Fo$@
 globalsg.obj:	globals.c $(UNZIP_H)
 	$(cc) $(CFLAGS_SL) globals.c -Fo$@
+if_7zipg.obj:	if_7zip.c $(UNZIP_H)
+	$(cc) $(CFLAGS_SL) if_7zip.c -Fo$@
 inflateg.obj:	inflate.c inflate.h $(UNZIP_H)
 	$(cc) $(CFLAGS_SL) inflate.c -Fo$@
 matchg.obj:	match.c $(UNZIP_H)
@@ -908,6 +960,8 @@ $(OB)fileiob.obj:	fileio.c $(UNZIP_H) $(WINDLL_H) crc32.h crypt.h ttyio.h ebcdic
 	$(cc) $(CFLAGS_LB) fileio.c -Fo$@
 $(OB)globalsb.obj:	globals.c $(UNZIP_H)
 	$(cc) $(CFLAGS_LB) globals.c -Fo$@
+$(OB)if_7zipb.obj:	if_7zip.c $(UNZIP_H)
+	$(cc) $(CFLAGS_LB) if_7zip.c -Fo$@
 $(OB)inflateb.obj:	inflate.c inflate.h $(UNZIP_H)
 	$(cc) $(CFLAGS_LB) inflate.c -Fo$@
 $(OB)listb.obj:	list.c $(UNZIP_H) $(WINDLL_H)
@@ -955,7 +1009,7 @@ $(OB)crci386b.obj:	win32/crc_i386.c
 $(OBDIR):
 	-mkdir $@
 
-clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib clean_aesexe_lib clean_aesdll_lib clean_wavpackexe_lib clean_wavpackdll_lib clean_zstdexe_lib clean_zstddll_lib
+clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib clean_aesexe_lib clean_aesdll_lib clean_wavpackexe_lib clean_wavpackdll_lib clean_zstdexe_lib clean_zstddll_lib clean_7zipexe_lib clean_7zipdll_lib
 	-del *.obj
 	-del winapp.res
 	-del unzip.exe
@@ -1017,3 +1071,11 @@ clean_zstdexe_lib:
 clean_zstddll_lib:
 	-$(MAKE) -f $(IZ_ZSTD)/zstdiz.msc \
 	ZSTDROOTDIR=$(IZ_ZSTD) ZSTDOBDIR=$(IZ_ZSTD)\$(OBDLL) clean
+
+clean_7zipexe_lib:
+	-$(MAKE) -f $(IZ_7ZIP)/iz7z.msc \
+	7ZIPROOTDIR=$(IZ_7ZIP) 7ZIPOBDIR=$(IZ_7ZIP)\$(OBEXE) clean
+
+clean_7zipdll_lib:
+	-$(MAKE) -f $(IZ_7ZIP)/iz7z.msc \
+	7ZIPROOTDIR=$(IZ_7ZIP) 7ZIPOBDIR=$(IZ_7ZIP)\$(OBDLL) clean

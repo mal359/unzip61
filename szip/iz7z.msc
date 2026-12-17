@@ -1,0 +1,126 @@
+# Makefile for UnZip's 7-Zip support library
+# Win32 port, using Microsoft Visual C++ 6.0
+#
+# Hastily ripped from the bzip2 NMAKE build system, MAL 12/17/2026
+#
+# (c) 2006-2007 Info-ZIP
+# Last revision: Christian Spieler, 2007-Apr-03
+#
+# This Makefile is intended to be called from UnZip's main make procedure.
+
+CC=cl
+AR=link -lib
+CFLSYS = -MD -O2 -nologo
+CFLAGS= $(CFLSYS)
+!ifndef 7ZIPROOTDIR
+7ZIPROOTDIR=.
+!endif
+7ZIPROOT=$(7ZIPROOTDIR)/
+!ifndef 7ZIPOBDIR
+7ZIPOBDIR=.
+!endif
+7ZIPOB=$(7ZIPOBDIR)/
+O=.obj
+
+
+OBJS= $(7ZIPOB)Alloc$(O)      \
+      $(7ZIPOB)Bra$(O)    \
+      $(7ZIPOB)Bra86$(O)    \
+      $(7ZIPOB)CpuArch$(O)  \
+      $(7ZIPOB)Delta$(O)    \
+      $(7ZIPOB)LzFind$(O)   \
+      $(7ZIPOB)LzmaDec$(O)  \
+      $(7ZIPOB)Lzma2Dec$(O) \
+      $(7ZIPOB)MtDec$(O) \
+      $(7ZIPOB)Ppmd8$(O)    \
+      $(7ZIPOB)Ppmd8Dec$(O) \
+      $(7ZIPOB)Sha256$(O) \
+      $(7ZIPOB)Sha256Opt$(O) \
+      $(7ZIPOB)SzCrc$(O) \
+      $(7ZIPOB)SzCrcOpt$(O) \
+      $(7ZIPOB)SzStream$(O) \
+      $(7ZIPOB)Threads$(O) \
+      $(7ZIPOB)Xz$(O)       \
+      $(7ZIPOB)XzCrc64$(O)  \
+      $(7ZIPOB)XzCrc64Opt$(O)  \
+      $(7ZIPOB)XzDec$(O)
+
+izlib: $(7ZIPOBDIR) $(7ZIPOB)7z.lib
+
+$(7ZIPOBDIR) :
+	-mkdir $@
+
+$(7ZIPOB)7z.lib: $(OBJS)
+	$(AR) $(OBJS) -out:$(7ZIPOB)7z.lib
+
+clean:
+	-del $(7ZIPOBDIR)\*$(O)
+	-del $(7ZIPOBDIR)\7z.lib
+
+.c$(O):
+	$(CC) $(CFLAGS) -c -Fo$@ $<
+
+$(OBJS) : $(7ZIPROOT)Alloc.h      \
+          $(7ZIPROOT)Bra.h        \
+          $(7ZIPROOT)Compiler.h   \
+          $(7ZIPROOT)CpuArch.h    \
+          $(7ZIPROOT)Delta.h      \
+          $(7ZIPROOT)LzFind.h     \
+          $(7ZIPROOT)LzHash.h     \
+          $(7ZIPROOT)LzmaDec.h    \
+          $(7ZIPROOT)Lzma2Dec.h   \
+          $(7ZIPROOT)MtDec.h   \
+          $(7ZIPROOT)Ppmd.h       \
+          $(7ZIPROOT)Ppmd8.h      \
+          $(7ZIPROOT)Precomp.h    \
+          $(7ZIPROOT)RotateDefs.h \
+          $(7ZIPROOT)Sha256.h    \
+          $(7ZIPROOT)SzCrc.h    \
+          $(7ZIPROOT)SzTypes.h    \
+          $(7ZIPROOT)SzVersion.h  \
+          $(7ZIPROOT)Threads.h  \
+          $(7ZIPROOT)Xz.h         \
+          $(7ZIPROOT)XzCrc64.h
+
+$(7ZIPOB)Alloc$(O) : $(7ZIPROOT)Alloc.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Alloc.c
+$(7ZIPOB)Bra$(O) : $(7ZIPROOT)Bra.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Bra.c
+$(7ZIPOB)Bra86$(O) : $(7ZIPROOT)Bra86.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Bra86.c
+$(7ZIPOB)CpuArch$(O) : $(7ZIPROOT)CpuArch.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)CpuArch.c
+$(7ZIPOB)Delta$(O) : $(7ZIPROOT)Delta.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Delta.c
+$(7ZIPOB)LzFind$(O) : $(7ZIPROOT)LzFind.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)LzFind.c
+$(7ZIPOB)LzmaDec$(O) : $(7ZIPROOT)LzmaDec.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)LzmaDec.c
+$(7ZIPOB)Lzma2Dec$(O) : $(7ZIPROOT)Lzma2Dec.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Lzma2Dec.c
+$(7ZIPOB)MtDec$(O) : $(7ZIPROOT)MtDec.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)MtDec.c
+$(7ZIPOB)Ppmd8$(O) : $(7ZIPROOT)Ppmd8.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Ppmd8.c
+$(7ZIPOB)Ppmd8Dec$(O) : $(7ZIPROOT)Ppmd8Dec.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Ppmd8Dec.c
+$(7ZIPOB)Sha256$(O) : $(7ZIPROOT)Sha256.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Sha256.c
+$(7ZIPOB)Sha256Opt$(O) : $(7ZIPROOT)Sha256Opt.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Sha256Opt.c
+$(7ZIPOB)SzCrc$(O) : $(7ZIPROOT)SzCrc.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)SzCrc.c
+$(7ZIPOB)SzCrcOpt$(O) : $(7ZIPROOT)SzCrcOpt.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)SzCrcOpt.c
+$(7ZIPOB)SzStream$(O) : $(7ZIPROOT)SzStream.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)SzStream.c
+$(7ZIPOB)Threads$(O) : $(7ZIPROOT)Threads.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Threads.c
+$(7ZIPOB)Xz$(O) : $(7ZIPROOT)Xz.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)Xz.c
+$(7ZIPOB)XzCrc64$(O) : $(7ZIPROOT)XzCrc64.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)XzCrc64.c
+$(7ZIPOB)XzCrc64Opt$(O) : $(7ZIPROOT)XzCrc64Opt.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)XzCrc64Opt.c
+$(7ZIPOB)XzDec$(O) : $(7ZIPROOT)XzDec.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(7ZIPROOT)XzDec.c

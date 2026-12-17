@@ -65,12 +65,12 @@ zvoid *alloc_xz OF((void));
 zvoid g_xz_free OF((__GPRO));
 zvoid g_xz_prep_alloc_free OF((__GPRO));
 zvoid *g_xz_state_xz_pf OF((__GPRO));
-int g_xz_unpacker_code OF((__GPRO__ Byte *dest, SizeT *dest_len,
-                           const Byte *src, SizeT *src_len,
+int g_xz_unpacker_code OF((__GPRO__ unsigned char *dest, size_t *dest_len,
+                           const unsigned char *src, size_t *src_len,
                            int src_finished, int finish_mode, int *status));
-UInt64 g_xz_unpacker_extra_size OF((__GPRO));
+unsigned long long g_xz_unpacker_extra_size OF((__GPRO));
 zvoid g_xz_unpacker_init OF((__GPRO));
-BoolInt g_xz_unpacker_is_stream_finished OF((__GPRO));
+int g_xz_unpacker_is_stream_finished OF((__GPRO));
 zvoid xz_unpacker_consts OF((int *sz_ok, int *sz_err_mem,
                              int *sz_err_dat, int *sz_err_crc,
                              int *sz_err_unsup, int *sz_err_param,

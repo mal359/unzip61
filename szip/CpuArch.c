@@ -385,7 +385,7 @@ BoolInt CPU_Is_InOrder()
 */
 
 #ifdef _WIN32
-#include "7zWindows.h"
+#include "SzWindows.h"
 #endif
 
 #if !defined(MY_CPU_AMD64) && defined(_WIN32)

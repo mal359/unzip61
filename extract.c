@@ -7546,8 +7546,10 @@ int UZxz( __GX)
     in.cnt         = (G.incnt > 0) ? (SizeT)G.incnt : (SizeT)0;
     in.eof         = 0;
     in.csize_known = !sizes_unknown;
-    in.csize_rem   = (in.csize_known && (G.csize > 0)) ? (UInt64)G.csize
-                                                       : (UInt64)0;
+    /* defer_leftover_input() already moved the buffered bytes out of
+     * G.csize, so the entry's remaining input is incnt + csize. */
+    in.csize_rem   = in.csize_known ? ((UInt64)in.cnt +
+                       (UInt64)((G.csize > 0) ? G.csize : 0)) : (UInt64)0;
 
     ucsize_known   = !sizes_unknown;
     ucsize_rem     = ucsize_known ? (UInt64)G.lrec.ucsize : (UInt64)0;
@@ -7570,6 +7572,8 @@ int UZxz( __GX)
         out_len = wsize;
         if (ucsize_known && ucsize_rem < (UInt64)out_len)
             out_len = (SizeT)ucsize_rem;
+        if (out_len == 0)
+            out_len = wsize;   /* let the decoder consume index/footer */
 
         src_finished = in.eof ||
                        (in.csize_known &&
@@ -7586,6 +7590,11 @@ int UZxz( __GX)
 
         if (out_len > 0)
         {
+            if (ucsize_known && (UInt64)out_len > ucsize_rem)
+            {
+                sts = PK_ERR;      /* more output than the entry declares */
+                goto uzxz_cleanup_exit;
+            }
             if ((sts = FLUSH( out_len)) != 0)
                 goto uzxz_cleanup_exit;
             if (G.disk_full)

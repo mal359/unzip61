@@ -713,15 +713,15 @@ static ZCONST char Far DCLImplode_Sup[] =
 #  endif /* def IZ_BLAST */
 #  ifdef BZIP2_SUPPORT
 static ZCONST char Far BZip2_Sup[] =
- "BZIP2_SUPPORT        (PKZIP 4.6 bzip2 compression, v. %s)";
+ "BZIP2_SUPPORT        (PKZIP 4.6 bzip2 compression, v%s)";
 #  endif /* def BZIP2_SUPPORT */
 #  ifdef TERSE_SUPPORT
 static ZCONST char Far Terse_Sup[] =
  "TERSE_SUPPORT        (PKZIP 6.2 IBM Terse compression)";
 #  endif /* def TERSE_SUPPORT */
 #  ifdef IZ_7ZIP
-static ZCONST char Far 7Zip_Sup[] =
- "IZ_7ZIP              (PKZIP 6.3 LZMA, XZ, and PPMd+ compression, v. %s)";
+static ZCONST char Far IZ_7Zip_Sup[] =
+ "IZ_7ZIP              (PKZIP 6.3 LZMA, XZ, and PPMd+ compression, v%s)";
 #  endif /* def IZ_7ZIP */
 #  ifdef JPEG_SUPPORT
 static ZCONST char Far JPEG_Sup[] =
@@ -729,11 +729,11 @@ static ZCONST char Far JPEG_Sup[] =
 #  endif /* def JPEG_SUPPORT */
 #  ifdef WAVPACK_SUPPORT
 static ZCONST char Far WavPack_Sup[] =
- "WAVPACK_SUPPORT      (PKZIP 6.3 WavPack compression, v. %s)";
+ "WAVPACK_SUPPORT      (PKZIP 6.3 WavPack compression, v%s)";
 #  endif /* def WAVPACK_SUPPORT */
 #  ifdef ZSTD_SUPPORT
 static ZCONST char Far Zstd_Sup[] =
- "ZSTD_SUPPORT         (PKZIP 6.3 Zstandard compression, v. %s)";
+ "ZSTD_SUPPORT         (PKZIP 6.3 Zstandard compression, v%s)";
 #  endif /* def ZSTD_SUPPORT */
 #  ifdef VMS_TEXT_CONV
 static ZCONST char Far VmsTextConv[] =
@@ -760,7 +760,7 @@ static ZCONST char Far AesWgEncryptionNotice2[] =
         subject to export restrictions in many countries, including the USA.\n";
 
     static ZCONST char Far AesWgDecryption[] = "      \
-  IZ_CRYPT_AES_WG      (AES encryption (IZ WinZip/Gladman), ver %d.%d%s)\n";
+  IZ_CRYPT_AES_WG      (AES encryption (IZ WinZip/Gladman), v%d.%d%s)\n";
 #  endif
 #  ifdef IZ_CRYPT_ANY
 #   ifdef IZ_CRYPT_TRAD
@@ -775,7 +775,7 @@ static ZCONST char Far TraditionalEncryptionNotice2[] =
         including the USA under License Exception TSU of the U.S. Export\n\
         Administration Regulations (section 740.13(e)) of 6 June 2002.\n";
 static ZCONST char Far Decryption[] =
- "        IZ_CRYPT_TRAD        (Traditional (weak) encryption, ver %d.%d%s)\n";
+ "        IZ_CRYPT_TRAD        (Traditional (weak) encryption, v%d.%d%s)\n";
 static ZCONST char Far CryptDate[] = CR_VERSION_DATE;
 #   endif /* def IZ_CRYPT_TRAD */
 #   ifdef PASSWD_FROM_STDIN
@@ -4162,7 +4162,7 @@ void show_version_info( __GX)
         ++numopts;
 #  endif /* def TERSE_SUPPORT */
 #  ifdef IZ_7ZIP
-        sprintf((char *)(slide+256), LoadFarStringSmall(7Zip_Sup),
+        sprintf((char *)(slide+256), LoadFarStringSmall(IZ_7Zip_Sup),
          version_7zip());
         Info(slide, 0, ((char *)slide, LoadFarString(CompileOptFormat),
          (char *)(slide+256)));
