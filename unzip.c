@@ -717,7 +717,7 @@ static ZCONST char Far BZip2_Sup[] =
 #  endif /* def BZIP2_SUPPORT */
 #  ifdef TERSE_SUPPORT
 static ZCONST char Far Terse_Sup[] =
- "TERSE_SUPPORT        (PKZIP 6.2 IBM Terse compression)";
+ "TERSE_SUPPORT        (PKZIP 6.2 IBM Terse compression, Apache License 2.0)";
 #  endif /* def TERSE_SUPPORT */
 #  ifdef IZ_7ZIP
 static ZCONST char Far IZ_7Zip_Sup[] =
@@ -725,7 +725,7 @@ static ZCONST char Far IZ_7Zip_Sup[] =
 #  endif /* def IZ_7ZIP */
 #  ifdef JPEG_SUPPORT
 static ZCONST char Far JPEG_Sup[] =
- "JPEG_SUPPORT         (PKZIP 6.3 JPEG compression)";
+ "JPEG_SUPPORT         (PKZIP 6.3 JPEG compression, GNU LGPL 2.1+)";
 #  endif /* def JPEG_SUPPORT */
 #  ifdef WAVPACK_SUPPORT
 static ZCONST char Far WavPack_Sup[] =
@@ -816,7 +816,7 @@ Info-ZIP UnZip %s (%s)%s\n\
 static ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\
  Copyright (c) 1990-2026 Info-ZIP.  License: unzip --license\n\
- THIS BINARY MAY NOT BE REDISTRIBUTED!\n";
+        THIS BINARY MAY NOT BE REDISTRIBUTED!\n";
 #   else
 static ZCONST char Far UnzipUsageLine1[] = "\
 Info-ZIP UnZip %s (%s)%s\n\

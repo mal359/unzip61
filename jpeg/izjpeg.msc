@@ -1,0 +1,55 @@
+# Makefile for UnZip's WinZip JPEG support library
+# Win32 port, using Microsoft Visual C++ 6.0
+#
+# Hastily ripped from the bzip2 NMAKE build system, MAL 12/17/2026
+#
+# (c) 2006-2007 Info-ZIP
+# Last revision: Christian Spieler, 2007-Apr-03
+#
+# This Makefile is intended to be called from UnZip's main make procedure.
+
+CC=cl
+AR=link -lib
+CFLSYS = -MD -O2 -nologo
+CFLAGS= $(CFLSYS)
+!ifndef JPEGROOTDIR
+JPEGROOTDIR=.
+!endif
+JPEGROOT=$(JPEGROOTDIR)/
+!ifndef JPEGOBDIR
+JPEGOBDIR=.
+!endif
+JPEGOB=$(JPEGOBDIR)/
+O=.obj
+
+
+OBJS= $(JPEGOB)ArithmeticDecoder$(O) \
+      $(JPEGOB)Decompressor$(O)      \
+      $(JPEGOB)JPEG$(O)
+
+izlib: $(JPEGOBDIR) $(JPEGOB)jpeg.lib
+
+$(JPEGOBDIR) :
+	-mkdir $@
+
+$(JPEGOB)jpeg.lib: $(OBJS)
+	$(AR) $(OBJS) -out:$(JPEGOB)jpeg.lib
+
+clean:
+	-del $(JPEGOBDIR)\*$(O)
+	-del $(JPEGOBDIR)\jpeg.lib
+
+.c$(O):
+	$(CC) $(CFLAGS) -c -Fo$@ $<
+
+$(OBJS) : $(JPEGROOT)ArithmeticDecoder.h \
+          $(JPEGROOT)Decompressor.h      \
+          $(JPEGROOT)InputStream.h       \
+          $(JPEGROOT)JPEG.h
+
+$(JPEGOB)ArithmeticDecoder$(O) : $(JPEGROOT)ArithmeticDecoder.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(JPEGROOT)ArithmeticDecoder.c
+$(JPEGOB)Decompressor$(O) : $(JPEGROOT)Decompressor.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(JPEGROOT)Decompressor.c
+$(JPEGOB)JPEG$(O) : $(JPEGROOT)JPEG.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(JPEGROOT)JPEG.c

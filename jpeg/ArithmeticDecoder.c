@@ -45,15 +45,15 @@ static int16_t LogX(uint32_t x);
 
 
 
-static uint16_t logp[]; // log p at index i
-static uint16_t lqp[]; // log q - log p
-static uint16_t nmaxlp[]; // nmax * lp
-static uint8_t halfi[]; // pointer to q halved
-static uint8_t dbli[]; // pointer to q doubled
+extern uint16_t jpeg_logp[]; // log p at index i
+extern uint16_t jpeg_lqp[]; // log q - log p
+extern uint16_t jpeg_nmaxlp[]; // nmax * lp
+extern uint8_t jpeg_halfi[]; // pointer to q halved
+extern uint8_t jpeg_dbli[]; // pointer to q doubled
 
-static uint16_t alogtbl[];
-static uint16_t logtbl[];
-static uint8_t chartbl[];
+extern uint16_t jpeg_alogtbl[];
+extern uint16_t jpeg_logtbl[];
+extern uint8_t jpeg_chartbl[];
 
 
 
@@ -69,7 +69,7 @@ void InitializeWinZipJPEGArithmeticDecoder(WinZipJPEGArithmeticDecoder *self,Win
 
 void InitializeWinZipJPEGContext(WinZipJPEGContext *self)
 {
-	self->dlrm=nmaxlp[0];
+	self->dlrm=jpeg_nmaxlp[0];
 	self->i=0;
 	self->k=0;
 	self->mps=0;
@@ -82,7 +82,7 @@ void InitializeWinZipJPEGContexts(WinZipJPEGContext *first,size_t bytes)
 
 void InitializeFixedWinZipJPEGContext(WinZipJPEGContext *self)
 {
-	self->dlrm=nmaxlp[0];
+	self->dlrm=jpeg_nmaxlp[0];
 	self->i=48;
 	self->k=0;
 	self->mps=0;
@@ -92,7 +92,7 @@ int NextBitFromWinZipJPEGArithmeticDecoder(WinZipJPEGArithmeticDecoder *self,Win
 {
 self->dx=0; // Otherwise tests don't pass.
 	int bit=LogDecoder(self,context);
-self->lp=logp[context->i];
+self->lp=jpeg_logp[context->i];
 	return bit;
 }
 
@@ -130,7 +130,7 @@ static unsigned int LogDecoder(WinZipJPEGArithmeticDecoder *self,WinZipJPEGConte
 	self->lrm=self->lr+context->dlrm;
 	LRMBig(self);
 
-	self->lr+=logp[context->i];
+	self->lr+=jpeg_logp[context->i];
 
 	unsigned int bit=context->mps;
 
@@ -179,7 +179,7 @@ static void UpdateMPS(WinZipJPEGArithmeticDecoder *self,WinZipJPEGContext *conte
 {
 	if(context->k<=self->kmin) QSmaller(self,context);
 	context->k=0;
-	self->lrm=self->lr+nmaxlp[context->i];
+	self->lrm=self->lr+jpeg_nmaxlp[context->i];
 	LRMBig(self);
 }
 
@@ -191,10 +191,10 @@ static void QSmaller(WinZipJPEGArithmeticDecoder *self,WinZipJPEGContext *contex
 
 	if(context->k<=self->kmin1)
 	{
-		context->i+=halfi[context->i];
+		context->i+=jpeg_halfi[context->i];
 		if(context->k<=self->kmin2)
 		{
-			context->i+=halfi[context->i];
+			context->i+=jpeg_halfi[context->i];
 		}
 	}
 }
@@ -204,14 +204,14 @@ static void QSmaller(WinZipJPEGArithmeticDecoder *self,WinZipJPEGContext *contex
 
 static void UpdateLPS(WinZipJPEGArithmeticDecoder *self,WinZipJPEGContext *context)
 {
-	self->lr+=lqp[context->i];
-	self->lrm+=lqp[context->i];
+	self->lr+=jpeg_lqp[context->i];
+	self->lrm+=jpeg_lqp[context->i];
 
 	if(context->k>=self->kmax)
 	{
 		QBigger(self,context);
 		context->k=0;
-		self->lrm=self->lr+nmaxlp[context->i];
+		self->lrm=self->lr+jpeg_nmaxlp[context->i];
 	}
 	else
 	{
@@ -226,15 +226,15 @@ static void QBigger(WinZipJPEGArithmeticDecoder *self,WinZipJPEGContext *context
 	int32_t dlrm=self->lrm-self->lr;
 	int incrsv=0;
 
-	if(dlrm>=nmaxlp[context->i]/2)
+	if(dlrm>=jpeg_nmaxlp[context->i]/2)
 	{
-		dlrm=nmaxlp[context->i]-dlrm;
-		if(dlrm<=nmaxlp[context->i]/4) DblIndex(&context->i,&incrsv);
+		dlrm=jpeg_nmaxlp[context->i]-dlrm;
+		if(dlrm<=jpeg_nmaxlp[context->i]/4) DblIndex(&context->i,&incrsv);
 		DblIndex(&context->i,&incrsv);
 	}
 	else
 	{
-		if(dlrm>=nmaxlp[context->i]/4) IncrIndex(&context->i,&incrsv);
+		if(dlrm>=jpeg_nmaxlp[context->i]/4) IncrIndex(&context->i,&incrsv);
 		IncrIndex(&context->i,&incrsv);
 	}
 
@@ -255,8 +255,8 @@ static void IncrIndex(int *i,int *incrsv)
 
 static void DblIndex(int *i,int *incrsv)
 {
-	if(*i>0) *i-=dbli[*i];
-	else *incrsv+=dbli[*i];
+	if(*i>0) *i-=jpeg_dbli[*i];
+	else *incrsv+=jpeg_dbli[*i];
 }
 
 
@@ -303,14 +303,14 @@ static int16_t LogX(uint32_t x)
 	if(highbits==0) return 0x2000;
 
 	int whole;
-	if(highbits<512) whole=chartbl[highbits];
+	if(highbits<512) whole=jpeg_chartbl[highbits];
 	else whole=0;
 
 	int shift=8-whole;
 
 	int negfraction;
-	if(shift>=0) negfraction=logtbl[(x>>shift)&0xfff];
-	else negfraction=logtbl[(x<<-shift)&0xfff]; // Is this necessary? No idea.
+	if(shift>=0) negfraction=jpeg_logtbl[(x>>shift)&0xfff];
+	else negfraction=jpeg_logtbl[(x<<-shift)&0xfff]; // Is this necessary? No idea.
 
 	return (whole<<10)-negfraction;
 }
@@ -321,12 +321,12 @@ static uint32_t AntilogX(int16_t lr)
 	unsigned int fraction=lr&0x3ff;
 
 	int shift=7-whole;
-	if(shift>=0) return alogtbl[fraction]<<shift;
-	else return alogtbl[fraction]>>-shift; // Is this necessary? No idea.
+	if(shift>=0) return jpeg_alogtbl[fraction]<<shift;
+	else return jpeg_alogtbl[fraction]>>-shift; // Is this necessary? No idea.
 }
 
 
-static uint16_t logp[49]= // log p at index i
+uint16_t jpeg_logp[49]= // log p at index i
 {
 	1024,
 	895,
@@ -379,7 +379,7 @@ static uint16_t logp[49]= // log p at index i
 	1024,
 };
 
-static uint16_t lqp[49]= // log q - log p
+uint16_t jpeg_lqp[49]= // log q - log p
 {
 	0,
 	272,
@@ -432,7 +432,7 @@ static uint16_t lqp[49]= // log q - log p
 	0,
 };
 
-static uint16_t nmaxlp[49]= // nmax * lp
+uint16_t jpeg_nmaxlp[49]= // nmax * lp
 {
 	16384,
 	16110,
@@ -485,7 +485,7 @@ static uint16_t nmaxlp[49]= // nmax * lp
 	0,
 };
 
-static uint8_t halfi[49]= // pointer to q halved
+uint8_t jpeg_halfi[49]= // pointer to q halved
 {
 	8,
 	8,
@@ -538,7 +538,7 @@ static uint8_t halfi[49]= // pointer to q halved
 	0,
 };
 
-static uint8_t dbli[49]= // pointer to q doubled
+uint8_t jpeg_dbli[49]= // pointer to q doubled
 {
 	0,
 	1,
@@ -591,7 +591,7 @@ static uint8_t dbli[49]= // pointer to q doubled
 	0,
 };
 
-static uint16_t alogtbl[1024]=
+uint16_t jpeg_alogtbl[1024]=
 {
 	0x2000,0x1ffd,0x1ff7,0x1ff1,0x1fec,0x1fe6,0x1fe1,0x1fdb,
 	0x1fd6,0x1fd0,0x1fcb,0x1fc5,0x1fc0,0x1fba,0x1fb5,0x1faf,
@@ -723,7 +723,7 @@ static uint16_t alogtbl[1024]=
 	0x1018,0x1015,0x1012,0x100f,0x100c,0x100a,0x1007,0x1004,
 };
 
-static uint16_t logtbl[4096]=
+uint16_t jpeg_logtbl[4096]=
 {
 	0x000,0x000,0x000,0x000,0x001,0x001,0x001,0x002,
 	0x002,0x002,0x003,0x003,0x004,0x004,0x004,0x005,
@@ -1239,7 +1239,7 @@ static uint16_t logtbl[4096]=
 	0x3fe,0x3fe,0x3fe,0x3fe,0x3fe,0x3ff,0x3ff,0x3ff,
 };
 
-static uint8_t chartbl[512]=
+uint8_t jpeg_chartbl[512]=
 {
 	9,8,7,7, 6,6,6,6, 5,5,5,5, 5,5,5,5,
 	4,4,4,4, 4,4,4,4, 4,4,4,4, 4,4,4,4,

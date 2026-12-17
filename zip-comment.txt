@@ -1,15 +1,28 @@
 
-Info-Zip UnZip -- Source kit.  Version 6.1c25 (pre-BETA)  2023-12-14.
+Info-Zip UnZip -- Source kit.  Version 6.1c25d (pre-BETA)  2026-06-26.
 
-Kit contents copyright (c) 1990-2023 Info-ZIP.  All rights reserved.
+Kit contents copyright (c) 1990-2026 Info-ZIP.  All rights reserved.
    License terms in: LICENSE
 Exceptions:
+    unreduce_full.c Copyright 1989 Samuel H. Smith;  All rights reserved
+        License terms in: unreduce_full.c
     aes_wg/ Copyright (c) 2002, Dr Brian Gladman.  All rights reserved.
         License terms in: aes_wg/aes.h
-    bzip2/ Copyright (C) 1996-2010 Julian R Seward.  All rights reserved.
+    blast/ Copyright (c) 2003, 2012, 2013 Mark Adler.
+        License terms in: blast/blast.h
+    bzip2/ Copyright (C) 1996-2019 Julian R Seward.  All rights reserved.
         License terms in: bzip2/LICENSE
-    lzma/ Public domain, Igor Pavlov.
-    ppmd/ Public domain, Igor Pavlov.
+    jpeg/ Copyright (c) 2017-present, MacPaw Way Ltd. All rights reserved.
+        License terms in: jpeg/LICENSE and jpeg/lgpl-3.0.txt
+    szip/ Copyright (C) 1999-2026 Igor Pavlov.
+        License terms in: szip/License.txt, szip/lgpl-2.1.txt, and szip/lgpl-3.0.txt
+    terse/ Copyright 2018 IBM Corp.
+        Copyright Contributors to the TerseDecompress Project.
+        License terms in: terse/LICENSE
+    wavpack/ Copyright (c) 1998 - 2026 David Bryant.  All rights reserved.
+        License terms in: wavpack/license.txt
+    zstd/ Copyright (c) Meta Platforms, Inc. and affiliates.  All rights reserved.
+        License terms in: zstd/LICENSE and zstd/COPYING
 
 See also enclosed files INSTALL and README.
 

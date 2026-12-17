@@ -135,6 +135,18 @@ BLASTLIBEXE=
 BLASTLIBDLL=
 !endif # ?USEBLAST
 
+IZ_JPEG = jpeg
+!ifdef USEJPEG
+#WinZip JPEG options
+INC_JPEGLIB=-I$(IZ_JPEG)
+JPEGLIBEXE=$(IZ_JPEG)/$(OBEXE)/jpeg.lib
+JPEGLIBDLL=$(IZ_JPEG)/$(OBDLL)/jpeg.lib
+!else # !USEJPEG
+INC_JPEGLIB=
+JPEGLIBEXE=
+JPEGLIBDLL=
+!endif # ?USEJPEG
+
 IZ_7ZIP = szip
 # Subfolder containing 7-Zip objects/lib for UnZip program target(s).
 OBEXE = obexe
@@ -377,6 +389,9 @@ LOCAL_UNZIP = -DZSTD_SUPPORT $(LOCAL_UNZIP)
 !ifdef USE7ZIP
 LOCAL_UNZIP = -DIZ_7ZIP $(LOCAL_UNZIP)
 !endif
+!ifdef USEJPEG
+LOCAL_UNZIP = -DJPEG_SUPPORT $(LOCAL_UNZIP)
+!endif
 
 #Prefer free software
 !ifdef UNREDUCE
@@ -581,40 +596,40 @@ LINK_CRTDLL=0
 # implies linking all executables against the DLL version of the C RTL.
 cvars_iz = $(cvarsdll) $(CF_LOC)
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL)
-guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
+conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) $(JPEGLIBEXE)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) $(JPEGLIBDLL)
+guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) $(JPEGLIBEXE)
 !ELSE
 # With the default setup (using Info-ZIP's own inflate code and/or static
 # external decompression code), the executables are linked against the
 # single-thread static C-RTL library to get self-contained programs.
 cvars_iz = $(cvars) $(CF_LOC)
-conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
-guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
+conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) $(JPEGLIBEXE)
+guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) $(JPEGLIBEXE)
 
 !IFDEF DLLSTANDALONE
 # The standalone variant of unzip32.dll is linked against the
 # multithread-safe static C runtime library.
 cvars_izdll = $(cvarsmt) $(CF_LOC)
-conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL)
+conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) $(JPEGLIBDLL)
 !ELSE
 # The (normal) variant of unzip32.dll is linked against the import library
 # of the multithread-safe C runtime dll.
 # -> smaller dll size; efficient use of shared resources,
 #    but requires the C RTL DLL msvcrt.dll to be installed at runtime
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) $(JPEGLIBDLL)
 !ENDIF
 !ENDIF # ?(LINK_CRTDLL == 1)
 
-CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz)
-CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz) -DSFX
+CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(INC_JPEG) $(cvars_iz)
+CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(INC_JPEG) $(cvars_iz) -DSFX
 CFLAGS_FU = $(cdebug) $(cflags) $(cvars_iz) -DFUNZIP
-CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_izdll) -DWINDLL -DDLL
-CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_izdll)
-CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
+CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(INC_JPEG) $(cvars_izdll) -DWINDLL -DDLL
+CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(INC_JPEG) $(cvars_izdll)
+CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(INC_JPEG) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
 CFLAGS_GX = $(cdbgsz) $(cflags) $(cvars_iz) -DSFX
-CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
+CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(INC_7ZIP) $(INC_JPEG) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
 
 # You may define VC6LINK if your linker recognizes "-opt:nowin98" alignment
 # qualifier. (VC6 or newer). This option reduces the executable size of the
@@ -642,17 +657,17 @@ lib: $(OBDIR) $(OB)unzip32.lib
 all: unzips guisfx dll dllsample lib
 
 
-unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) winapp.res
+unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) $(JPEGLIBEXE) winapp.res
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** -out:$@
-unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
+unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) $(JPEGLIBEXE)
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** $(LINKOPT_SIZE) -out:$@
 funzip.exe:	$(OBJF)
-unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) windll.res $(WINDLL_DEF)
+unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) $(JPEGLIBDLL) windll.res $(WINDLL_DEF)
 	$(link) $(ldebug) $(dlllflags) $(conlibs_izdll) -def:$(WINDLL_DEF) \
-		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) windll.res -out:$@
+		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) $(7ZIPLIBDLL) $(JPEGLIBDLL) windll.res -out:$@
 unzsfx32.lib:	$(OBLX)
 	$(link) -lib $** -out:$@
-SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE)
+SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) $(7ZIPLIBEXE) $(JPEGLIBEXE)
 	$(link) $(ldebug) $(guilflags) $(guilibs_iz) \
 		$(OBGX) sfxwiz.res unzsfx32.lib $(LINKOPT_SIZE) -out:$@
 uzexampl.exe:	uzexampl.obj
@@ -719,6 +734,16 @@ $(IZ_7ZIP)/$(OBDLL)/7z.lib:
 	$(MAKE) -f $(IZ_7ZIP)/iz7z.msc \
 	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
 	7ZIPROOTDIR=$(IZ_7ZIP) 7ZIPOBDIR=$(IZ_7ZIP)\$(OBDLL)
+
+$(IZ_JPEG)/$(OBEXE)/jpeg.lib:
+	$(MAKE) -f $(IZ_JPEG)/izjpeg.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_iz)" \
+	JPEGROOTDIR=$(IZ_JPEG) JPEGOBDIR=$(IZ_JPEG)\$(OBEXE)
+
+$(IZ_JPEG)/$(OBDLL)/jpeg.lib:
+	$(MAKE) -f $(IZ_JPEG)/izjpeg.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
+	JPEGROOTDIR=$(IZ_JPEG) JPEGOBDIR=$(IZ_JPEG)\$(OBDLL)
 
 crc32.obj:	crc32.c $(UNZIP_H) zip.h crc32.h
 crypt.obj:	crypt.c $(UNZIP_H) zip.h crypt.h crc32.h ttyio.h
@@ -1009,7 +1034,7 @@ $(OB)crci386b.obj:	win32/crc_i386.c
 $(OBDIR):
 	-mkdir $@
 
-clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib clean_aesexe_lib clean_aesdll_lib clean_wavpackexe_lib clean_wavpackdll_lib clean_zstdexe_lib clean_zstddll_lib clean_7zipexe_lib clean_7zipdll_lib
+clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib clean_aesexe_lib clean_aesdll_lib clean_wavpackexe_lib clean_wavpackdll_lib clean_zstdexe_lib clean_zstddll_lib clean_7zipexe_lib clean_7zipdll_lib clean_jpegexe_lib clean_jpegdll_lib
 	-del *.obj
 	-del winapp.res
 	-del unzip.exe
@@ -1079,3 +1104,11 @@ clean_7zipexe_lib:
 clean_7zipdll_lib:
 	-$(MAKE) -f $(IZ_7ZIP)/iz7z.msc \
 	7ZIPROOTDIR=$(IZ_7ZIP) 7ZIPOBDIR=$(IZ_7ZIP)\$(OBDLL) clean
+
+clean_jpegexe_lib:
+	-$(MAKE) -f $(IZ_JPEG)/izjpeg.msc \
+	JPEGROOTDIR=$(IZ_JPEG) JPEGOBDIR=$(IZ_JPEG)\$(OBEXE) clean
+
+clean_jpegdll_lib:
+	-$(MAKE) -f $(IZ_JPEG)/izjpeg.msc \
+	JPEGROOTDIR=$(IZ_JPEG) JPEGOBDIR=$(IZ_JPEG)\$(OBDLL) clean
