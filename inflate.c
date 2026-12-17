@@ -761,8 +761,9 @@ int UZinflate( __GX__ OFT( int) is_defl64)
     Trace((stderr, "total in = %lu, total out = %lu\n", G.dstrm.total_in,
       G.dstrm.total_out));
 
-    G.inptr = (uch *)G.dstrm.next_in;
-    G.incnt = (G.inbuf + INBUFSIZ) - G.inptr;  /* reset for other routines */
+    /* Give back exactly the unconsumed part of the (clamped) buffer. */
+    G.inptr = (uch *)input.src + input.pos;
+    G.incnt = (int)(input.size - input.pos);
 
 uzinflate_cleanup_exit:
     err = inflateReset(&G.dstrm);
