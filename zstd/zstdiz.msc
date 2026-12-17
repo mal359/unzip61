@@ -31,10 +31,7 @@ OBJS= $(ZSTDOB)entropy_common$(O)        \
       $(ZSTDOB)zstd_common$(O)           \
       $(ZSTDOB)zstd_ddict$(O)            \
       $(ZSTDOB)zstd_decompress$(O)       \
-      $(ZSTDOB)zstd_decompress_block$(O) \
-      $(ZSTDOB)zstd_v05$(O)              \
-      $(ZSTDOB)zstd_v06$(O)              \
-      $(ZSTDOB)zstd_v07$(O)
+      $(ZSTDOB)zstd_decompress_block$(O)
 
 izlib: $(ZSTDOBDIR) $(ZSTDOB)zstd.lib
 
@@ -63,17 +60,12 @@ $(OBJS) : $(ZSTDROOT)allocations.h              \
           $(ZSTDROOT)mem.h                      \
           $(ZSTDROOT)portability_macros.h       \
           $(ZSTDROOT)xxhash.h                   \
-          $(ZSTDROOT)zdict.h                    \
           $(ZSTDROOT)zstd_decompress_block.h    \
           $(ZSTDROOT)zstd_decompress_internal.h \
           $(ZSTDROOT)zstd_deps.h                \
           $(ZSTDROOT)zstd_errors.h              \
           $(ZSTDROOT)zstd_internal.h            \
-          $(ZSTDROOT)zstd_legacy.h              \
-          $(ZSTDROOT)zstd_trace.h               \
-          $(ZSTDROOT)zstd_v05.h                 \
-          $(ZSTDROOT)zstd_v06.h                 \
-          $(ZSTDROOT)zstd_v07.h
+          $(ZSTDROOT)zstd_trace.h
 
 $(ZSTDOB)entropy_common$(O) : $(ZSTDROOT)entropy_common.c
 	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)entropy_common.c
@@ -93,9 +85,3 @@ $(ZSTDOB)zstd_decompress$(O) : $(ZSTDROOT)zstd_decompress.c
 	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_decompress.c
 $(ZSTDOB)zstd_decompress_block$(O) : $(ZSTDROOT)zstd_decompress_block.c
 	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_decompress_block.c
-$(ZSTDOB)zstd_v05$(O) : $(ZSTDROOT)zstd_v05.c
-	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_v05.c
-$(ZSTDOB)zstd_v06$(O) : $(ZSTDROOT)zstd_v06.c
-	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_v06.c
-$(ZSTDOB)zstd_v07$(O) : $(ZSTDROOT)zstd_v07.c
-	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_v07.c

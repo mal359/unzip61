@@ -14,7 +14,7 @@
 /*-*******************************************************
 *  Dependencies
 *
-*  Modify header paths and legacy version for IZ
+*  Modify header paths for IZ
 *  - MAL Nov 17 26
 *********************************************************/
 #include "allocations.h"  /* ZSTD_customMalloc, ZSTD_customFree */
@@ -26,7 +26,10 @@
 #include "huf.h"
 #include "zstd_decompress_internal.h"
 #include "zstd_ddict.h"
-#include "zstd_legacy.h"
+
+#if defined(ZSTD_LEGACY_SUPPORT) && (ZSTD_LEGACY_SUPPORT>=1)
+#  include "../legacy/zstd_legacy.h"
+#endif
 
 
 

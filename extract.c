@@ -3187,7 +3187,7 @@ static int extract_or_test_member( __GX)
                     if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
                     {
                         Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipFile), r == 3?
+                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
                           LoadFarStringSmall2(UnZstd),
@@ -3196,17 +3196,13 @@ static int extract_or_test_member( __GX)
                     else
                     {
                         Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipNoFile), r == 3?
+                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
                           LoadFarStringSmall2(UnZstd)));
                     }
-                    error = ((r == 3) ? PK_MEM3 : PK_ERR);
                 }
-                else
-                {
-                    error = r;
-                }
+                error = r;
             }
             break;
 #endif /* ZSTD_SUPPORT */
@@ -7843,15 +7839,14 @@ int UZzstd( __GX)
     __GDEF
 #endif /* def NO_PROTO */
 {
-    int retval = 0;     /* return code: 0 = "no error" */
-    int err=1; // zstd meaning: there is unprocessed input data
-    int repeated_buf_err;
+    int retval = PK_OK; /* return code: PK_OK = "no error" */
+    size_t err = 1;     /* zstd meaning: there is unprocessed input data */
 
     Trace((stderr, "initializing zstdlib()\n"));
     ZSTD_DCtx* const dctx = ZSTD_createDCtx();
 
     if (dctx == NULL)
-      return 3; // ret code: not enough memory
+      return PK_MEM3;   /* not enough memory */
 
 #if defined(DLL) && !defined(NO_SLIDE_REDIR)
         if (G.redirect_slide) {
@@ -7875,8 +7870,9 @@ int UZzstd( __GX)
             err = ZSTD_decompressStream(dctx, &output , &input);
 
             if (ZSTD_isError(err)) {
-                Trace((stderr, "oops!  (Zstandard error = %d, %s\n", err, ZSTD_getErrorName(err)));
-                retval = 2; goto uzzstd_cleanup_exit;
+                Trace((stderr, "oops!  (Zstandard error = %lu, %s\n",
+                  (unsigned long)err, ZSTD_getErrorName(err)));
+                retval = PK_ERR; goto uzzstd_cleanup_exit;
             }
 
 #ifdef FUNZIP
@@ -7889,14 +7885,15 @@ int UZzstd( __GX)
             if (input.pos == input.size) {
                 if (fillinbuf(__G) == 0) {
                     /* no "END-condition" yet, but no more data */
-                    retval = 2; goto uzzstd_cleanup_exit;
+                    retval = PK_ERR; goto uzzstd_cleanup_exit;
                 }
 
                 input.src = (const void *)G.inptr;
                 input.size = G.incnt;
                 input.pos = 0;
             }
-            Trace((stderr, "     avail_in = %u\n", input.size - input.pos));
+            Trace((stderr, "     avail_in = %lu\n",
+              (unsigned long)(input.size - input.pos)));
         }
         /* flush slide[] */
         if ((retval = FLUSH(output.pos)) != 0)
@@ -7909,13 +7906,20 @@ int UZzstd( __GX)
     }
 
     /* no more input, so loop until we have all output */
-    Trace((stderr, "beginning final loop:  err = %d\n", err));
-    repeated_buf_err = FALSE;
+    Trace((stderr, "beginning final loop:  err = %lu\n", (unsigned long)err));
     while (err != ZSTD_STREAM_END) {
+        size_t in_before = input.pos;
         err = ZSTD_decompressStream(dctx, &output , &input);
         if (ZSTD_isError(err)) {
-            Trace((stderr, "oops! (Zstandard final loop, error = %d, %s\n", err, ZSTD_getErrorName(err)));
-            retval = 2; goto uzzstd_cleanup_exit;
+            Trace((stderr, "oops! (Zstandard final loop, error = %lu, %s\n",
+              (unsigned long)err, ZSTD_getErrorName(err)));
+            retval = PK_ERR; goto uzzstd_cleanup_exit;
+        }
+        /* No output and no input consumed, but the frame isn't done:
+         * the stream is truncated, so stop instead of spinning forever. */
+        if ((output.pos == 0) && (input.pos == in_before) &&
+            (err != ZSTD_STREAM_END)) {
+            retval = PK_ERR; goto uzzstd_cleanup_exit;
         }
         /* final flush of slide[] */
         if ((retval = FLUSH(output.pos)) != 0)
