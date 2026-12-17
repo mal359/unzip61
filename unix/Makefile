@@ -526,15 +526,11 @@ H_WAVPACK = wavpack/decorr_tables.h    \
 H_ZSTD    = zstd/zstd.h                     \
             zstd/zstd_errors.h              \
             zstd/zstd_internal.h            \
-            zstd/zstd_legacy.h              \
             zstd/zstd_deps.h                \
             zstd/zstd_trace.h               \
             zstd/zstd_decompress_internal.h \
             zstd/zstd_decompress_block.h    \
             zstd/zstd_ddict.h               \
-            zstd/zstd_v05.h                 \
-            zstd/zstd_v06.h                 \
-            zstd/zstd_v07.h                 \
             zstd/mem.h                      \
             zstd/error_private.h            \
             zstd/bitstream.h                \
@@ -712,9 +708,6 @@ O_ZSTD    = $(PROD)/zstd_common.o           \
             $(PROD)/entropy_common.o        \
             $(PROD)/fse_decompress.o        \
             $(PROD)/xxhash.o                \
-            $(PROD)/zstd_v05.o              \
-            $(PROD)/zstd_v06.o              \
-            $(PROD)/zstd_v07.o              \
             $(O_ZSTD_AMD64)
 
 # object files: ZLIB compression
@@ -1358,15 +1351,6 @@ $(PROD)/fse_decompress.o:  zstd/fse_decompress.c               $(H_ZSTD)
 
 $(PROD)/xxhash.o:  zstd/xxhash.c                               $(H_ZSTD)
 	$(CC) -c $(CF) -o $@ zstd/xxhash.c
-
-$(PROD)/zstd_v05.o:  zstd/zstd_v05.c                           $(H_ZSTD)
-	$(CC) -c $(CF) -o $@ zstd/zstd_v05.c
-
-$(PROD)/zstd_v06.o:  zstd/zstd_v06.c                           $(H_ZSTD)
-	$(CC) -c $(CF) -o $@ zstd/zstd_v06.c
-
-$(PROD)/zstd_v07.o:  zstd/zstd_v07.c                           $(H_ZSTD)
-	$(CC) -c $(CF) -o $@ zstd/zstd_v07.c
 
 #----------------------------------------------------------------------------
 #  Build rules: Assemble (.S -> .o)

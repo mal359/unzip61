@@ -179,15 +179,11 @@
     <ClInclude Include="..\..\..\zstd\zstd.h" />
     <ClInclude Include="..\..\..\zstd\zstd_errors.h" />
     <ClInclude Include="..\..\..\zstd\zstd_internal.h" />
-    <ClInclude Include="..\..\..\zstd\zstd_legacy.h" />
     <ClInclude Include="..\..\..\zstd\zstd_deps.h" />
     <ClInclude Include="..\..\..\zstd\zstd_trace.h" />
     <ClInclude Include="..\..\..\zstd\zstd_decompress_internal.h" />
     <ClInclude Include="..\..\..\zstd\zstd_decompress_block.h" />
     <ClInclude Include="..\..\..\zstd\zstd_ddict.h" />
-    <ClInclude Include="..\..\..\zstd\zstd_v05.h" />
-    <ClInclude Include="..\..\..\zstd\zstd_v06.h" />
-    <ClInclude Include="..\..\..\zstd\zstd_v07.h" />
     <ClInclude Include="..\..\..\zstd\mem.h" />
     <ClInclude Include="..\..\..\zstd\error_private.h" />
     <ClInclude Include="..\..\..\zstd\bitstream.h" />
@@ -250,9 +246,6 @@
     <ClCompile Include="..\..\..\wrap\entropy_common.c" />
     <ClCompile Include="..\..\..\wrap\fse_decompress.c" />
     <ClCompile Include="..\..\..\wrap\xxhash.c" />
-    <ClCompile Include="..\..\..\wrap\zstd_v05.c" />
-    <ClCompile Include="..\..\..\wrap\zstd_v06.c" />
-    <ClCompile Include="..\..\..\wrap\zstd_v07.c" />
     <ClCompile Include="..\..\..\wrap\Ppmd8.c" />
     <ClCompile Include="..\..\..\wrap\Ppmd8Dec.c" />
     <ClCompile Include="..\..\..\wrap\prng.c" />

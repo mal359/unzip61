@@ -1143,10 +1143,7 @@ $             libr /object /replace 'lib_libunzip' -
                [.'dest']ERROR_PRIVATE.OBJ, -
                [.'dest']ENTROPY_COMMON.OBJ, -
                [.'dest']FSE_DECOMPRESS.OBJ, -
-               [.'dest']XXHASH.OBJ, -
-               [.'dest']ZSTD_V05.OBJ, -
-               [.'dest']ZSTD_V06.OBJ, -
-               [.'dest']ZSTD_V07.OBJ
+               [.'dest']XXHASH.OBJ
 $         endif
 $!
 $     endif
@@ -1341,10 +1338,7 @@ $         libr /object /replace 'lib_unzipsfx' -
            [.'dest']ERROR_PRIVATE.OBJ, -
            [.'dest']ENTROPY_COMMON.OBJ, -
            [.'dest']FSE_DECOMPRESS.OBJ, -
-           [.'dest']XXHASH.OBJ, -
-           [.'dest']ZSTD_V05.OBJ, -
-           [.'dest']ZSTD_V06.OBJ, -
-           [.'dest']ZSTD_V07.OBJ
+           [.'dest']XXHASH.OBJ
 $     endif
 $!
 $ endif
