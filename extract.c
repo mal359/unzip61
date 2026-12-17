@@ -7927,8 +7927,9 @@ int UZzstd( __GX)
         output.pos = 0;
     }
 
-    G.inptr += input.pos;
-    G.incnt = (G.inbuf + INBUFSIZ) - G.inptr;  /* reset for other routines */
+    /* Give back exactly the unconsumed part of the (clamped) buffer. */
+    G.inptr = (uch *)input.src + input.pos;
+    G.incnt = (int)(input.size - input.pos);
 
     uzzstd_cleanup_exit:
     ZSTD_freeDCtx(dctx);

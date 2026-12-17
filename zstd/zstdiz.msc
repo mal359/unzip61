@@ -1,0 +1,101 @@
+# Makefile for UnZip's Zstandard support library
+# Win32 port, using Microsoft Visual C++ 6.0
+#
+# Hastily ripped from the bzip2 NMAKE build system, MAL 12/17/2026
+#
+# (c) 2006-2007 Info-ZIP
+# Last revision: Christian Spieler, 2007-Apr-03
+#
+# This Makefile is intended to be called from UnZip's main make procedure.
+
+CC=cl
+AR=link -lib
+CFLSYS = -MD -O2 -nologo
+CFLAGS= $(CFLSYS)
+!ifndef ZSTDROOTDIR
+ZSTDROOTDIR=.
+!endif
+ZSTDROOT=$(ZSTDROOTDIR)/
+!ifndef ZSTDOBDIR
+ZSTDOBDIR=.
+!endif
+ZSTDOB=$(ZSTDOBDIR)/
+O=.obj
+
+
+OBJS= $(ZSTDOB)entropy_common$(O)        \
+      $(ZSTDOB)error_private$(O)         \
+      $(ZSTDOB)fse_decompress$(O)        \
+      $(ZSTDOB)huf_decompress$(O)        \
+      $(ZSTDOB)xxhash$(O)                \
+      $(ZSTDOB)zstd_common$(O)           \
+      $(ZSTDOB)zstd_ddict$(O)            \
+      $(ZSTDOB)zstd_decompress$(O)       \
+      $(ZSTDOB)zstd_decompress_block$(O) \
+      $(ZSTDOB)zstd_v05$(O)              \
+      $(ZSTDOB)zstd_v06$(O)              \
+      $(ZSTDOB)zstd_v07$(O)
+
+izlib: $(ZSTDOBDIR) $(ZSTDOB)zstd.lib
+
+$(ZSTDOBDIR) :
+	-mkdir $@
+
+$(ZSTDOB)zstd.lib: $(OBJS)
+	$(AR) $(OBJS) -out:$(ZSTDOB)zstd.lib
+
+clean:
+	-del $(ZSTDOBDIR)\*$(O)
+	-del $(ZSTDOBDIR)\zstd.lib
+
+.c$(O):
+	$(CC) $(CFLAGS) -c -Fo$@ $<
+
+$(OBJS) : $(ZSTDROOT)allocations.h              \
+          $(ZSTDROOT)bits.h                     \
+          $(ZSTDROOT)bitstream.h                \
+          $(ZSTDROOT)bmi2.h                     \
+          $(ZSTDROOT)compiler.h                 \
+          $(ZSTDROOT)cpu.h                      \
+          $(ZSTDROOT)error_private.h            \
+          $(ZSTDROOT)fse.h                      \
+          $(ZSTDROOT)huf.h                      \
+          $(ZSTDROOT)mem.h                      \
+          $(ZSTDROOT)portability_macros.h       \
+          $(ZSTDROOT)xxhash.h                   \
+          $(ZSTDROOT)zdict.h                    \
+          $(ZSTDROOT)zstd_decompress_block.h    \
+          $(ZSTDROOT)zstd_decompress_internal.h \
+          $(ZSTDROOT)zstd_deps.h                \
+          $(ZSTDROOT)zstd_errors.h              \
+          $(ZSTDROOT)zstd_internal.h            \
+          $(ZSTDROOT)zstd_legacy.h              \
+          $(ZSTDROOT)zstd_trace.h               \
+          $(ZSTDROOT)zstd_v05.h                 \
+          $(ZSTDROOT)zstd_v06.h                 \
+          $(ZSTDROOT)zstd_v07.h
+
+$(ZSTDOB)entropy_common$(O) : $(ZSTDROOT)entropy_common.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)entropy_common.c
+$(ZSTDOB)error_private$(O) : $(ZSTDROOT)error_private.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)error_private.c
+$(ZSTDOB)fse_decompress$(O) : $(ZSTDROOT)fse_decompress.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)fse_decompress.c
+$(ZSTDOB)huf_decompress$(O) : $(ZSTDROOT)huf_decompress.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)huf_decompress.c
+$(ZSTDOB)xxhash$(O) : $(ZSTDROOT)xxhash.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)xxhash.c
+$(ZSTDOB)zstd_common$(O) : $(ZSTDROOT)zstd_common.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_common.c
+$(ZSTDOB)zstd_ddict$(O) : $(ZSTDROOT)zstd_ddict.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_ddict.c
+$(ZSTDOB)zstd_decompress$(O) : $(ZSTDROOT)zstd_decompress.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_decompress.c
+$(ZSTDOB)zstd_decompress_block$(O) : $(ZSTDROOT)zstd_decompress_block.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_decompress_block.c
+$(ZSTDOB)zstd_v05$(O) : $(ZSTDROOT)zstd_v05.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_v05.c
+$(ZSTDOB)zstd_v06$(O) : $(ZSTDROOT)zstd_v06.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_v06.c
+$(ZSTDOB)zstd_v07$(O) : $(ZSTDROOT)zstd_v07.c
+	$(CC) $(CFLAGS) -c -Fo$@ $(ZSTDROOT)zstd_v07.c

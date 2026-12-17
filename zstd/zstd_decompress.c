@@ -54,25 +54,24 @@
 
 /*-*******************************************************
 *  Dependencies
+*  Modify header paths for IZ
+*  - MAL Nov 17 26
 *********************************************************/
-#include "../common/zstd_deps.h"   /* ZSTD_memcpy, ZSTD_memmove, ZSTD_memset */
-#include "../common/allocations.h"  /* ZSTD_customMalloc, ZSTD_customCalloc, ZSTD_customFree */
-#include "../common/bmi2.h"
-#include "../common/error_private.h"
-#include "../common/zstd_internal.h"  /* blockProperties_t */
-#include "../common/mem.h"         /* low level memory routines */
-#include "../common/bits.h"  /* ZSTD_highbit32 */
+#include "zstd_deps.h"   /* ZSTD_memcpy, ZSTD_memmove, ZSTD_memset */
+#include "allocations.h"  /* ZSTD_customMalloc, ZSTD_customCalloc, ZSTD_customFree */
+#include "bmi2.h"
+#include "error_private.h"
+#include "zstd_internal.h"  /* blockProperties_t */
+#include "mem.h"         /* low level memory routines */
+#include "bits.h"  /* ZSTD_highbit32 */
 #define FSE_STATIC_LINKING_ONLY
-#include "../common/fse.h"
-#include "../common/huf.h"
-#include "../common/xxhash.h" /* XXH64_reset, XXH64_update, XXH64_digest, XXH64 */
+#include "fse.h"
+#include "huf.h"
+#include "xxhash.h" /* XXH64_reset, XXH64_update, XXH64_digest, XXH64 */
 #include "zstd_decompress_internal.h"   /* ZSTD_DCtx */
 #include "zstd_ddict.h"  /* ZSTD_DDictDictContent */
 #include "zstd_decompress_block.h"   /* ZSTD_decompressBlock_internal */
-
-#if defined(ZSTD_LEGACY_SUPPORT) && (ZSTD_LEGACY_SUPPORT>=1)
-#  include "../legacy/zstd_legacy.h"
-#endif
+#include "zstd_legacy.h"
 
 
 
@@ -270,6 +269,9 @@ static void ZSTD_initDCtx_internal(ZSTD_DCtx* dctx, ZSTD_customMem customMem)
 #if DYNAMIC_BMI2
     ZSTD_SET_BMI2(dctx->bmi2, ZSTD_cpuSupportsBmi2());
 #endif
+#if DYNAMIC_APXF
+    dctx->apxf = ZSTD_cpuSupportsApxf();
+#endif
     dctx->ddictSet = NULL;
     ZSTD_DCtx_resetParameters(dctx);
 #ifdef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
@@ -445,10 +447,13 @@ static size_t ZSTD_frameHeaderSize_internal(const void* src, size_t srcSize, ZST
 
 /** ZSTD_frameHeaderSize() :
  *  srcSize must be >= ZSTD_frameHeaderSize_prefix.
- * @return : size of the Frame Header,
+ * @return : size of the Frame Header (ZSTD_SKIPPABLEHEADERSIZE for a skippable frame),
  *           or an error code (if srcSize is too small) */
 size_t ZSTD_frameHeaderSize(const void* src, size_t srcSize)
 {
+    RETURN_ERROR_IF(srcSize < ZSTD_FRAMEHEADERSIZE_PREFIX(ZSTD_f_zstd1), srcSize_wrong, "");
+    if (ZSTD_isSkippableFrame(src, srcSize))
+        return ZSTD_SKIPPABLEHEADERSIZE;  /* magic number + frame size */
     return ZSTD_frameHeaderSize_internal(src, srcSize, ZSTD_f_zstd1);
 }
 
@@ -481,6 +486,9 @@ size_t ZSTD_getFrameHeader_advanced(ZSTD_FrameHeader* zfhPtr, const void* src, s
             assert(src != NULL);
             ZSTD_memcpy(hbuf, src, toCopy);
             if ( MEM_readLE32(hbuf) != ZSTD_MAGICNUMBER ) {
+#if defined(ZSTD_LEGACY_SUPPORT) && (ZSTD_LEGACY_SUPPORT>=1)
+                if (ZSTD_isLegacy(hbuf, 4)) return minInputSize;   /* legacy frames are supported too */
+#endif
                 /* not a zstd frame : let's check if it's a skippable frame */
                 MEM_writeLE32(hbuf, ZSTD_MAGIC_SKIPPABLE_START);
                 ZSTD_memcpy(hbuf, src, toCopy);
@@ -551,7 +559,11 @@ size_t ZSTD_getFrameHeader_advanced(ZSTD_FrameHeader* zfhPtr, const void* src, s
             case 0 : if (singleSegment) frameContentSize = ip[pos]; break;
             case 1 : frameContentSize = MEM_readLE16(ip+pos)+256; break;
             case 2 : frameContentSize = MEM_readLE32(ip+pos); break;
-            case 3 : frameContentSize = MEM_readLE64(ip+pos); break;
+            case 3 : frameContentSize = MEM_readLE64(ip+pos);
+                     /* ZSTD_CONTENTSIZE_UNKNOWN and ZSTD_CONTENTSIZE_ERROR are not sizes */
+                     RETURN_ERROR_IF(frameContentSize >= ZSTD_CONTENTSIZE_ERROR, corruption_detected,
+                                     "Frame_Content_Size of 2^64-2 or 2^64-1 is not allowed");
+                     break;
         }
         if (singleSegment) windowSize = frameContentSize;
 
@@ -607,7 +619,9 @@ static size_t readSkippableFrameSize(void const* src, size_t srcSize)
     RETURN_ERROR_IF(srcSize < ZSTD_SKIPPABLEHEADERSIZE, srcSize_wrong, "");
 
     sizeU32 = MEM_readLE32((BYTE const*)src + ZSTD_FRAMEIDSIZE);
-    RETURN_ERROR_IF((U32)(sizeU32 + ZSTD_SKIPPABLEHEADERSIZE) < sizeU32,
+    /* Frame_Size can be up to 0xFFFFFFFF. Only reject it when the total
+     * frame size can't be represented in a size_t (32-bit builds). */
+    RETURN_ERROR_IF(skippableHeaderSize + sizeU32 < skippableHeaderSize,
                     frameParameter_unsupported, "");
     {   size_t const skippableSize = skippableHeaderSize + sizeU32;
         RETURN_ERROR_IF(skippableSize > srcSize, srcSize_wrong, "");
@@ -909,6 +923,20 @@ size_t ZSTD_insertBlock(ZSTD_DCtx* dctx, const void* blockStart, size_t blockSiz
 }
 
 
+/* ZSTD_blockOutputSpace() :
+ * @return : The number of bytes, starting at the beginning of a block's output,
+ *           that the decoder is allowed to write while decompressing that block.
+ *           This is blockSizeMax bytes of output plus slack for the decoder
+ *           to write past the end of the block. Large literals are stored at its end.
+ *           ZSTD_decompressContinue() never lets the decoder write outside of this
+ *           space, so it also bounds the memory that is overwritten when decoding
+ *           into a ring buffer, and is used to size that buffer.
+ */
+static size_t ZSTD_blockOutputSpace(size_t blockSizeMax)
+{
+    return blockSizeMax + 2 * WILDCOPY_OVERLENGTH;
+}
+
 static size_t ZSTD_copyRawBlock(void* dst, size_t dstCapacity,
                           const void* src, size_t srcSize)
 {
@@ -1009,6 +1037,8 @@ static size_t ZSTD_decompressFrame(ZSTD_DCtx* dctx,
         ip += ZSTD_blockHeaderSize;
         remainingSrcSize -= ZSTD_blockHeaderSize;
         RETURN_ERROR_IF(cBlockSize > remainingSrcSize, srcSize_wrong, "");
+        /* An RLE block's compressed size is 1 byte, whatever size it regenerates */
+        RETURN_ERROR_IF(cBlockSize > dctx->fParams.blockSizeMax, corruption_detected, "Block Size Exceeds Maximum");
 
         if (ip >= op && ip < oBlockEnd) {
             /* We are decompressing in-place. Limit the output pointer so that we
@@ -1018,9 +1048,8 @@ static size_t ZSTD_decompressFrame(ZSTD_DCtx* dctx,
              *
              * This is important to set, even when the pointers are far enough
              * apart, because ZSTD_decompressBlock_internal() can decide to store
-             * literals in the output buffer, after the block it is decompressing.
-             * Since we don't want anything to overwrite our input, we have to tell
-             * ZSTD_decompressBlock_internal to never write past ip.
+             * literals at the end of the output space it is given. Since we don't
+             * want anything to overwrite our input, that space must end at ip.
              *
              * See ZSTD_allocateLiteralsBuffer() for reference.
              */
@@ -1031,7 +1060,7 @@ static size_t ZSTD_decompressFrame(ZSTD_DCtx* dctx,
         {
         case bt_compressed:
             assert(dctx->isFrameDecompression == 1);
-            decodedSize = ZSTD_decompressBlock_internal(dctx, op, (size_t)(oBlockEnd-op), ip, cBlockSize, not_streaming);
+            decodedSize = ZSTD_decompressBlock_internal(dctx, op, (size_t)(oBlockEnd-op), ip, cBlockSize);
             break;
         case bt_raw :
             /* Use oend instead of oBlockEnd because this function is safe to overlap. It uses memmove. */
@@ -1402,7 +1431,17 @@ size_t ZSTD_decompressContinue(ZSTD_DCtx* dctx, void* dst, size_t dstCapacity, c
             case bt_compressed:
                 DEBUGLOG(5, "ZSTD_decompressContinue: case bt_compressed");
                 assert(dctx->isFrameDecompression == 1);
-                rSize = ZSTD_decompressBlock_internal(dctx, dst, dstCapacity, src, srcSize, is_streaming);
+                {   /* dst may be followed by the extDict of the window (e.g. in a ring buffer),
+                     * which must not be overwritten. Don't let the decoder write more than
+                     * ZSTD_blockOutputSpace() bytes, which is also where it stores large literals.
+                     * See ZSTD_decodingBufferSize_internal() for the space that is available. */
+                    size_t const blockSizeMax = dctx->fParams.blockSizeMax;
+                    rSize = ZSTD_decompressBlock_internal(dctx, dst, MIN(dstCapacity, ZSTD_blockOutputSpace(blockSizeMax)), src, srcSize);
+                    /* A valid block regenerates at most blockSizeMax bytes. If dst could hold
+                     * that much but the block still didn't fit, the block is corrupted. */
+                    if (dstCapacity >= blockSizeMax && ZSTD_getErrorCode(rSize) == ZSTD_error_dstSize_tooSmall)
+                        RETURN_ERROR(corruption_detected, "Decompressed Block Size Exceeds Maximum");
+                }
                 dctx->expected = 0;  /* Streaming not supported */
                 break;
             case bt_raw :
@@ -1494,7 +1533,8 @@ size_t ZSTD_decompressContinue(ZSTD_DCtx* dctx, void* dst, size_t dstCapacity, c
 static size_t ZSTD_refDictContent(ZSTD_DCtx* dctx, const void* dict, size_t dictSize)
 {
     dctx->dictEnd = dctx->previousDstEnd;
-    dctx->virtualStart = (const char*)dict - ((const char*)(dctx->previousDstEnd) - (const char*)(dctx->prefixStart));
+    /* The previous prefix becomes the extDict. */
+    dctx->extDictSize = ZSTD_segmentSize(dctx->previousDstEnd, dctx->prefixStart);
     dctx->prefixStart = dict;
     dctx->previousDstEnd = (const char*)dict + dictSize;
 #ifdef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
@@ -1527,11 +1567,11 @@ ZSTD_loadDEntropy(ZSTD_entropyDTables_t* entropy,
         /* in minimal huffman, we always use X1 variants */
         size_t const hSize = HUF_readDTableX1_wksp(entropy->hufTable,
                                                 dictPtr, dictEnd - dictPtr,
-                                                workspace, workspaceSize, /* flags */ 0);
+                                                workspace, workspaceSize, HUF_flags_allowLongCodes);
 #else
         size_t const hSize = HUF_readDTableX2_wksp(entropy->hufTable,
                                                 dictPtr, (size_t)(dictEnd - dictPtr),
-                                                workspace, workspaceSize, /* flags */ 0);
+                                                workspace, workspaceSize, HUF_flags_allowLongCodes);
 #endif
         RETURN_ERROR_IF(HUF_isError(hSize), dictionary_corrupted, "");
         dictPtr += hSize;
@@ -1582,9 +1622,9 @@ ZSTD_loadDEntropy(ZSTD_entropyDTables_t* entropy,
         dictPtr += litlengthHeaderSize;
     }
 
-    RETURN_ERROR_IF(dictPtr+12 > dictEnd, dictionary_corrupted, "");
+    RETURN_ERROR_IF((size_t)(dictEnd - dictPtr) < 12, dictionary_corrupted, "");
     {   int i;
-        size_t const dictContentSize = (size_t)(dictEnd - (dictPtr+12));
+        size_t const dictContentSize = (size_t)(dictEnd - dictPtr) - 12;
         for (i=0; i<3; i++) {
             U32 const rep = MEM_readLE32(dictPtr); dictPtr += 4;
             RETURN_ERROR_IF(rep==0 || rep > dictContentSize,
@@ -1629,7 +1669,7 @@ size_t ZSTD_decompressBegin(ZSTD_DCtx* dctx)
     dctx->decodedSize = 0;
     dctx->previousDstEnd = NULL;
     dctx->prefixStart = NULL;
-    dctx->virtualStart = NULL;
+    dctx->extDictSize = 0;
     dctx->dictEnd = NULL;
     dctx->entropy.hufTable[0] = (HUF_DTable)((ZSTD_HUFFDTABLE_CAPACITY_LOG)*0x1000001);  /* cover both little and big endian */
     dctx->litEntropy = dctx->fseEntropy = 0;
@@ -1713,6 +1753,8 @@ unsigned ZSTD_getDictID_fromFrame(const void* src, size_t srcSize)
     ZSTD_FrameHeader zfp = { 0, 0, 0, ZSTD_frame, 0, 0, 0, 0, 0 };
     size_t const hError = ZSTD_getFrameHeader(&zfp, src, srcSize);
     if (ZSTD_isError(hError)) return 0;
+    /* for skippable frames, dictID holds the magic variant : no dictionary is required */
+    if (zfp.frameType == ZSTD_skippableFrame) return 0;
     return zfp.dictID;
 }
 
@@ -2049,14 +2091,10 @@ size_t ZSTD_sizeof_DStream(const ZSTD_DStream* dctx)
 static size_t ZSTD_decodingBufferSize_internal(unsigned long long windowSize, unsigned long long frameContentSize, size_t blockSizeMax)
 {
     size_t const blockSize = MIN((size_t)MIN(windowSize, ZSTD_BLOCKSIZE_MAX), blockSizeMax);
-    /* We need blockSize + WILDCOPY_OVERLENGTH worth of buffer so that if a block
-     * ends at windowSize + WILDCOPY_OVERLENGTH + 1 bytes, we can start writing
-     * the block at the beginning of the output buffer, and maintain a full window.
-     *
-     * We need another blockSize worth of buffer so that we can store split
-     * literals at the end of the block without overwriting the extDict window.
-     */
-    unsigned long long const neededRBSize = windowSize + (blockSize * 2) + (WILDCOPY_OVERLENGTH * 2);
+    /* Keep a full history window between the next block's output space and the
+     * previous lap. A wrap leaves up to one block's output space unused at the
+     * end, so reserve that space at both ends of the ring. */
+    unsigned long long const neededRBSize = windowSize + 2 * ZSTD_blockOutputSpace(blockSize);
     unsigned long long const neededSize = MIN(frameContentSize, neededRBSize);
     size_t const minRBSize = (size_t) neededSize;
     RETURN_ERROR_IF((unsigned long long)minRBSize != neededSize,
@@ -2206,8 +2244,10 @@ size_t ZSTD_decompressStream(ZSTD_DStream* zds, ZSTD_outBuffer* output, ZSTD_inB
             ZSTD_FALLTHROUGH;
 
         case zdss_loadHeader : {
-            /* Legacy dispatch and the one-shot decoder both start at istart.
-             * Equality means no header bytes came from an earlier call.
+            /* The one-shot decoder starts at istart, so it is only used when
+             * no header bytes came from an earlier call (equality below).
+             * Legacy dispatch instead replays the buffered header from
+             * headerBuffer, so it also handles headers split across calls.
              * Check istart first to avoid subtracting NULL on empty input. */
             int const headerFromThisCall = istart != NULL
                     && (size_t)(ip - istart) == zds->lhSize;
@@ -2224,8 +2264,7 @@ size_t ZSTD_decompressStream(ZSTD_DStream* zds, ZSTD_outBuffer* output, ZSTD_inB
             {   size_t const hSize = ZSTD_getFrameHeader_advanced(&zds->fParams, zds->headerBuffer, zds->lhSize, zds->format);
                 if (ZSTD_isError(hSize)) {
 #if defined(ZSTD_LEGACY_SUPPORT) && (ZSTD_LEGACY_SUPPORT>=1)
-                    U32 const legacyVersion = headerFromThisCall
-                            ? ZSTD_isLegacy(istart, (size_t)(iend-istart)) : 0;
+                    U32 const legacyVersion = ZSTD_isLegacy(zds->headerBuffer, zds->lhSize);
                     if (legacyVersion) {
                         ZSTD_DDict const* const ddict = useDDictSet ? NULL : ZSTD_getDDict(zds);
                         const void* const dict = ddict ? ZSTD_DDict_dictContent(ddict) : NULL;
@@ -2239,7 +2278,13 @@ size_t ZSTD_decompressStream(ZSTD_DStream* zds, ZSTD_outBuffer* output, ZSTD_inB
                                     zds->previousLegacyVersion, legacyVersion,
                                     dict, dictSize), "");
                         zds->legacyVersion = zds->previousLegacyVersion = legacyVersion;
-                        {   size_t const hint = ZSTD_decompressLegacyStream(zds->legacyContext, legacyVersion, output, input);
+                        {   /* the frame header may have been buffered by previous calls : replay it first */
+                            ZSTD_inBuffer header;
+                            size_t hint;
+                            header.src = zds->headerBuffer; header.size = zds->lhSize; header.pos = 0;
+                            FORWARD_IF_ERROR(ZSTD_decompressLegacyStream(zds->legacyContext, legacyVersion, output, &header), "");
+                            input->pos = (size_t)(ip - (const char*)(input->src));
+                            hint = ZSTD_decompressLegacyStream(zds->legacyContext, legacyVersion, output, input);
                             if (hint==0) zds->streamStage = zdss_init;   /* or stay in stage zdss_loadHeader */
                             return hint;
                     }   }
@@ -2267,6 +2312,15 @@ size_t ZSTD_decompressStream(ZSTD_DStream* zds, ZSTD_outBuffer* output, ZSTD_inB
                     ZSTD_memcpy(zds->headerBuffer + zds->lhSize, ip, toLoad); zds->lhSize = hSize; ip += toLoad;
                     break;
             }   }
+
+            /* Control max memory usage as soon as the frame header is complete,
+             * before a decoding path is picked. The single-pass shortcut below
+             * returns before the buffered path reaches the same check, so the
+             * limit has to be applied here to hold for both. The buffered path
+             * re-applies it after ZSTD_decodeFrameHeader(), which re-reads
+             * fParams. */
+            RETURN_ERROR_IF(MAX(zds->fParams.windowSize, 1U << ZSTD_WINDOWLOG_ABSOLUTEMIN) > zds->maxWindowSize,
+                            frameParameter_windowTooLarge, "");
 
             /* Select only after a complete ordinary frame header is available,
              * before any dictionary-backed decoding state is installed. */
@@ -2430,10 +2484,10 @@ size_t ZSTD_decompressStream(ZSTD_DStream* zds, ZSTD_outBuffer* output, ZSTD_inB
                 if (flushedSize == toFlushSize) {  /* flush completed */
                     zds->streamStage = zdss_read;
                     if ( (zds->outBuffSize < zds->fParams.frameContentSize)
-                        && (zds->outStart + zds->fParams.blockSizeMax > zds->outBuffSize) ) {
+                        && (zds->outStart + ZSTD_blockOutputSpace(zds->fParams.blockSizeMax) > zds->outBuffSize) ) {
                         DEBUGLOG(5, "restart filling outBuff from beginning (left:%i, needed:%u)",
                                 (int)(zds->outBuffSize - zds->outStart),
-                                (U32)zds->fParams.blockSizeMax);
+                                (U32)ZSTD_blockOutputSpace(zds->fParams.blockSizeMax));
                         zds->outStart = zds->outEnd = 0;
                     }
                     break;

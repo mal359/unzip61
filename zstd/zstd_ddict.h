@@ -14,9 +14,11 @@
 
 /*-*******************************************************
  *  Dependencies
+ *  Modify header paths for IZ
+ *  - MAL Nov 17 26
  *********************************************************/
-#include "../common/zstd_deps.h"   /* size_t */
-#include "../zstd.h"     /* ZSTD_DDict, and several public functions */
+#include "zstd_deps.h"   /* size_t */
+#include "zstd.h"        /* ZSTD_DDict, and several public functions */
 
 
 /*-*******************************************************

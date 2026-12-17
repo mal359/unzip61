@@ -167,6 +167,38 @@ WAVPACKLIBEXE=
 WAVPACKLIBDLL=
 !endif # ?USEWAVPACK
 
+IZ_ZSTD = zstd
+# Subfolder containing Zstandard objects/lib for UnZip program target(s).
+OBEXE = obexe
+# Subfolder containing Zstandard objects/lib for UnZip DLL target(s).
+OBDLL = obdll
+!ifdef USEZSTD
+!if defined(USEZSTDSTAT) && defined(USEZSTDDLL)
+!ERROR Conflicting options USEZSTDSTAT and USEZSTDDLL requested!
+!endif
+INC_ZSTDLIB=-I$(IZ_ZSTD)
+# Set static Zstandard linkage as default in case nothing is specified.
+!if !defined(USEZSTDSTAT) && !defined(USEZSTDDLL)
+USEZSTDSTAT=1
+!endif
+!IFNDEF debug
+!ifdef USEZSTDSTAT
+ZSTDLIBEXE=$(IZ_ZSTD)/$(OBEXE)/zstd.lib
+ZSTDLIBDLL=$(IZ_ZSTD)/$(OBDLL)/zstd.lib
+!else
+ZSTDLIBEXE=zstd.lib
+ZSTDLIBDLL=zstd.lib
+!endif
+!ELSE
+ZSTDLIBEXE=zstd_d.lib
+ZSTDLIBDLL=zstd_d.lib
+!ENDIF
+!else # !USEZSTD
+INC_ZSTDLIB=
+ZSTDLIBEXE=
+ZSTDLIBDLL=
+!endif # ?USEZSTD
+
 IZ_AES = aes_wg
 !ifdef AES
 #WinZip AES
@@ -306,6 +338,9 @@ LOCAL_UNZIP = -DIZ_BLAST $(LOCAL_UNZIP)
 !endif
 !ifdef USEWAVPACK
 LOCAL_UNZIP = -DWAVPACK_SUPPORT $(LOCAL_UNZIP)
+!endif
+!ifdef USEZSTD
+LOCAL_UNZIP = -DZSTD_SUPPORT $(LOCAL_UNZIP)
 !endif
 
 #Prefer free software
@@ -511,40 +546,40 @@ LINK_CRTDLL=0
 # implies linking all executables against the DLL version of the C RTL.
 cvars_iz = $(cvarsdll) $(CF_LOC)
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL)
-guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
+conlibs_iz = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL)
+guilibs_iz = $(guilibsdll) $(ZLIBLIBDLL) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
 !ELSE
 # With the default setup (using Info-ZIP's own inflate code and/or static
 # external decompression code), the executables are linked against the
 # single-thread static C-RTL library to get self-contained programs.
 cvars_iz = $(cvars) $(CF_LOC)
-conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
-guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE)
+conlibs_iz = $(conlibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
+guilibs_iz = $(guilibs) $(ZLIBLIB) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
 
 !IFDEF DLLSTANDALONE
 # The standalone variant of unzip32.dll is linked against the
 # multithread-safe static C runtime library.
 cvars_izdll = $(cvarsmt) $(CF_LOC)
-conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL)
+conlibs_izdll = $(conlibsmt) $(ZLIBLIB) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL)
 !ELSE
 # The (normal) variant of unzip32.dll is linked against the import library
 # of the multithread-safe C runtime dll.
 # -> smaller dll size; efficient use of shared resources,
 #    but requires the C RTL DLL msvcrt.dll to be installed at runtime
 cvars_izdll = $(cvarsdll) $(CF_LOC)
-conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL)
+conlibs_izdll = $(conlibsdll) $(ZLIBLIBDLL) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL)
 !ENDIF
 !ENDIF # ?(LINK_CRTDLL == 1)
 
-CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(cvars_iz)
-CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(cvars_iz) -DSFX
+CFLAGS_UN = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz)
+CFLAGS_SX = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz) -DSFX
 CFLAGS_FU = $(cdebug) $(cflags) $(cvars_iz) -DFUNZIP
-CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(cvars_izdll) -DWINDLL -DDLL
-CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(cvars_izdll)
-CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
+CFLAGS_DL = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_izdll) -DWINDLL -DDLL
+CFLAGS_DX = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_izdll)
+CFLAGS_SL = $(cdbgsz) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB -DSFX
 CFLAGS_GX = $(cdbgsz) $(cflags) $(cvars_iz) -DSFX
-CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
+CFLAGS_LB = $(cdebug) $(cflags) $(INC_BZ2LIB) $(INC_BLASTLIB) $(INC_AES) $(INC_WAVPACK) $(INC_ZSTD) $(cvars_iz) -DWINDLL -DDLL -DUNZIPLIB
 
 # You may define VC6LINK if your linker recognizes "-opt:nowin98" alignment
 # qualifier. (VC6 or newer). This option reduces the executable size of the
@@ -572,17 +607,17 @@ lib: $(OBDIR) $(OB)unzip32.lib
 all: unzips guisfx dll dllsample lib
 
 
-unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) winapp.res
+unzip.exe:	$(OBJU) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE) winapp.res
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** -out:$@
-unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE)
+unzipsfx.exe:	$(OBJX) $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
 	$(link) $(ldebug) $(conlflags) $(conlibs_iz) $** $(LINKOPT_SIZE) -out:$@
 funzip.exe:	$(OBJF)
-unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL)  $(WAVPACKLIBDLL) windll.res $(WINDLL_DEF)
+unzip32.dll:	$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) windll.res $(WINDLL_DEF)
 	$(link) $(ldebug) $(dlllflags) $(conlibs_izdll) -def:$(WINDLL_DEF) \
-		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) windll.res -out:$@
+		$(OBJD) $(BZIPLIBDLL) $(BLASTLIBDLL) $(AESLIBDLL) $(WAVPACKLIBDLL) $(ZSTDLIBDLL) windll.res -out:$@
 unzsfx32.lib:	$(OBLX)
 	$(link) -lib $** -out:$@
-SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE)
+SFXWiz32.exe:	$(OBGX) sfxwiz.res unzsfx32.lib $(BZIPLIBEXE) $(BLASTLIBEXE) $(AESLIBEXE) $(WAVPACKLIBEXE) $(ZSTDLIBEXE)
 	$(link) $(ldebug) $(guilflags) $(guilibs_iz) \
 		$(OBGX) sfxwiz.res unzsfx32.lib $(LINKOPT_SIZE) -out:$@
 uzexampl.exe:	uzexampl.obj
@@ -629,6 +664,16 @@ $(IZ_WAVPACK)/$(OBDLL)/wavpack.lib:
 	$(MAKE) -f $(IZ_WAVPACK)/izwvpk.msc \
 	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
 	WAVPACKROOTDIR=$(IZ_WAVPACK) WAVPACKOBDIR=$(IZ_WAVPACK)\$(OBDLL)
+
+$(IZ_ZSTD)/$(OBEXE)/zstd.lib:
+	$(MAKE) -f $(IZ_ZSTD)/zstdiz.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_iz)" \
+	ZSTDROOTDIR=$(IZ_ZSTD) ZSTDOBDIR=$(IZ_ZSTD)\$(OBEXE)
+
+$(IZ_ZSTD)/$(OBDLL)/zstd.lib:
+	$(MAKE) -f $(IZ_ZSTD)/zstdiz.msc \
+	CFLSYS="$(cdebug) $(cflags) $(cvars_izdll)" \
+	ZSTDROOTDIR=$(IZ_ZSTD) ZSTDOBDIR=$(IZ_ZSTD)\$(OBDLL)
 
 crc32.obj:	crc32.c $(UNZIP_H) zip.h crc32.h
 crypt.obj:	crypt.c $(UNZIP_H) zip.h crypt.h crc32.h ttyio.h
@@ -910,7 +955,7 @@ $(OB)crci386b.obj:	win32/crc_i386.c
 $(OBDIR):
 	-mkdir $@
 
-clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib clean_aesexe_lib clean_aesdll_lib clean_wavpackexe_lib clean_wavpackdll_lib
+clean:	clean_bz2exe_lib clean_bz2dll_lib clean_blastexe_lib clean_blastdll_lib clean_aesexe_lib clean_aesdll_lib clean_wavpackexe_lib clean_wavpackdll_lib clean_zstdexe_lib clean_zstddll_lib
 	-del *.obj
 	-del winapp.res
 	-del unzip.exe
@@ -959,8 +1004,16 @@ clean_aesdll_lib:
 
 clean_wavpackexe_lib:
 	-$(MAKE) -f $(IZ_WAVPACK)/izwvpk.msc \
-	WAVPACKROOTDIR=$(IZ_WAVPACK) WAVPACKOBDIR=$(IZ_AES)\$(OBEXE) clean
+	WAVPACKROOTDIR=$(IZ_WAVPACK) WAVPACKOBDIR=$(IZ_WAVPACK)\$(OBEXE) clean
 
 clean_wavpackdll_lib:
 	-$(MAKE) -f $(IZ_WAVPACK)/izwvpk.msc \
 	WAVPACKROOTDIR=$(IZ_WAVPACK) WAVPACKOBDIR=$(IZ_WAVPACK)\$(OBDLL) clean
+
+clean_zstdexe_lib:
+	-$(MAKE) -f $(IZ_ZSTD)/zstdiz.msc \
+	ZSTDROOTDIR=$(IZ_ZSTD) ZSTDOBDIR=$(IZ_ZSTD)\$(OBEXE) clean
+
+clean_zstddll_lib:
+	-$(MAKE) -f $(IZ_ZSTD)/zstdiz.msc \
+	ZSTDROOTDIR=$(IZ_ZSTD) ZSTDOBDIR=$(IZ_ZSTD)\$(OBDLL) clean
