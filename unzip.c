@@ -487,7 +487,7 @@ static ZCONST char Far EnvOptFormat[] = "%16s:  %.1024s\n";
 static ZCONST char Far None[] = "[none]";
 #  ifdef ACORN_FTYPE_NFS
 static ZCONST char Far AcornFtypeNFS[] = 
-"ACORN_FTYPE_NFS       (Acorn filetype & NFS extension handling supported)";
+"ACORN_FTYPE_NFS      (Acorn filetype & NFS extension handling supported)";
 #  endif
 
 #  if defined( UNIX) && defined( __APPLE__)

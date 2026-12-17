@@ -1368,10 +1368,7 @@ int BZ_API(BZ2_bzBuffToBuffDecompress)
 --*/
 const char * BZ_API(BZ2_bzlibVersion)(void)
 {
-   static char vers[ 32] = BZ_VERSION_BASE;
-
-   strcat( vers, ", ");
-   strcat( vers, BZ_VERSION_DATE);
+   static const char vers[] = BZ_VERSION_BASE ", " BZ_VERSION_DATE;
    return vers;
 }
 
