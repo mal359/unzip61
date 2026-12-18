@@ -63,6 +63,7 @@
              UZbunzip2()                        (BZIP2_SUPPORT)
              UZTerse()                          (TERSE_SUPPORT)
              UZzstd()                           (ZSTD_SUPPORT)
+             UZmp3()                            (MP3_SUPPORT)
              UZWavPack()                        (WAVPACK_SUPPORT)
              UZlzma()                           (IZ_7ZIP)
              ppmd_read_byte()                   (IZ_7ZIP)
@@ -108,6 +109,10 @@ static int UZxz OF((__GPRO));
 
 #ifdef ZSTD_SUPPORT
 static int UZzstd OF((__GPRO));
+#endif
+
+#ifdef MP3_SUPPORT
+static int UZmp3 OF((__GPRO));
 #endif
 
 #ifdef JPEG_SUPPORT
@@ -3227,7 +3232,7 @@ static int extract_or_test_member( __GX)
                     if ((uO.tflag && uO.qflag) || (!uO.tflag && !QCOND2))
                     {
                         Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipFile), r == 3?
+                          LoadFarStringSmall(ErrUnzipFile), r == PK_MEM3 ?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
                           LoadFarStringSmall2(UnJPEG),
@@ -3236,17 +3241,13 @@ static int extract_or_test_member( __GX)
                     else
                     {
                         Info(slide, 0x401, ((char *)slide,
-                          LoadFarStringSmall(ErrUnzipNoFile), r == 3?
+                          LoadFarStringSmall(ErrUnzipNoFile), r == PK_MEM3 ?
                           LoadFarString(NotEnoughMem) :
                           LoadFarString(InvalidComprData),
                           LoadFarStringSmall2(UnJPEG)));
                     }
-                    error = ((r == 3) ? PK_MEM3 : PK_ERR);
                 }
-                else
-                {
-                    error = r;
-                }
+                error = r;
             }
             break;
 #endif /* JPEG_SUPPORT */

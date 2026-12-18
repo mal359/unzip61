@@ -14,6 +14,8 @@ Exceptions:
         License terms in: bzip2/LICENSE
     jpeg/ Copyright (c) 2017-present, MacPaw Way Ltd. All rights reserved.
         License terms in: jpeg/LICENSE and jpeg/lgpl-3.0.txt
+    packmp3/ Copyright 2010-2016 Ratisbon University & Matthias Stirner.
+        License terms in: packmp3/LICENSE
     szip/ Copyright (C) 1999-2026 Igor Pavlov.
         License terms in: szip/License.txt, szip/lgpl-2.1.txt, and szip/lgpl-3.0.txt
     terse/ Copyright 2018 IBM Corp.

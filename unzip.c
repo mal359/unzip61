@@ -723,6 +723,10 @@ static ZCONST char Far Terse_Sup[] =
 static ZCONST char Far IZ_7Zip_Sup[] =
  "IZ_7ZIP              (PKZIP 6.3 LZMA, XZ, and PPMd+ compression, v%s)";
 #  endif /* def IZ_7ZIP */
+#  ifdef MP3_SUPPORT
+static ZCONST char Far MP3_Sup[] =
+ "MP3_SUPPORT          (PKZIP 6.3 MP3 compression, GNU LGPL 3)";
+#  endif /* def MP3_SUPPORT */
 #  ifdef JPEG_SUPPORT
 static ZCONST char Far JPEG_Sup[] =
  "JPEG_SUPPORT         (PKZIP 6.3 JPEG compression, GNU LGPL 2.1+)";
